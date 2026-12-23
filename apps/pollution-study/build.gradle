@@ -2,6 +2,16 @@ plugins {
     id 'com.android.application'
 }
 
+def releaseKeystore = providers.gradleProperty('releaseKeystore')
+        .orElse(providers.environmentVariable('ANDROID_KEYSTORE_PATH')).getOrNull()
+def releasePassword = providers.gradleProperty('releaseKeystorePassword')
+        .orElse(providers.environmentVariable('ANDROID_KEYSTORE_PASSWORD')).getOrNull()
+if (releaseKeystore != null || releasePassword != null) {
+    if (!releaseKeystore?.trim() || !releasePassword) {
+        throw new GradleException('Release signing requires both ANDROID_KEYSTORE_PATH and ANDROID_KEYSTORE_PASSWORD (or releaseKeystore and releaseKeystorePassword).')
+    }
+}
+
 android {
     namespace 'jp.androidindielab.pollutionstudy'
     compileSdk 36
@@ -10,8 +20,23 @@ android {
         applicationId 'jp.androidindielab.pollutionstudy'
         minSdk 24
         targetSdk 36
-        versionCode 1
-        versionName '0.1.0'
+        versionCode providers.gradleProperty('releaseVersionCode')
+                .orElse(providers.environmentVariable('ANDROID_VERSION_CODE')).getOrElse('1').toInteger()
+        versionName providers.gradleProperty('releaseVersionName')
+                .orElse(providers.environmentVariable('ANDROID_VERSION_NAME')).getOrElse('0.1.0')
+    }
+
+    if (releaseKeystore != null) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(releaseKeystore)
+                storeType 'PKCS12'
+                storePassword releasePassword
+                keyAlias 'upload'
+                keyPassword releasePassword
+            }
+        }
+        buildTypes.release.signingConfig = signingConfigs.release
     }
 
     sourceSets.main.assets.srcDir(rootProject.file('content/qualifications/pollution-control'))

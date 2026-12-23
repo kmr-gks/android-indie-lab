@@ -1,0 +1,126 @@
+name: Publish pollution-study release
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: pollution-study-release-${{ github.run_number }}
+      cancel-in-progress: false
+    env:
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      ANDROID_VERSION_NAME: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0'
+      - name: Build and verify signed APK and AAB
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          missing=0
+          for secret in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
+            if [[ -z "${!secret}" ]]; then
+              echo "::error::Missing required secret $secret"
+              missing=1
+            fi
+          done
+          if (( missing )); then
+            exit 1
+          fi
+
+          umask 077
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/pollution-study-signing.XXXXXX")
+          trap 'rm -rf -- "$signing_dir"' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          export ANDROID_KEYSTORE_PATH="$signing_dir/upload.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          unset ANDROID_KEYSTORE_BASE64
+
+          keytool -exportcert -alias upload -storetype PKCS12 \
+            -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD \
+            -file "$signing_dir/upload.der"
+          upload_subject=$(openssl x509 -inform DER -in "$signing_dir/upload.der" -noout -subject -nameopt RFC2253)
+          if [[ "$upload_subject" =~ (^subject=[[:space:]]*|,)CN=Android\ Debug(,|$) ]]; then
+            echo "::error::The upload certificate is an Android debug certificate"
+            exit 1
+          fi
+          upload_digest=$(openssl dgst -sha256 -r "$signing_dir/upload.der" | cut -d ' ' -f 1)
+
+          ./gradlew --no-daemon --no-configuration-cache :pollution-study:assembleRelease :pollution-study:bundleRelease
+
+          outputs=apps/pollution-study/build/outputs
+          apk="$outputs/apk/release/pollution-study-release.apk"
+          aab="$outputs/bundle/release/pollution-study-release.aab"
+          apk_digest=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" |
+            awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
+          if [[ "$apk_digest" != "$upload_digest" ]]; then
+            echo "::error::APK must be signed by the upload certificate"
+            exit 1
+          fi
+          jarsigner -verify -strict -storetype PKCS12 -keystore "$ANDROID_KEYSTORE_PATH" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD "$aab" upload
+
+          asset="$RUNNER_TEMP/pollution-study-$ANDROID_VERSION_NAME"
+          cp "$apk" "$asset.apk"
+          cp "$aab" "$asset.aab"
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="v$ANDROID_VERSION_NAME"
+          commit=$(git rev-parse HEAD)
+          asset="pollution-study-$ANDROID_VERSION_NAME"
+          tag_refs=$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}")
+          # An annotated tag has a second ref for the commit it points to.
+          tag_commit=$(awk -v ref="refs/tags/$tag" '
+            $2 == ref {tag = $1}
+            $2 == ref "^{}" {peeled = $1}
+            END {print (peeled ? peeled : tag)}' <<< "$tag_refs")
+          if [[ -n "$tag_commit" && "$tag_commit" != "$commit" ]]; then
+            echo "::error::Tag $tag already points to a different commit"
+            exit 1
+          fi
+
+          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
+            jq -s --arg tag "$tag" '[.[][] | select(.tag_name == $tag)]')
+          case "$(jq -r 'length' <<< "$releases")" in
+            0) gh release create "$tag" --target "$commit" --generate-notes --draft ;;
+            1)
+              if [[ $(jq -r '.[0].draft' <<< "$releases") == false ]]; then
+                if [[ "$tag_commit" == "$commit" ]] && jq -e --arg asset "$asset" '
+                  [.[0].assets[] | select(.state == "uploaded" and .size > 0) | .name]
+                  | index($asset + ".apk") != null and index($asset + ".aab") != null' <<< "$releases" > /dev/null; then
+                  echo "Release $tag is already published with both assets"
+                  exit 0
+                fi
+                echo "::error::Published release $tag does not match the expected tag and assets"
+                exit 1
+              fi
+              ;;
+            *) echo "::error::Multiple releases found for $tag"; exit 1 ;;
+          esac
+
+          gh release upload "$tag" "$RUNNER_TEMP/$asset.apk" "$RUNNER_TEMP/$asset.aab" --clobber
+          gh release edit "$tag" --target "$commit" --draft=false

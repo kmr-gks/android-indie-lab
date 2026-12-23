@@ -23,6 +23,12 @@ Android Studioでリポジトリのルートを開き、`pollution-study` を起
 
 GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行します。`./gradlew testDebugUnitTest assembleDebug` は PR の新規作成時（`opened`）にのみ実行します。
 
+## リリース
+
+`main` に PR がマージされると、そのマージコミットから `pollution-study` の署名済み APK と AAB をビルドし、両方を検証してから GitHub Releases の `v0.1.<実行番号>` で公開します。GitHub はフォークからの `pull_request` に署名用 Secrets を渡さないため、リリースには同じリポジトリ内のブランチからの PR を使います。
+
+初回のマージ前に、GitHub Actions の Secrets に `ANDROID_KEYSTORE_BASE64`（別名 `upload` の鍵を含む PKCS12 の Base64）と `ANDROID_KEYSTORE_PASSWORD`（ストアと鍵の共通パスワード）を登録してください。同じ署名鍵は再発行できないため、キーストアとパスワードを安全にバックアップしてください。
+
 ## 資格とアプリの追加
 
 - [共通の学習基盤](shared/qualification-learning)に出題・採点・履歴・画面を置きます。
