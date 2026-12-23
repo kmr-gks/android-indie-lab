@@ -11,7 +11,9 @@ import android.os.Bundle
 import android.text.format.DateUtils
 import android.util.Log
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -216,7 +218,7 @@ class StudyActivity : Activity() {
             text("正答　${question.choices[question.correctAnswer]}", bold = true)
             text("解説", bold = true, top = 20)
             text(question.explanation)
-            if (revealResult) result.announceForAccessibility(result.text)
+            if (revealResult) revealSubmittedResult(result)
         }
     }
 
@@ -330,6 +332,27 @@ class StudyActivity : Activity() {
             override fun onLayoutChange(view: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
                 view.removeOnLayoutChangeListener(this)
                 view.scrollTo(0, position)
+            }
+        })
+    }
+
+    internal fun revealSubmittedResult(result: TextView, focusForTalkBack: Boolean = false) {
+        val resultScroll = scroll
+        val resultPage = page
+        resultScroll.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                resultScroll.viewTreeObserver.removeOnPreDrawListener(this)
+                val offset = resultPage.top + result.top - resultScroll.paddingTop - dp(12)
+                resultScroll.scrollTo(0, offset)
+                result.post {
+                    if (!result.isAttachedToWindow) return@post
+                    if (!focusForTalkBack) {
+                        result.announceForAccessibility(result.text)
+                    } else if (getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled) {
+                        result.focusForAccessibility()
+                    }
+                }
+                return true
             }
         })
     }
