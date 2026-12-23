@@ -56,7 +56,12 @@ class StudyActivity : Activity() {
         }
         qualification = qualifications.first()
         val restoredScroll = try {
-            qualification = qualifications.firstOrNull { it.id == savedInstanceState?.getString("qualification") }
+            val qualificationId = if (savedInstanceState != null) {
+                savedInstanceState.getString("qualification")
+            } else {
+                getPreferences(MODE_PRIVATE).getString(LAST_QUALIFICATION, null)
+            }
+            qualification = qualifications.firstOrNull { it.id == qualificationId }
                 ?: qualifications.first()
             restore(savedInstanceState)
         } catch (exception: RuntimeException) {
@@ -154,6 +159,7 @@ class StudyActivity : Activity() {
             qualifications.forEach { item ->
                 action(item.name, primary = item.id == current.id) {
                     qualification = item
+                    getPreferences(MODE_PRIVATE).edit().putString(LAST_QUALIFICATION, item.id).apply()
                     render()
                 }
             }
@@ -400,6 +406,7 @@ class StudyActivity : Activity() {
     internal fun dp(value: Int): Int = (resources.displayMetrics.density * value).roundToInt()
 
     internal companion object {
+        const val LAST_QUALIFICATION = "last_qualification"
         const val ACCENT = 0xFF10665B.toInt()
         const val INK = 0xFF1A2B28.toInt()
         const val MUTED = 0xFF4B625D.toInt()
