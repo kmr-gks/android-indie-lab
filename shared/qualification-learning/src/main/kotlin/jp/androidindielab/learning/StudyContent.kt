@@ -1,16 +1,23 @@
 package jp.androidindielab.learning
 
 import android.content.res.AssetManager
+import java.io.InputStream
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal fun loadQualifications(assets: AssetManager): List<Qualification> {
-    val config = assets.readJson("study_app.json")
+internal fun loadQualifications(assets: AssetManager): List<Qualification> =
+    loadQualifications { path -> assets.open(path) }
+
+internal fun loadQualifications(openAsset: (String) -> InputStream): List<Qualification> {
+    fun readJson(path: String): JSONObject =
+        openAsset(path).bufferedReader().use { JSONObject(it.readText()) }
+
+    val config = readJson("study_app.json")
     val ids = config.items("qualificationIds") { text(it) }
     require(ids.isNotEmpty() && ids.distinct().size == ids.size)
     return ids.map { id ->
         require(id.matches(Regex("[a-z0-9_]+"))) { "Invalid qualification ID" }
-        val data = assets.readJson("$id.json")
+        val data = readJson("$id.json")
         require(data.text("id") == id) { "Qualification ID does not match the file name" }
         Qualification(
             id = id,
@@ -38,9 +45,6 @@ internal fun loadQualifications(assets: AssetManager): List<Qualification> {
         )
     }
 }
-
-private fun AssetManager.readJson(path: String): JSONObject =
-    open(path).bufferedReader().use { JSONObject(it.readText()) }
 
 private fun JSONObject.text(key: String): String =
     requiredText(get(key), key)

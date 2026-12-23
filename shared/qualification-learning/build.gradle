@@ -2,6 +2,17 @@ plugins {
     id 'com.android.library'
 }
 
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250517'
+}
+
+def qualificationContent = rootProject.file('content/qualifications')
+tasks.withType(Test).configureEach {
+    inputs.dir(qualificationContent).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty 'qualificationContentDir', qualificationContent.absolutePath
+}
+
 android {
     namespace 'jp.androidindielab.learning'
     compileSdk 36

@@ -15,6 +15,12 @@ Android Studioでリポジトリのルートを開き、`pollution-study` を起
 2. 次の問題で「1 倍」を選択して回答する。不正解、正答の「10 倍」、解説が表示される。
 3. 科目一覧から学習履歴を開く。2件の回答と1件正解が表示され、アプリを終了して開き直しても履歴が残る。
 
+## 自動テストと CI
+
+リポジトリのルートで `./gradlew testDebugUnitTest` を実行すると、エミュレーターなしで JVM 単体テストを実行できます。
+
+GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行します。`./gradlew testDebugUnitTest assembleDebug` は PR の新規作成時（`opened`）にのみ実行します。
+
 ## 資格とアプリの追加
 
 - [共通の学習基盤](shared/qualification-learning)に出題・採点・履歴・画面を置きます。
