@@ -436,6 +436,201 @@
       "explanation": "設問1　入口復水の比エンタルピーから出口の飽和液の値を引くと、600 − 420 ＝ 180 kJ/kg である。\n設問2　流入 1 kg のうち蒸気になる割合を x とする。出口の比エンタルピーの質量平均は入口の値に等しく、600 ＝ (1 − x) × 420 ＋ x × 2670。したがって x ＝ 180 ÷ (2670 − 420) ＝ 0.080 で、8.0% である。\n設問3　蒸気流量は流入流量に蒸気の質量割合を掛け、750 × 0.080 ＝ 60 kg/h。\n設問4　分離器への流入と流出で質量が保存されるので、液流量は 750 − 60 ＝ 690 kg/h。\n設問5　圧力を下げた後の蒸気の質量割合は (600 − 335) ÷ (2645 − 335) ＝ 約 0.115 で、0.080 より大きい。復水の流入流量は同じなので、出口の蒸気流量は増える。",
       "sourceType": "original",
       "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-E-003",
+      "subjectId": "electrical_basics",
+      "prompt": "検査回路の静電容量 4000 µF のコンデンサが 10 V に充電されている。コンデンサを抵抗を介して 30 V の理想直流電源につなぎ、接続前後でコンデンサの極性は同じとする。電流が流れなくなるまでに、抵抗で熱に変わるエネルギーはどれか。コンデンサと配線の損失は無視し、1 µF ＝ 0.000001 F とする。",
+      "choices": [
+        "0.80 J",
+        "0.20 J",
+        "1.60 J",
+        "1.80 J",
+        "2.40 J"
+      ],
+      "correctAnswer": 0,
+      "explanation": "コンデンサに増えた電荷は 0.0040 × (30 − 10) ＝ 0.080 C。電源の電圧は一定なので、電源が供給したエネルギーは 30 × 0.080 ＝ 2.40 J。コンデンサに蓄えられたエネルギーの増加分は、静電容量と電圧の二乗の積の半分を接続前後で引き算して、0.0040 × (30² − 10²) ÷ 2 ＝ 1.60 J。残りの 2.40 − 1.60 ＝ 0.80 J が抵抗の熱になる。",
+      "sourceType": "original",
+      "originType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-BL-006",
+      "subjectId": "electrical_basics",
+      "type": "blank",
+      "prompt": "正弦波の平衡三相電源に、星形結線の平衡負荷をつなぐ。負荷の各相にかかる電圧は 240 V、各相を流れる電流は 15 A で、どちらも実効値である。負荷の力率は遅れ 0.80 で、電圧と電流の位相差の正弦は 0.60 とする。配線の電圧降下と損失は無視する。\n\nこのとき、電源の線電流の実効値は {{1}}、負荷全体の有効電力は {{2}}、負荷全体の遅れ無効電力は {{3}} である。\n\n次に、負荷と並列に、三相合計で 4.32 kvar の進み無効電力を持つ平衡なコンデンサ設備を接続する。コンデンサ設備の有効電力はゼロで、電源電圧と負荷の状態は変わらない。接続後に電源から見た全体の遅れ無効電力は {{4}} であり、電源の線電流の実効値は接続前より {{5}}。",
+      "blanks": [
+        {"number": 1, "groupId": "current", "correctOptionId": "phase_current"},
+        {"number": 2, "groupId": "active_power", "correctOptionId": "three_phase_active"},
+        {"number": 3, "groupId": "reactive_power", "correctOptionId": "initial_reactive"},
+        {"number": 4, "groupId": "reactive_power", "correctOptionId": "remaining_reactive"},
+        {"number": 5, "groupId": "comparison", "correctOptionId": "smaller"}
+      ],
+      "answerGroups": [
+        {
+          "id": "current",
+          "allowReuse": false,
+          "options": [
+            {"id": "active_component", "text": "12 A"},
+            {"id": "phase_current", "text": "15 A"},
+            {"id": "three_times_phase", "text": "45 A"},
+            {"id": "delta_line_current", "text": "15√3 A"}
+          ]
+        },
+        {
+          "id": "active_power",
+          "allowReuse": false,
+          "options": [
+            {"id": "single_phase_active", "text": "2.88 kW"},
+            {"id": "apparent_as_active", "text": "10.8 kW"},
+            {"id": "three_phase_active", "text": "8.64 kW"},
+            {"id": "reactive_as_active", "text": "6.48 kW"}
+          ]
+        },
+        {
+          "id": "reactive_power",
+          "allowReuse": false,
+          "options": [
+            {"id": "compensation_only", "text": "4.32 kvar"},
+            {"id": "remaining_reactive", "text": "2.16 kvar"},
+            {"id": "added_reactive", "text": "10.8 kvar"},
+            {"id": "initial_reactive", "text": "6.48 kvar"},
+            {"id": "active_as_reactive", "text": "8.64 kvar"}
+          ]
+        },
+        {
+          "id": "comparison",
+          "allowReuse": false,
+          "options": [
+            {"id": "equal", "text": "変わらない"},
+            {"id": "smaller", "text": "小さくなる"},
+            {"id": "larger", "text": "大きくなる"}
+          ]
+        }
+      ],
+      "explanation": "設問1　星形結線では、各電源線から流れる電流は、その線につながる負荷の1相を流れる電流に等しい。したがって線電流は 15 A。\n設問2　有効電力は電圧と同相の電流成分で決まる。1相当たり 240 × 15 × 0.80 ＝ 2880 W なので、三相合計で 8.64 kW。\n設問3　無効電力は同相成分と直交する電流成分で決まる。1相当たり 240 × 15 × 0.60 ＝ 2160 var なので、三相合計で 6.48 kvar。\n設問4　進みと遅れの無効電力は符号が反対なので、差し引いて 6.48 − 4.32 ＝ 2.16 kvar の遅れとなる。\n設問5　電源電圧と有効電力は一定なので、電源電流の同相成分は変わらない。一方、直交成分の大きさは無効電力に比例して小さくなる。両成分の二乗の和の平方根が線電流の実効値なので、線電流は小さくなる。",
+      "sourceType": "original",
+      "originType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-E-004",
+      "subjectId": "electrical_equipment",
+      "prompt": "材料の巻取り装置を、6 極の三相かご形誘導電動機で駆動する。固定子の電源周波数は 60 Hz、負荷が落ち着いたときの回転子の回転速度は 1164 min⁻¹ で、固定子の回転磁界と同じ向きに回っている。基本波の回転磁界によって回転子の導体に誘導される電流の周波数はどれか。",
+      "choices": [
+        "0.60 Hz",
+        "1.80 Hz",
+        "3.00 Hz",
+        "19.4 Hz",
+        "58.2 Hz"
+      ],
+      "correctAnswer": 1,
+      "explanation": "6 極は 3 極対なので、固定子の回転磁界は 1 秒間に 60 ÷ 3 ＝ 20 回転し、同期速度は 1200 min⁻¹ である。回転子から見ると磁界は 1200 − 1164 ＝ 36 min⁻¹、すなわち 0.60 回転毎秒で通過する。相対的な1回転で各導体を 3 極対が通過するため、回転子電流の周波数は 0.60 × 3 ＝ 1.80 Hz となる。",
+      "sourceType": "original",
+      "originType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-E-005",
+      "subjectId": "electrical_equipment",
+      "prompt": "直流で動く検査治具に、理想的な降圧チョッパで電力を供給する。チョッパの1周期のうちスイッチのオン時間は 40% である。オン中は入力電源が出力側のインダクタと負荷に電流を供給し、オフ中は出力側だけの環流経路に電流が流れる。インダクタ電流のリプルを無視し、インダクタ電流は周期全体で 8.0 A とする。入力電源から流れ出る電流の1周期の平均値はどれか。",
+      "choices": [
+        "1.28 A",
+        "4.8 A",
+        "8.0 A",
+        "3.2 A",
+        "20 A"
+      ],
+      "correctAnswer": 3,
+      "explanation": "オン中は入力電源にもインダクタと同じ 8.0 A が流れる。オフ中は入力電源を通らず、インダクタ電流が出力側で環流するので入力電流は 0 A。各時間の割合で重みを付けて平均すると、8.0 × 0.40 ＋ 0 × 0.60 ＝ 3.2 A となる。",
+      "sourceType": "original",
+      "originType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-E-006",
+      "subjectId": "electric_power_applications",
+      "prompt": "面積 56 m² の仕分け作業面の上に、初期光束が 1 台当たり 2800 lm の照明器具を 7 台取り付けた。器具から出る光束のうち作業面に届く割合（照明率）は 0.50 である。使用に伴う汚れや光束低下を含め、維持時に作業面へ届く光束は初期の 0.80 倍とする。外光や他の照明を無視すると、維持時の作業面の平均照度はどれか。なお、1 lx ＝ 1 lm/m² とする。",
+      "choices": [
+        "112 lx",
+        "175 lx",
+        "280 lx",
+        "350 lx",
+        "140 lx"
+      ],
+      "correctAnswer": 4,
+      "explanation": "器具の初期光束の合計は 2800 × 7 ＝ 19600 lm。このうち初期に作業面へ届く光束は 19600 × 0.50 ＝ 9800 lm で、維持時には 9800 × 0.80 ＝ 7840 lm になる。作業面に届く光束を面積で割ると、平均照度は 7840 ÷ 56 ＝ 140 lx である。",
+      "sourceType": "original",
+      "originType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-BL-007",
+      "subjectId": "electric_power_applications",
+      "type": "blank",
+      "prompt": "試験用の電解槽で、直流を流して銅イオン（Cu²⁺）を陰極に析出させる。槽の端子電圧を 4.5 V、電流を 32 A に保ち、45 分間運転する。銅 1 mol の析出には電子 2 mol が必要で、流れた電荷のうち銅の析出に使われる割合（電流効率）は 75% とする。ファラデー定数は 96000 C/mol、銅のモル質量は 64 g/mol に近似する。評価する電力量は槽の端子で受け取る分とし、補機の消費電力は含めない。\n\n運転中に槽に流れた総電荷は {{1}}、析出した銅の質量は {{2}} である。槽が受け取った電力量は {{3}} であり、析出した銅 1 kg 当たりに換算すると {{4}} になる。\n\n運転時間、端子電圧、電流を同じに保ち、電流効率だけを上げた場合、析出した銅 1 kg 当たりの電力量は {{5}}。",
+      "blanks": [
+        {"number": 1, "groupId": "charge", "correctOptionId": "total_charge"},
+        {"number": 2, "groupId": "mass", "correctOptionId": "deposited_mass"},
+        {"number": 3, "groupId": "energy", "correctOptionId": "terminal_energy"},
+        {"number": 4, "groupId": "specific_energy", "correctOptionId": "per_kg"},
+        {"number": 5, "groupId": "comparison", "correctOptionId": "decreases"}
+      ],
+      "answerGroups": [
+        {
+          "id": "charge",
+          "allowReuse": false,
+          "options": [
+            {"id": "effective_charge", "text": "64.8 kC"},
+            {"id": "minutes_as_seconds", "text": "1.44 kC"},
+            {"id": "total_charge", "text": "86.4 kC"},
+            {"id": "full_hour_charge", "text": "115.2 kC"}
+          ]
+        },
+        {
+          "id": "mass",
+          "allowReuse": false,
+          "options": [
+            {"id": "full_efficiency_mass", "text": "28.8 g"},
+            {"id": "deposited_mass", "text": "21.6 g"},
+            {"id": "lost_charge_mass", "text": "7.2 g"},
+            {"id": "one_electron_mass", "text": "43.2 g"}
+          ]
+        },
+        {
+          "id": "energy",
+          "allowReuse": false,
+          "options": [
+            {"id": "full_hour_energy", "text": "0.144 kWh"},
+            {"id": "effective_charge_energy", "text": "0.081 kWh"},
+            {"id": "terminal_energy", "text": "0.108 kWh"},
+            {"id": "energy_without_voltage", "text": "0.024 kWh"}
+          ]
+        },
+        {
+          "id": "specific_energy",
+          "allowReuse": false,
+          "options": [
+            {"id": "per_kg_ignoring_current_efficiency", "text": "3.75 kWh/kg"},
+            {"id": "per_kg", "text": "5.00 kWh/kg"},
+            {"id": "using_full_hour_energy", "text": "6.67 kWh/kg"},
+            {"id": "using_one_electron_mass", "text": "2.50 kWh/kg"}
+          ]
+        },
+        {
+          "id": "comparison",
+          "allowReuse": false,
+          "options": [
+            {"id": "increases", "text": "増える"},
+            {"id": "unchanged", "text": "変わらない"},
+            {"id": "decreases", "text": "減る"}
+          ]
+        }
+      ],
+      "explanation": "設問1　45 分を 2700 秒に換算して電流を掛けると、総電荷は 32 × 2700 ＝ 86400 C で、86.4 kC。\n設問2　析出に使われる電荷は 86400 × 0.75 ＝ 64800 C。銅 1 mol の析出には電子 2 mol 分の電荷が要るので、析出質量は 64800 ÷ (2 × 96000) × 64 ＝ 21.6 g。\n設問3　槽の入力電力は 4.5 × 32 ＝ 144 W。45 分は 0.75 時間なので、受け取った電力量は 0.144 × 0.75 ＝ 0.108 kWh。\n設問4　析出質量 21.6 g を 0.0216 kg に換算する。銅 1 kg 当たりの電力量は 0.108 ÷ 0.0216 ＝ 5.00 kWh/kg。\n設問5　端子電圧、電流、運転時間が同じなので、槽が受け取る電力量は一定。銅の析出に使われる電荷が増えて析出質量が増えるため、銅 1 kg 当たりの電力量は減る。",
+      "sourceType": "original",
+      "originType": "original",
+      "reviewStatus": "draft"
     }
   ]
 }
