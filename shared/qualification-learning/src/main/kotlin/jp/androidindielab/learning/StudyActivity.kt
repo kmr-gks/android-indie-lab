@@ -1,11 +1,15 @@
 package jp.androidindielab.learning
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.database.sqlite.SQLiteException
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateUtils
@@ -30,6 +34,7 @@ class StudyActivity : Activity() {
 
     private lateinit var history: StudyHistory
     private var qualifications = emptyList<Qualification>()
+    private var privacyPolicyUrl: String? = null
     private var qualification: Qualification? = null
     private var subjectId: String? = null
     private var study: SubjectStudy? = null
@@ -47,7 +52,9 @@ class StudyActivity : Activity() {
             )
         }
         try {
-            qualifications = loadQualifications(assets)
+            val app = loadStudyApp(assets)
+            qualifications = app.qualifications
+            privacyPolicyUrl = app.privacyPolicyUrl
         } catch (exception: Exception) {
             Log.e("StudyActivity", "Could not load study content", exception)
             startPage("学習")
@@ -177,6 +184,32 @@ class StudyActivity : Activity() {
         action("学習履歴を見る", primary = false) {
             screen = Screen.HISTORY
             render()
+        }
+        privacyPolicyUrl?.let { url ->
+            val link = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+                setText(R.string.privacy_policy)
+                textSize = 14f
+                isAllCaps = false
+                minHeight = dp(48)
+                setTextColor(MUTED)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                setOnClickListener { openPrivacyPolicy(url) }
+            }
+            add(link, 12)
+        }
+    }
+
+    private fun openPrivacyPolicy(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url).normalizeScheme())
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.privacy_policy)
+                .setMessage(getString(R.string.privacy_policy_no_browser, url))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
         }
     }
 
