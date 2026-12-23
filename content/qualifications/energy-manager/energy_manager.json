@@ -266,6 +266,176 @@
       "explanation": "設問1　定格時の銅損に負荷率の二乗を掛け、3.20 × 0.25 × 0.25 ＝ 0.20 kW。\n設問2　負荷率 50% の銅損は 3.20 × 0.50 × 0.50 ＝ 0.80 kW。鉄損 0.80 kW を足すと 1.60 kW。\n設問3　二次電圧と力率が一定なので、出力は 80 × 0.50 × 0.80 ＝ 32 kW。入力は出力に損失を足した 33.60 kW で、効率は 32 ÷ 33.60 × 100 ＝ 約 95.2%。\n設問4　設問1と2の銅損を一定の鉄損 0.80 kW と比べる。25% では 0.20 kW で鉄損を下回り、50% では 0.80 kW で等しい。\n設問5　負荷率を小数で x とおくと、出力は 64 × x kW。効率は損失合計を出力で割った値が最小のとき最大になる。この比の分子と分母を x で割ると (0.80 ÷ x ＋ 3.20 × x) ÷ 64。和を取る2項は積が一定なので、両項が等しいとき和が最小になる。したがって 3.20 × x × x ＝ 0.80、x ＝ 0.50 で、設問4で鉄損と銅損が等しくなった負荷率 50% に一致する。",
       "sourceType": "original",
       "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-H-003",
+      "subjectId": "heat_and_fluid",
+      "prompt": "摩擦のないピストンを備えた密閉容器の気体を加熱する。気体は 180 kPa の絶対圧力を一定に保ちながら、体積が 0.030 m³ から 0.055 m³ に増えた。加熱によって気体に 8.2 kJ の熱が入った。運動・位置エネルギーの変化と、ピストンを押す仕事以外の仕事を無視すると、気体の内部エネルギーの増加量はどれか。なお、1 kPa·m³ ＝ 1 kJ とする。",
+      "choices": [
+        "2.8 kJ",
+        "3.7 kJ",
+        "4.5 kJ",
+        "8.2 kJ",
+        "12.7 kJ"
+      ],
+      "correctAnswer": 1,
+      "explanation": "気体が外部にする膨張仕事は、圧力と体積変化の積 180 × (0.055 − 0.030) ＝ 4.5 kJ である。加えた熱のうち、外部に仕事として出た分を引くと、気体の内部エネルギーは 8.2 − 4.5 ＝ 3.7 kJ 増える。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-BL-004",
+      "subjectId": "heat_and_fluid",
+      "type": "blank",
+      "prompt": "水平な2本の円管 A、B を同じ入口と出口の間に並列につなぎ、水を定常的に流す。両管の内径は等しく、各管の断面積は 0.0015 m²、2本を通る体積流量の合計は 0.0045 m³/s である。水の密度は 1000 kg/m³ とし、分岐・合流部の損失は無視する。各管の圧力損失は管摩擦だけで生じ、管摩擦係数 × (管の長さ ÷ 内径) × 密度 × (平均流速の二乗) ÷ 2 で求める。管摩擦係数は両管とも 0.020 とし、管の長さを内径で割った値は A が 75、B が 300 である。\n\n管 A の平均流速は {{1}}、管 B の平均流速は {{2}} である。入口から出口までの圧力損失は {{3}} である。\n\n各管の摩擦で失われる機械エネルギーの単位時間当たりの量は、その管の圧力損失と体積流量の積で表される。この量は {{4}}。",
+      "blanks": [
+        {"number": 1, "groupId": "velocity", "correctOptionId": "pipe_a"},
+        {"number": 2, "groupId": "velocity", "correctOptionId": "pipe_b"},
+        {"number": 3, "groupId": "pressure", "correctOptionId": "common_drop"},
+        {"number": 4, "groupId": "comparison", "correctOptionId": "greater_in_a"}
+      ],
+      "answerGroups": [
+        {
+          "id": "velocity",
+          "allowReuse": false,
+          "options": [
+            {"id": "equal_split", "text": "1.5 m/s"},
+            {"id": "pipe_b", "text": "1.0 m/s"},
+            {"id": "quarter_share", "text": "0.60 m/s"},
+            {"id": "pipe_a", "text": "2.0 m/s"},
+            {"id": "full_flow", "text": "3.0 m/s"},
+            {"id": "four_fifths_share", "text": "2.4 m/s"}
+          ]
+        },
+        {
+          "id": "pressure",
+          "allowReuse": false,
+          "options": [
+            {"id": "equal_split_a", "text": "1.7 kPa"},
+            {"id": "common_drop", "text": "3.0 kPa"},
+            {"id": "added_drops", "text": "6.0 kPa"},
+            {"id": "pipe_b_using_a_velocity", "text": "12 kPa"}
+          ]
+        },
+        {
+          "id": "comparison",
+          "allowReuse": false,
+          "options": [
+            {"id": "greater_in_b", "text": "管 B の方が大きい"},
+            {"id": "equal_in_both", "text": "両管で等しい"},
+            {"id": "greater_in_a", "text": "管 A の方が大きい"}
+          ]
+        }
+      ],
+      "explanation": "設問1　入口と出口が共通なので、両管の圧力損失は等しい。平均流速を vA、vB とすると、共通の係数を消去して 75 × vA² ＝ 300 × vB²、したがって vA ＝ 2 × vB。流量の合計を共通の断面積で割ると vA ＋ vB ＝ 0.0045 ÷ 0.0015 ＝ 3.0 m/s なので、vA ＝ 2.0 m/s。\n設問2　残りの流量が管 B を通るので、vB ＝ 3.0 − 2.0 ＝ 1.0 m/s。\n設問3　管 A について 0.020 × 75 × 1000 × 2.0² ÷ 2 ＝ 3000 Pa。管 B も 0.020 × 300 × 1000 × 1.0² ÷ 2 ＝ 3000 Pa。共通の入口と出口の間の圧力損失は 3.0 kPa である。\n設問4　圧力損失は等しく、断面積が同じなので管 A の流量は管 B の2倍である。圧力損失と流量の積も管 A の方が大きい。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-H-004",
+      "subjectId": "fuel_and_combustion",
+      "prompt": "二つの液体燃料 A、B を、それぞれ 2.0 L、3.0 L 量り取って混合する。計量時の密度は A が 0.80 kg/L、B が 0.60 kg/L で、質量当たりの低位発熱量は A が 42.0 MJ/kg、B が 36.0 MJ/kg である。混合時の蒸発や反応はなく、混合燃料の発熱量は各燃料の発熱量の和で求められる。混合燃料の質量 1 kg 当たりの低位発熱量を、小数第2位を四捨五入して求めるとどれか。",
+      "choices": [
+        "36.0 MJ/kg",
+        "38.4 MJ/kg",
+        "39.0 MJ/kg",
+        "39.6 MJ/kg",
+        "38.8 MJ/kg"
+      ],
+      "correctAnswer": 4,
+      "explanation": "質量は A が 2.0 × 0.80 ＝ 1.6 kg、B が 3.0 × 0.60 ＝ 1.8 kg である。各燃料の低位発熱量は質量当たりの値なので、混合した全量の発熱量は 1.6 × 42.0 ＋ 1.8 × 36.0 ＝ 132.0 MJ。これを合計質量 3.4 kg で割り、小数第2位を四捨五入すると 38.8 MJ/kg となる。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-H-005",
+      "subjectId": "fuel_and_combustion",
+      "prompt": "試験炉の排ガスが持ち去る顕熱を、排ガスと基準温度 25 °C の温度差で評価する。運転条件を変える前は排ガスの質量流量が 0.50 kg/s、温度が 205 °C で、変更後は 0.60 kg/s、165 °C であった。排ガスの定圧比熱はどちらも 1.10 kJ/(kg·K) で一定とし、凝縮は生じない。変更によって排ガスが単位時間当たりに持ち去る顕熱は何 kW 減ったか。",
+      "choices": [
+        "3.85 kW",
+        "22.0 kW",
+        "26.4 kW",
+        "6.60 kW",
+        "92.4 kW"
+      ],
+      "correctAnswer": 3,
+      "explanation": "排ガスが持ち去る顕熱を単位時間当たりで表すには、質量流量に定圧比熱と基準温度からの温度差を掛ける。変更前は 0.50 × 1.10 × (205 − 25) ＝ 99.0 kW、変更後は 0.60 × 1.10 × (165 − 25) ＝ 92.4 kW。質量流量も変わるので各条件で求めた値を引き、削減量は 99.0 − 92.4 ＝ 6.60 kW となる。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-H-006",
+      "subjectId": "heat_utilization",
+      "prompt": "ある冷凍設備の冷媒は、定常運転時に蒸発器で 45 kW の熱を吸収し、凝縮器で 60 kW の熱を放出する。冷媒が圧縮機から受け取る動力は圧縮機の消費電力に等しく、冷媒と外部との熱や仕事のやり取りはこの3箇所だけとする。補機の消費電力は合計 3.0 kW である。冷凍設備全体の成績係数を、蒸発器の冷却能力を圧縮機と補機の消費電力の合計で割った値とすると、どれか。",
+      "choices": [
+        "0.40",
+        "0.71",
+        "2.50",
+        "3.00",
+        "3.33"
+      ],
+      "correctAnswer": 2,
+      "explanation": "冷媒は蒸発器で受け取った熱と圧縮機から受け取った動力の合計を、凝縮器で放出する。したがって、圧縮機の消費電力は 60 − 45 ＝ 15 kW。補機を含む消費電力は 15 ＋ 3.0 ＝ 18 kW で、設備全体の成績係数は 45 ÷ 18 ＝ 2.50 となる。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-BL-005",
+      "subjectId": "heat_utilization",
+      "type": "blank",
+      "prompt": "蒸気加熱設備から比エンタルピー 600 kJ/kg の復水が 750 kg/h で流れ、弁で減圧されて気液分離器に入る。定常状態で、弁と分離器を通る流体の外部との熱や仕事のやり取り、運動・位置エネルギーの変化は無視する。分離器では液と蒸気が平衡に達し、飽和液と飽和蒸気として別々に流出する。分離器の圧力における比エンタルピーは、飽和液が 420 kJ/kg、飽和蒸気が 2670 kJ/kg である。\n\n入口復水と出口飽和液の比エンタルピーの差は {{1}} である。流入した復水のうち蒸気になる質量の割合は {{2}}、出口の蒸気流量は {{3}}、液流量は {{4}} である。\n\n入口の条件を保ったまま分離器の圧力を下げる。新しい圧力では、飽和液と飽和蒸気の比エンタルピーはそれぞれ 335 kJ/kg と 2645 kJ/kg になる。このとき、出口の蒸気流量は圧力を下げる前に比べて {{5}}。",
+      "blanks": [
+        {"number": 1, "groupId": "enthalpy", "correctOptionId": "inlet_above_liquid"},
+        {"number": 2, "groupId": "fraction", "correctOptionId": "vapor_fraction"},
+        {"number": 3, "groupId": "flow", "correctOptionId": "vapor_flow"},
+        {"number": 4, "groupId": "flow", "correctOptionId": "liquid_flow"},
+        {"number": 5, "groupId": "comparison", "correctOptionId": "increases"}
+      ],
+      "answerGroups": [
+        {
+          "id": "enthalpy",
+          "allowReuse": false,
+          "options": [
+            {"id": "latent_heat", "text": "2250 kJ/kg"},
+            {"id": "inlet_above_liquid", "text": "180 kJ/kg"},
+            {"id": "lower_pressure_excess", "text": "265 kJ/kg"},
+            {"id": "vapor_above_inlet", "text": "2070 kJ/kg"}
+          ]
+        },
+        {
+          "id": "fraction",
+          "allowReuse": false,
+          "options": [
+            {"id": "liquid_fraction", "text": "92.0%"},
+            {"id": "over_vapor_enthalpy", "text": "6.7%"},
+            {"id": "vapor_fraction", "text": "8.0%"},
+            {"id": "over_inlet_enthalpy", "text": "30.0%"}
+          ]
+        },
+        {
+          "id": "flow",
+          "allowReuse": false,
+          "options": [
+            {"id": "vapor_flow", "text": "60 kg/h"},
+            {"id": "inlet_flow", "text": "750 kg/h"},
+            {"id": "over_inlet_flow", "text": "225 kg/h"},
+            {"id": "liquid_flow", "text": "690 kg/h"},
+            {"id": "wrong_denominator_flow", "text": "51 kg/h"}
+          ]
+        },
+        {
+          "id": "comparison",
+          "allowReuse": false,
+          "options": [
+            {"id": "decreases", "text": "減る"},
+            {"id": "increases", "text": "増える"},
+            {"id": "unchanged", "text": "変わらない"}
+          ]
+        }
+      ],
+      "explanation": "設問1　入口復水の比エンタルピーから出口の飽和液の値を引くと、600 − 420 ＝ 180 kJ/kg である。\n設問2　流入 1 kg のうち蒸気になる割合を x とする。出口の比エンタルピーの質量平均は入口の値に等しく、600 ＝ (1 − x) × 420 ＋ x × 2670。したがって x ＝ 180 ÷ (2670 − 420) ＝ 0.080 で、8.0% である。\n設問3　蒸気流量は流入流量に蒸気の質量割合を掛け、750 × 0.080 ＝ 60 kg/h。\n設問4　分離器への流入と流出で質量が保存されるので、液流量は 750 − 60 ＝ 690 kg/h。\n設問5　圧力を下げた後の蒸気の質量割合は (600 − 335) ÷ (2645 − 335) ＝ 約 0.115 で、0.080 より大きい。復水の流入流量は同じなので、出口の蒸気流量は増える。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
     }
   ]
 }

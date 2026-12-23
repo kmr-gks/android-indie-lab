@@ -39,7 +39,7 @@ GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行
 ## 資格とアプリの追加
 
 - [共通の学習基盤](shared/qualification-learning)に出題・採点・履歴・画面を置きます。
-- [資格データ](content/qualifications)に資格ID、科目、問題と解説を置きます。ファイル名は資格IDに合わせ、五択の `correctAnswer` は0始まりで指定します。公開用の問題は人による確認後に `reviewStatus` を `verified` に更新します。現在の15問（公害防止管理者は五択6問、エネルギー管理士は五択6問と空欄大問3問）は独自作成のMVP検証用です。
+- [資格データ](content/qualifications)に資格ID、科目、問題と解説を置きます。ファイル名は資格IDに合わせ、五択の `correctAnswer` は0始まりで指定します。公開用の問題は人による確認後に `reviewStatus` を `verified` に更新します。現在の21問（公害防止管理者は五択6問、エネルギー管理士は五択10問と空欄大問5問）は独自作成のMVP検証用です。
 - [アプリ設定](apps/pollution-study)でアプリID、表示名、同梱する資格と利用する資格IDを指定します。資格を追加する場合は対象のデータフォルダをアプリのアセットに登録し、`study_app.json` に資格IDを追記します。別アプリは別のアプリIDを持つアプリモジュールとして同じ学習基盤に依存させます。
 
 科目名は各試験の実施団体の資料を参照しました。[産業環境管理協会の国家試験案内](https://www.jemai.or.jp/polconman/examination/past.html)・[省エネルギーセンターの受験の手引](https://www.eccj.or.jp/mgr1/test_guide/test_guide.pdf)
