@@ -25,16 +25,18 @@ internal fun StudyActivity.showBlankQuestion(study: QuestionStudy.Blanks, reveal
         return
     }
 
+    var activeDialog: AlertDialog? = null
     val buttons = question.blanks.sortedBy { it.number }.associateWith { blank ->
         action(getString(R.string.blank_answer_button, blank.number, getString(R.string.blank_unanswered)), primary = false)
     }
     val progress = text("", color = MUTED, top = 14)
     val submitButton = action("回答する") {
+        if (activeDialog?.isShowing == true) return@action
         val remaining = question.blanks.size - study.session.selections.size
         if (remaining == 0) {
             submit()
         } else if (remaining < question.blanks.size) {
-            AlertDialog.Builder(this)
+            activeDialog = AlertDialog.Builder(this)
                 .setMessage("未回答の設問が${remaining}件あります。")
                 .setNegativeButton("見直す", null)
                 .setPositiveButton("そのまま提出") { _, _ -> submit() }
@@ -53,7 +55,10 @@ internal fun StudyActivity.showBlankQuestion(study: QuestionStudy.Blanks, reveal
         submitButton.isEnabled = selections.isNotEmpty()
     }
     for ((blank, button) in buttons) {
-        button.setOnClickListener { showAnswerGroup(study, blank, button, ::updateAnswers) }
+        button.setOnClickListener {
+            if (activeDialog?.isShowing == true) return@setOnClickListener
+            activeDialog = showAnswerGroup(study, blank, button, ::updateAnswers)
+        }
     }
     updateAnswers()
 }
@@ -63,7 +68,7 @@ private fun StudyActivity.showAnswerGroup(
     blank: Blank,
     anchor: Button,
     updateAnswers: () -> Unit,
-) {
+): AlertDialog {
     val group = study.question.groupFor(blank)
     val selections = study.session.selections
     val usedOptions = if (group.allowReuse) {
@@ -115,6 +120,7 @@ private fun StudyActivity.showAnswerGroup(
     dialog.setOnDismissListener { anchor.restoreAnswerFocus() }
     dialog.show()
     dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled = blank.number in selections
+    return dialog
 }
 
 private fun Button.restoreAnswerFocus() {
