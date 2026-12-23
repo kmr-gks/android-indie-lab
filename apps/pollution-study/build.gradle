@@ -6,9 +6,19 @@ def releaseKeystore = providers.gradleProperty('releaseKeystore')
         .orElse(providers.environmentVariable('ANDROID_KEYSTORE_PATH')).getOrNull()
 def releasePassword = providers.gradleProperty('releaseKeystorePassword')
         .orElse(providers.environmentVariable('ANDROID_KEYSTORE_PASSWORD')).getOrNull()
-if (releaseKeystore != null || releasePassword != null) {
-    if (!releaseKeystore?.trim() || !releasePassword) {
-        throw new GradleException('Release signing requires both ANDROID_KEYSTORE_PATH and ANDROID_KEYSTORE_PASSWORD (or releaseKeystore and releaseKeystorePassword).')
+def releaseKeyAlias = providers.gradleProperty('releaseKeyAlias')
+        .orElse(providers.environmentVariable('ANDROID_KEY_ALIAS')).getOrNull()
+def releaseKeyPassword = providers.gradleProperty('releaseKeyPassword')
+        .orElse(providers.environmentVariable('ANDROID_KEY_PASSWORD')).getOrNull()
+def requiredSigningValues = [
+        ANDROID_KEYSTORE_PATH: releaseKeystore?.trim(),
+        ANDROID_KEYSTORE_PASSWORD: releasePassword,
+        ANDROID_KEY_ALIAS: releaseKeyAlias,
+]
+if (requiredSigningValues.values().any { it != null } || releaseKeyPassword != null) {
+    def missing = requiredSigningValues.findAll { name, value -> !value }.keySet()
+    if (missing) {
+        throw new GradleException("Missing required release signing settings: ${missing.join(', ')}")
     }
 }
 
@@ -30,10 +40,9 @@ android {
         signingConfigs {
             release {
                 storeFile rootProject.file(releaseKeystore)
-                storeType 'PKCS12'
                 storePassword releasePassword
-                keyAlias 'upload'
-                keyPassword releasePassword
+                keyAlias releaseKeyAlias
+                keyPassword(releaseKeyPassword ?: releasePassword)
             }
         }
         buildTypes.release.signingConfig = signingConfigs.release

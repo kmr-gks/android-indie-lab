@@ -27,7 +27,14 @@ GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行
 
 `main` に PR がマージされると、そのマージコミットから `pollution-study` の署名済み APK と AAB をビルドし、両方を検証してから GitHub Releases の `v0.1.<実行番号>` で公開します。GitHub はフォークからの `pull_request` に署名用 Secrets を渡さないため、リリースには同じリポジトリ内のブランチからの PR を使います。
 
-初回のマージ前に、GitHub Actions の Secrets に `ANDROID_KEYSTORE_BASE64`（別名 `upload` の鍵を含む PKCS12 の Base64）と `ANDROID_KEYSTORE_PASSWORD`（ストアと鍵の共通パスワード）を登録してください。同じ署名鍵は再発行できないため、キーストアとパスワードを安全にバックアップしてください。
+マージ前に、GitHub Actions に次の署名用 Secrets を登録してください。
+
+- `ANDROID_KEYSTORE_BASE64`（必須） PKCS12 または JKS 形式のキーストアファイルを Base64 エンコードした値
+- `ANDROID_KEYSTORE_PASSWORD`（必須） キーストアのパスワード
+- `ANDROID_KEY_ALIAS`（必須） 署名鍵の別名
+- `ANDROID_KEY_PASSWORD`（任意） 署名鍵のパスワード。未設定または空の場合は `ANDROID_KEYSTORE_PASSWORD` を使います。
+
+同じ署名鍵は再発行できないため、キーストアとパスワードを安全にバックアップしてください。
 
 ## 資格とアプリの追加
 

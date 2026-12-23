@@ -35,10 +35,12 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           missing=0
-          for secret in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
-            if [[ -z "${!secret}" ]]; then
+          for secret in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS; do
+            if [[ -z "${!secret-}" ]]; then
               echo "::error::Missing required secret $secret"
               missing=1
             fi
@@ -52,13 +54,17 @@ jobs:
           trap 'rm -rf -- "$signing_dir"' EXIT
           trap 'exit 130' INT
           trap 'exit 143' TERM
-          export ANDROID_KEYSTORE_PATH="$signing_dir/upload.p12"
+          export ANDROID_KEYSTORE_PATH="$signing_dir/upload.keystore"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
           unset ANDROID_KEYSTORE_BASE64
 
-          keytool -exportcert -alias upload -storetype PKCS12 \
+          # JDK 17's default keystore type can read both PKCS12 and JKS.
+          if ! keytool -exportcert -alias "$ANDROID_KEY_ALIAS" \
             -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD \
-            -file "$signing_dir/upload.der"
+            -file "$signing_dir/upload.der" > /dev/null 2>&1; then
+            echo "::error::Cannot export the upload certificate. Check ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS."
+            exit 1
+          fi
           upload_subject=$(openssl x509 -inform DER -in "$signing_dir/upload.der" -noout -subject -nameopt RFC2253)
           if [[ "$upload_subject" =~ (^subject=[[:space:]]*|,)CN=Android\ Debug(,|$) ]]; then
             echo "::error::The upload certificate is an Android debug certificate"
@@ -77,8 +83,11 @@ jobs:
             echo "::error::APK must be signed by the upload certificate"
             exit 1
           fi
-          jarsigner -verify -strict -storetype PKCS12 -keystore "$ANDROID_KEYSTORE_PATH" \
-            -storepass:env ANDROID_KEYSTORE_PASSWORD "$aab" upload
+          # Use the exported certificate under a known alias. jarsigner treats a leading dash as an option.
+          keytool -importcert -noprompt -alias expected-signer -file "$signing_dir/upload.der" \
+            -keystore "$signing_dir/verification.p12" -storepass verification-only
+          jarsigner -verify -strict -keystore "$signing_dir/verification.p12" \
+            -storepass verification-only "$aab" expected-signer
 
           asset="$RUNNER_TEMP/pollution-study-$ANDROID_VERSION_NAME"
           cp "$apk" "$asset.apk"
