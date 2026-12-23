@@ -1,0 +1,113 @@
+{
+  "id": "pollution_control",
+  "name": "公害防止管理者",
+  "examCategory": "水質関係",
+  "subjects": [
+    {
+      "id": "water_basics",
+      "name": "水質概論"
+    },
+    {
+      "id": "water_treatment",
+      "name": "汚水処理特論"
+    }
+  ],
+  "questions": [
+    {
+      "id": "PC-WB-001",
+      "subjectId": "water_basics",
+      "prompt": "ある排水の流量は 200 m³/日、ある物質の濃度は 15 mg/L である。この物質の1日当たりの排出量はどれか。",
+      "choices": [
+        "0.03 kg/日",
+        "0.3 kg/日",
+        "3 kg/日",
+        "30 kg/日",
+        "300 kg/日"
+      ],
+      "correctAnswer": 2,
+      "explanation": "200 m³/日は 200,000 L/日。15 mg/L を掛けると 3,000,000 mg/日となる。1 kg は 1,000,000 mg なので、排出量は 3 kg/日である。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "PC-WB-002",
+      "subjectId": "water_basics",
+      "prompt": "pH が 6 の水の水素イオン活量は、pH が 7 の水と比べて何倍か。",
+      "choices": [
+        "1/100 倍",
+        "1/10 倍",
+        "1 倍",
+        "10 倍",
+        "100 倍"
+      ],
+      "correctAnswer": 3,
+      "explanation": "pH は水素イオン活量の常用対数に負号を付けた値である。pH が1小さくなると、水素イオン活量は10倍になる。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "PC-WB-003",
+      "subjectId": "water_basics",
+      "prompt": "濃度 20 mg/L の水 100 L と、同じ物質の濃度が 5 mg/L の水 300 L を混ぜた。物質の増減がなく、体積を足し合わせられるとき、混合後の濃度はどれか。",
+      "choices": [
+        "6.25 mg/L",
+        "8.75 mg/L",
+        "10 mg/L",
+        "12.5 mg/L",
+        "15 mg/L"
+      ],
+      "correctAnswer": 1,
+      "explanation": "混合前の物質量は 20 × 100 ＋ 5 × 300 ＝ 3,500 mg。全体積 400 L で割ると 8.75 mg/L となる。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "PC-WT-001",
+      "subjectId": "water_treatment",
+      "prompt": "処理前の濃度が 120 mg/L、処理後が 30 mg/L で、処理前後の流量が等しいとき、この物質の除去率はどれか。",
+      "choices": [
+        "20%",
+        "25%",
+        "50%",
+        "75%",
+        "90%"
+      ],
+      "correctAnswer": 3,
+      "explanation": "除去率は流入した物質量のうち、処理で除去された割合。流量が前後で等しいので、濃度を用いて (120 − 30) ÷ 120 × 100 ＝ 75% と計算できる。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "PC-WT-002",
+      "subjectId": "water_treatment",
+      "prompt": "有効容積 60 m³ の槽に、毎時 15 m³ の水が連続して流入する。槽の容積と流量の比で求める水理学的滞留時間はどれか。",
+      "choices": [
+        "15 分",
+        "30 分",
+        "1 時間",
+        "2 時間",
+        "4 時間"
+      ],
+      "correctAnswer": 4,
+      "explanation": "水理学的滞留時間は有効容積を流量で割る。60 m³ ÷ 15 m³/h ＝ 4 h となる。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "PC-WT-003",
+      "subjectId": "water_treatment",
+      "prompt": "重力沈殿で、同じ水中にある粒子を分離する。ほかの条件が同じとき、槽の底に到達しやすい粒子はどれか。",
+      "choices": [
+        "沈降速度が最も大きい粒子",
+        "沈降速度が最も小さい粒子",
+        "水面に浮き続ける粒子",
+        "水と同じ密度で浮遊し続ける粒子",
+        "水に完全に溶解した物質"
+      ],
+      "correctAnswer": 0,
+      "explanation": "同じ時間であれば、沈降速度が大きい粒子ほど長い距離を下向きに移動するため、槽の底に到達しやすい。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    }
+  ]
+}

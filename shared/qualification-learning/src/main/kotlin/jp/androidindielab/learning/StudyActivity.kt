@@ -1,0 +1,327 @@
+package jp.androidindielab.learning
+
+import android.app.Activity
+import android.content.res.ColorStateList
+import android.database.sqlite.SQLiteException
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.os.Bundle
+import android.text.format.DateUtils
+import android.util.Log
+import android.view.View
+import android.view.WindowInsets
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
+import kotlin.math.roundToInt
+
+class StudyActivity : Activity() {
+    private enum class Screen { SUBJECTS, QUESTION, HISTORY }
+
+    private lateinit var history: StudyHistory
+    private var qualifications = emptyList<Qualification>()
+    private var qualification: Qualification? = null
+    private var subjectId: String? = null
+    private var session: StudySession? = null
+    private var selectedChoice: Int? = null
+    private var screen = Screen.SUBJECTS
+    private lateinit var scroll: ScrollView
+    private lateinit var page: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        history = StudyHistory(this)
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::goBack,
+            )
+        }
+        try {
+            qualifications = loadQualifications(assets)
+        } catch (exception: Exception) {
+            Log.e("StudyActivity", "Could not load study content", exception)
+            startPage("学習")
+            text("問題データを読み込めませんでした。")
+            return
+        }
+        qualification = qualifications.firstOrNull { it.id == savedInstanceState?.getString("qualification") }
+            ?: qualifications.first()
+        restore(savedInstanceState)
+        render()
+    }
+
+    private fun restore(state: Bundle?) {
+        if (state == null) return
+        val current = checkNotNull(qualification)
+        when (state.getString("screen")) {
+            Screen.HISTORY.name -> screen = Screen.HISTORY
+            Screen.QUESTION.name -> {
+                val subject = state.getString("subject") ?: return
+                val questions = current.forSubject(subject)
+                if (questions.isEmpty()) return
+                val questionId = state.getString("question") ?: return
+                if (questions.none { it.id == questionId }) return
+                subjectId = subject
+                session = StudySession(current.id, questions, history).apply {
+                    restore(questionId, state.getInt("answer", -1).takeIf { it >= 0 })
+                }
+                selectedChoice = state.getInt("choice", -1).takeIf { it in checkNotNull(session).question.choices.indices }
+                screen = Screen.QUESTION
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("screen", screen.name)
+        outState.putString("qualification", qualification?.id)
+        outState.putString("subject", subjectId)
+        session?.let {
+            outState.putString("question", it.question.id)
+            outState.putInt("answer", it.answer ?: -1)
+        }
+        outState.putInt("choice", selectedChoice ?: -1)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        history.close()
+        super.onDestroy()
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onBackPressed() = goBack()
+
+    private fun goBack() {
+        if (screen == Screen.SUBJECTS) finish() else openSubjects()
+    }
+
+    private fun openSubjects() {
+        screen = Screen.SUBJECTS
+        session = null
+        subjectId = null
+        selectedChoice = null
+        render()
+    }
+
+    private fun render() {
+        val current = qualification ?: return
+        when (screen) {
+            Screen.SUBJECTS -> showSubjects(current)
+            Screen.QUESTION -> showQuestion(current, checkNotNull(session))
+            Screen.HISTORY -> showHistory(current)
+        }
+    }
+
+    private fun showSubjects(current: Qualification) {
+        startPage(current.name, current.examCategory)
+        if (qualifications.size > 1) {
+            text("資格を選ぶ", bold = true)
+            qualifications.forEach { item ->
+                action(item.name, primary = item.id == current.id) {
+                    qualification = item
+                    render()
+                }
+            }
+        }
+        text("科目を選ぶ", size = 20f, bold = true, top = 16)
+        current.subjects.forEach { subject ->
+            val questions = current.forSubject(subject.id)
+            action("${subject.name}　${questions.size}問") {
+                subjectId = subject.id
+                session = StudySession(current.id, questions, history)
+                screen = Screen.QUESTION
+                render()
+            }.isEnabled = questions.isNotEmpty()
+        }
+        action("学習履歴を見る", primary = false) {
+            screen = Screen.HISTORY
+            render()
+        }
+    }
+
+    private fun showQuestion(current: Qualification, study: StudySession, revealResult: Boolean = false) {
+        val question = study.question
+        val answer = study.answer
+        val subject = current.subjects.first { it.id == question.subjectId }
+        startPage(subject.name, "${current.name}  ・  ${study.index + 1} / ${study.total} 問")
+        if (!question.isReviewed) text("検証用の問題", size = 13f, color = MUTED, top = 10)
+        text(question.prompt, size = 20f, bold = true, top = 10)
+
+        if (answer == null) {
+            showChoices(study)
+        } else {
+            val correct = answer == question.correctAnswer
+            val result = text(
+                if (correct) "正解" else "不正解",
+                size = 20f,
+                bold = true,
+                color = if (correct) ACCENT else INCORRECT,
+                top = 20,
+            )
+            text("あなたの回答　${question.choices[answer]}", color = MUTED)
+            text("正答　${question.choices[question.correctAnswer]}", bold = true)
+            text("解説", bold = true, top = 20)
+            text(question.explanation)
+            action(if (study.hasNext) "次の問題" else "学習を終える") {
+                if (study.hasNext) {
+                    study.next()
+                    selectedChoice = null
+                    render()
+                } else {
+                    session = null
+                    subjectId = null
+                    selectedChoice = null
+                    screen = Screen.HISTORY
+                    render()
+                }
+            }
+            if (revealResult) result.announceForAccessibility(result.text)
+        }
+        action("科目一覧へ", primary = false, onClick = ::openSubjects)
+    }
+
+    private fun showChoices(study: StudySession) {
+        val group = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        add(group, 14)
+        study.question.choices.forEachIndexed { index, choice ->
+            val option = RadioButton(this).apply {
+                id = View.generateViewId()
+                tag = index
+                text = choice
+                textSize = 16f
+                setTextColor(INK)
+                buttonTintList = ColorStateList.valueOf(ACCENT)
+                minHeight = dp(52)
+                setPadding(dp(8), dp(6), dp(10), dp(6))
+            }
+            group.addView(option, RadioGroup.LayoutParams(-1, -2))
+            if (selectedChoice == index) group.check(option.id)
+        }
+
+        val submit = action("回答する") {
+            val choice = selectedChoice ?: return@action
+            try {
+                study.submit(choice)
+                showQuestion(checkNotNull(qualification), study, revealResult = true)
+            } catch (exception: SQLiteException) {
+                Log.e("StudyActivity", "Could not save answer", exception)
+                Toast.makeText(this, "回答を保存できませんでした。もう一度お試しください。", Toast.LENGTH_LONG).show()
+            }
+        }
+        submit.isEnabled = selectedChoice != null
+        group.setOnCheckedChangeListener { _, checkedId ->
+            selectedChoice = group.findViewById<RadioButton>(checkedId)?.tag as? Int
+            submit.isEnabled = selectedChoice != null
+        }
+    }
+
+    private fun showHistory(current: Qualification) {
+        startPage("学習履歴", current.name)
+        val attempts = try {
+            history.forQualification(current.id)
+        } catch (exception: SQLiteException) {
+            Log.e("StudyActivity", "Could not load history", exception)
+            text("履歴を読み込めませんでした。", top = 16)
+            action("再読み込み") { render() }
+            action("科目一覧へ", primary = false, onClick = ::openSubjects)
+            return
+        }
+        if (attempts.isEmpty()) {
+            text("まだ回答がありません。", top = 16)
+        } else {
+            text("${attempts.size}件の回答  ・  ${attempts.count { it.isCorrect }}件正解", bold = true, top = 16)
+        }
+        action("科目一覧へ", primary = false, onClick = ::openSubjects)
+        val questions = current.questions.associateBy { it.id }
+        attempts.forEach { attempt ->
+            val date = DateUtils.formatDateTime(this, attempt.answeredAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
+            text(
+                "${if (attempt.isCorrect) "正解" else "不正解"}  ・  $date",
+                size = 13f,
+                color = if (attempt.isCorrect) ACCENT else INCORRECT,
+                top = 16,
+            )
+            text(questions[attempt.questionId]?.prompt ?: attempt.questionId)
+        }
+    }
+
+    private fun startPage(title: String, subtitle: String? = null) {
+        val backgroundColor = Color.rgb(243, 246, 243)
+        scroll = ScrollView(this).apply {
+            setBackgroundColor(backgroundColor)
+            isFillViewport = true
+            if (Build.VERSION.SDK_INT >= 35) {
+                setOnApplyWindowInsetsListener { view, insets ->
+                    val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                    view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                    insets
+                }
+            }
+        }
+        page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(24), dp(24), dp(32))
+        }
+        scroll.addView(page, FrameLayout.LayoutParams(-1, -2))
+        setContentView(scroll)
+        text(title, size = 28f, bold = true)
+        subtitle?.let { text(it, size = 14f, color = MUTED) }
+    }
+
+    private fun text(
+        label: String,
+        size: Float = 16f,
+        bold: Boolean = false,
+        color: Int = INK,
+        top: Int = 6,
+    ): TextView = TextView(this).apply {
+        text = label
+        textSize = size
+        setTextColor(color)
+        setLineSpacing(dp(4).toFloat(), 1f)
+        if (bold) setTypeface(typeface, Typeface.BOLD)
+        add(this, top)
+    }
+
+    private fun action(label: String, primary: Boolean = true, onClick: () -> Unit): Button =
+        Button(this).apply {
+            text = label
+            textSize = 16f
+            isAllCaps = false
+            minHeight = dp(52)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_pressed), intArrayOf())
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                color = ColorStateList(
+                    states,
+                    if (primary) intArrayOf(0xFFD6DFDA.toInt(), 0xFF08493F.toInt(), ACCENT)
+                    else intArrayOf(0xFFD6DFDA.toInt(), 0xFFC7DBD4.toInt(), 0xFFE1EBE6.toInt()),
+                )
+            }
+            setTextColor(ColorStateList(states, intArrayOf(MUTED, if (primary) Color.WHITE else INK, if (primary) Color.WHITE else INK)))
+            setOnClickListener { onClick() }
+            add(this, 12)
+        }
+
+    private fun add(view: View, top: Int) {
+        page.addView(view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) })
+    }
+
+    private fun dp(value: Int): Int = (resources.displayMetrics.density * value).roundToInt()
+
+    private companion object {
+        const val ACCENT = 0xFF10665B.toInt()
+        const val INK = 0xFF1A2B28.toInt()
+        const val MUTED = 0xFF4B625D.toInt()
+        const val INCORRECT = 0xFF9B382A.toInt()
+    }
+}

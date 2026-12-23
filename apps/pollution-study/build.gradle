@@ -1,0 +1,22 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'jp.androidindielab.pollutionstudy'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'jp.androidindielab.pollutionstudy'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+    }
+
+    sourceSets.main.assets.srcDir(rootProject.file('content/qualifications/pollution-control'))
+}
+
+dependencies {
+    implementation project(':qualification-learning')
+}
