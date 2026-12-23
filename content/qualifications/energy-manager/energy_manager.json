@@ -1,0 +1,133 @@
+{
+  "id": "energy_manager",
+  "name": "エネルギー管理士",
+  "examCategory": "必須基礎・熱分野・電気分野",
+  "subjects": [
+    {
+      "id": "energy_management",
+      "name": "エネルギー総合管理及び法規（必須基礎）"
+    },
+    {
+      "id": "heat_and_fluid",
+      "name": "熱と流体の流れの基礎（熱分野）"
+    },
+    {
+      "id": "fuel_and_combustion",
+      "name": "燃料と燃焼（熱分野）"
+    },
+    {
+      "id": "heat_utilization",
+      "name": "熱利用設備及びその管理（熱分野）"
+    },
+    {
+      "id": "electrical_basics",
+      "name": "電気の基礎（電気分野）"
+    },
+    {
+      "id": "electrical_equipment",
+      "name": "電気設備及び機器（電気分野）"
+    },
+    {
+      "id": "electric_power_applications",
+      "name": "電力応用（電気分野）"
+    }
+  ],
+  "questions": [
+    {
+      "id": "EM-G-001",
+      "subjectId": "energy_management",
+      "prompt": "ある包装ラインの1日の電力量は、改善前が 840 kWh で生産数は 240 箱、改善後が 750 kWh で生産数は 250 箱だった。1箱当たりの電力量は、改善前に比べて何 kWh/箱 減ったか。",
+      "choices": [
+        "0.25 kWh/箱",
+        "0.36 kWh/箱",
+        "0.50 kWh/箱",
+        "3.00 kWh/箱",
+        "3.50 kWh/箱"
+      ],
+      "correctAnswer": 2,
+      "explanation": "1箱当たりの電力量は、改善前が 840 ÷ 240 ＝ 3.50 kWh/箱、改善後が 750 ÷ 250 ＝ 3.00 kWh/箱。差は 0.50 kWh/箱である。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-G-002",
+      "subjectId": "energy_management",
+      "prompt": "検品台の装置を、同じ作業スケジュールのまま更新する。運転中の消費電力は更新前が 1.4 kW、更新後が 1.0 kW で、待機中は更新前が 0.15 kW、更新後が 0.05 kW である。1日当たり運転が 2 時間、待機が 6 時間で、それ以外は電力を消費しないとき、更新によって1日に削減できる電力量はどれか。",
+      "choices": [
+        "0.50 kWh",
+        "0.60 kWh",
+        "0.80 kWh",
+        "1.40 kWh",
+        "2.30 kWh"
+      ],
+      "correctAnswer": 3,
+      "explanation": "運転中の削減量は (1.4 − 1.0) × 2 ＝ 0.80 kWh、待機中は (0.15 − 0.05) × 6 ＝ 0.60 kWh。合計は 1.40 kWh である。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-H-001",
+      "subjectId": "heat_and_fluid",
+      "prompt": "温度試験箱のふたに、厚さ 0.05 m、熱伝導率 0.04 W/(m·K) の断熱板が使われている。板の両表面の温度差が 25 K、伝熱面積が 0.60 m² のとき、厚さ方向の定常一次元熱伝導で断熱板を通る熱流量はどれか。",
+      "choices": [
+        "0.75 W",
+        "8 W",
+        "12 W",
+        "20 W",
+        "30 W"
+      ],
+      "correctAnswer": 2,
+      "explanation": "板を通る熱流量は、熱伝導率 × 面積 × 表面温度差 ÷ 厚さで求められる。0.04 × 0.60 × 25 ÷ 0.05 ＝ 12 W となる。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-H-002",
+      "subjectId": "heat_utilization",
+      "prompt": "洗浄排水の熱を熱交換器で給水に移す。排水は 0.40 kg/s で流れ、熱交換器で 12 K 冷える。給水の流量は 0.60 kg/s である。熱交換器は定常運転中で、外部への放熱はなく、両方の流体の比熱は等しく一定とする。給水の温度は何 K 上がるか。",
+      "choices": [
+        "4 K",
+        "6 K",
+        "8 K",
+        "12 K",
+        "18 K"
+      ],
+      "correctAnswer": 2,
+      "explanation": "排水が失う熱量と給水が受け取る熱量は、単位時間当たりで等しい。共通の比熱を消去すると、0.40 × 12 ＝ 0.60 × 給水の温度上昇となる。温度上昇は 8 K である。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-E-001",
+      "subjectId": "electrical_basics",
+      "prompt": "直流の検査回路で、12 Ω と 24 Ω の抵抗を並列に接続し、端子間に 24 V を加えた。配線の抵抗を無視すると、電源から流れ出る電流はどれか。",
+      "choices": [
+        "0.67 A",
+        "1 A",
+        "2 A",
+        "3 A",
+        "4 A"
+      ],
+      "correctAnswer": 3,
+      "explanation": "並列に接続した抵抗には、どちらにも 24 V がかかる。各抵抗の電流は 24 ÷ 12 ＝ 2 A と 24 ÷ 24 ＝ 1 A なので、電源から流れ出る電流は合計 3 A である。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-E-002",
+      "subjectId": "electric_power_applications",
+      "prompt": "搬送ベルトを駆動する電動機の軸出力は 3.6 kW、効率は 80% で、いずれも運転中は一定である。1時間のうち 20 分間だけ運転し、停止中は電力を消費しない。始動と停止の過渡的な電力を無視すると、この1時間に電動機が消費する電力量はどれか。",
+      "choices": [
+        "0.96 kWh",
+        "1.20 kWh",
+        "1.50 kWh",
+        "3.60 kWh",
+        "4.50 kWh"
+      ],
+      "correctAnswer": 2,
+      "explanation": "効率は軸出力を入力電力で割った値なので、入力電力は 3.6 ÷ 0.80 ＝ 4.5 kW。運転時間 20 分は 1/3 時間なので、消費電力量は 4.5 × 1/3 ＝ 1.50 kWh となる。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    }
+  ]
+}
