@@ -65,7 +65,7 @@ class StudyActivity : Activity() {
             Screen.HISTORY.name -> screen = Screen.HISTORY
             Screen.QUESTION.name -> {
                 val subject = state.getString("subject") ?: return
-                val questions = current.forSubject(subject)
+                val questions = current.forSubject(subject).filterIsInstance<Question>()
                 if (questions.isEmpty()) return
                 val questionId = state.getString("question") ?: return
                 if (questions.none { it.id == questionId }) return
@@ -134,12 +134,13 @@ class StudyActivity : Activity() {
         text("科目を選ぶ", size = 20f, bold = true, top = 16)
         current.subjects.forEach { subject ->
             val questions = current.forSubject(subject.id)
+            val playableQuestions = questions.filterIsInstance<Question>()
             action("${subject.name}　${questions.size}問") {
                 subjectId = subject.id
-                session = StudySession(current.id, questions, history)
+                session = StudySession(current.id, playableQuestions, history)
                 screen = Screen.QUESTION
                 render()
-            }.isEnabled = questions.isNotEmpty()
+            }.isEnabled = playableQuestions.isNotEmpty()
         }
         action("学習履歴を見る", primary = false) {
             screen = Screen.HISTORY
@@ -240,7 +241,7 @@ class StudyActivity : Activity() {
             text("${attempts.size}件の回答  ・  ${attempts.count { it.isCorrect }}件正解", bold = true, top = 16)
         }
         action("科目一覧へ", primary = false, onClick = ::openSubjects)
-        val questions = current.questions.associateBy { it.id }
+        val questions = current.questions.filterIsInstance<Question>().associateBy { it.id }
         attempts.forEach { attempt ->
             val date = DateUtils.formatDateTime(this, attempt.answeredAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
             text(
