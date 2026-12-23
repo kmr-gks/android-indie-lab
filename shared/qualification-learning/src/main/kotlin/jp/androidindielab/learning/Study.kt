@@ -32,6 +32,9 @@ internal data class Blank(val number: Long, val groupId: String, val correctOpti
 
 internal data class AnswerOption(val id: String, val text: String)
 
+// Match stray braces as well, including those adjacent to an otherwise valid marker.
+internal val blankMarker = Regex("""\{\{([1-9][0-9]*)\}\}|[{}]""")
+
 internal data class AnswerGroup(
     val id: String,
     val options: List<AnswerOption>,
@@ -89,10 +92,7 @@ internal data class BlankQuestion(
         require(unusedGroups.isEmpty()) { "answerGroups contains unused groups: $unusedGroups" }
     }
 
-    private companion object {
-        // Match stray braces as well, including those adjacent to an otherwise valid marker.
-        val blankMarker = Regex("""\{\{([1-9][0-9]*)\}\}|[{}]""")
-    }
+    fun groupFor(blank: Blank): AnswerGroup = answerGroups.first { it.id == blank.groupId }
 }
 
 internal data class Qualification(

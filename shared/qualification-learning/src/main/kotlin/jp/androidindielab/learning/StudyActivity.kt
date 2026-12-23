@@ -30,7 +30,7 @@ class StudyActivity : Activity() {
     private var qualifications = emptyList<Qualification>()
     private var qualification: Qualification? = null
     private var subjectId: String? = null
-    private var session: StudySession? = null
+    private var study: SubjectStudy? = null
     private var selectedChoice: Int? = null
     private var screen = Screen.SUBJECTS
     private lateinit var scroll: ScrollView
@@ -52,40 +52,65 @@ class StudyActivity : Activity() {
             text("問題データを読み込めませんでした。")
             return
         }
-        qualification = qualifications.firstOrNull { it.id == savedInstanceState?.getString("qualification") }
-            ?: qualifications.first()
-        restore(savedInstanceState)
+        qualification = qualifications.first()
+        val restoredScroll = try {
+            qualification = qualifications.firstOrNull { it.id == savedInstanceState?.getString("qualification") }
+                ?: qualifications.first()
+            restore(savedInstanceState)
+        } catch (exception: RuntimeException) {
+            Log.w("StudyActivity", "Could not restore study screen", exception)
+            null
+        }
         render()
+        restoredScroll?.let(::restoreScroll)
     }
 
-    private fun restore(state: Bundle?) {
-        if (state == null) return
+    private fun restore(state: Bundle?): Int? {
+        if (state == null) return null
         val current = checkNotNull(qualification)
         when (state.getString("screen")) {
             Screen.HISTORY.name -> screen = Screen.HISTORY
             Screen.QUESTION.name -> {
-                val subject = state.getString("subject") ?: return
-                val questions = current.forSubject(subject).filterIsInstance<Question>()
-                if (questions.isEmpty()) return
-                val questionId = state.getString("question") ?: return
-                if (questions.none { it.id == questionId }) return
-                subjectId = subject
-                session = StudySession(current.id, questions, history).apply {
-                    restore(questionId, state.getInt("answer", -1).takeIf { it >= 0 })
+                if (current.id != state.getString("qualification")) return null
+                val subject = state.getString("subject") ?: return null
+                val questionId = state.getString("question") ?: return null
+                val questions = current.forSubject(subject)
+                val restored = SubjectStudy.resume(current.id, questions, history, questionId) ?: return null
+                val scrollY = when (val question = restored.current) {
+                    is QuestionStudy.Choice -> {
+                        if (state.containsKey("blank")) return null
+                        question.session.restore(questionId, state.getInt("answer", -1).takeIf { it >= 0 })
+                        selectedChoice = state.getInt("choice", -1).takeIf { it in question.question.choices.indices }
+                        null
+                    }
+                    is QuestionStudy.Blanks -> {
+                        val saved = state.getString("blank") ?: return null
+                        if (!question.restoreState(saved)) return null
+                        state.getInt("blankScroll").coerceAtLeast(0)
+                    }
                 }
-                selectedChoice = state.getInt("choice", -1).takeIf { it in checkNotNull(session).question.choices.indices }
+                subjectId = subject
+                study = restored
                 screen = Screen.QUESTION
+                return scrollY
             }
         }
+        return null
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("screen", screen.name)
         outState.putString("qualification", qualification?.id)
         outState.putString("subject", subjectId)
-        session?.let {
+        study?.current?.let {
             outState.putString("question", it.question.id)
-            outState.putInt("answer", it.answer ?: -1)
+            when (it) {
+                is QuestionStudy.Choice -> outState.putInt("answer", it.session.answer ?: -1)
+                is QuestionStudy.Blanks -> {
+                    outState.putString("blank", it.saveState())
+                    outState.putInt("blankScroll", scroll.scrollY)
+                }
+            }
         }
         outState.putInt("choice", selectedChoice ?: -1)
         super.onSaveInstanceState(outState)
@@ -105,17 +130,17 @@ class StudyActivity : Activity() {
 
     private fun openSubjects() {
         screen = Screen.SUBJECTS
-        session = null
+        study = null
         subjectId = null
         selectedChoice = null
         render()
     }
 
-    private fun render() {
+    private fun render(revealResult: Boolean = false) {
         val current = qualification ?: return
         when (screen) {
             Screen.SUBJECTS -> showSubjects(current)
-            Screen.QUESTION -> showQuestion(current, checkNotNull(session))
+            Screen.QUESTION -> showQuestion(current, checkNotNull(study), revealResult)
             Screen.HISTORY -> showHistory(current)
         }
     }
@@ -134,13 +159,12 @@ class StudyActivity : Activity() {
         text("科目を選ぶ", size = 20f, bold = true, top = 16)
         current.subjects.forEach { subject ->
             val questions = current.forSubject(subject.id)
-            val playableQuestions = questions.filterIsInstance<Question>()
             action("${subject.name}　${questions.size}問") {
                 subjectId = subject.id
-                session = StudySession(current.id, playableQuestions, history)
+                study = SubjectStudy(current.id, questions, history)
                 screen = Screen.QUESTION
                 render()
-            }.isEnabled = playableQuestions.isNotEmpty()
+            }.isEnabled = questions.isNotEmpty()
         }
         action("学習履歴を見る", primary = false) {
             screen = Screen.HISTORY
@@ -148,14 +172,35 @@ class StudyActivity : Activity() {
         }
     }
 
-    private fun showQuestion(current: Qualification, study: StudySession, revealResult: Boolean = false) {
-        val question = study.question
-        val answer = study.answer
+    private fun showQuestion(current: Qualification, study: SubjectStudy, revealResult: Boolean) {
+        val question = study.current.question
         val subject = current.subjects.first { it.id == question.subjectId }
         startPage(subject.name, "${current.name}  ・  ${study.index + 1} / ${study.total} 問")
         if (!question.isReviewed) text("検証用の問題", size = 13f, color = MUTED, top = 10)
-        text(question.prompt, size = 20f, bold = true, top = 10)
+        when (val item = study.current) {
+            is QuestionStudy.Choice -> showChoiceQuestion(item.session, revealResult)
+            is QuestionStudy.Blanks -> showBlankQuestion(item, revealResult) { submitAnswer { item.session.submit() } }
+        }
+        if (study.current.isSubmitted) {
+            action(if (study.hasNext) "次の問題" else "学習を終える") {
+                selectedChoice = null
+                if (study.hasNext) {
+                    study.next()
+                } else {
+                    this.study = null
+                    subjectId = null
+                    screen = Screen.HISTORY
+                }
+                render()
+            }
+        }
+        action("科目一覧へ", primary = false, onClick = ::openSubjects)
+    }
 
+    private fun showChoiceQuestion(study: StudySession, revealResult: Boolean) {
+        val question = study.question
+        val answer = study.answer
+        text(question.prompt, size = 20f, bold = true, top = 10)
         if (answer == null) {
             showChoices(study)
         } else {
@@ -171,22 +216,8 @@ class StudyActivity : Activity() {
             text("正答　${question.choices[question.correctAnswer]}", bold = true)
             text("解説", bold = true, top = 20)
             text(question.explanation)
-            action(if (study.hasNext) "次の問題" else "学習を終える") {
-                if (study.hasNext) {
-                    study.next()
-                    selectedChoice = null
-                    render()
-                } else {
-                    session = null
-                    subjectId = null
-                    selectedChoice = null
-                    screen = Screen.HISTORY
-                    render()
-                }
-            }
             if (revealResult) result.announceForAccessibility(result.text)
         }
-        action("科目一覧へ", primary = false, onClick = ::openSubjects)
     }
 
     private fun showChoices(study: StudySession) {
@@ -209,19 +240,24 @@ class StudyActivity : Activity() {
 
         val submit = action("回答する") {
             val choice = selectedChoice ?: return@action
-            try {
-                study.submit(choice)
-                showQuestion(checkNotNull(qualification), study, revealResult = true)
-            } catch (exception: SQLiteException) {
-                Log.e("StudyActivity", "Could not save answer", exception)
-                Toast.makeText(this, "回答を保存できませんでした。もう一度お試しください。", Toast.LENGTH_LONG).show()
-            }
+            submitAnswer { study.submit(choice) }
         }
         submit.isEnabled = selectedChoice != null
         group.setOnCheckedChangeListener { _, checkedId ->
             selectedChoice = group.findViewById<RadioButton>(checkedId)?.tag as? Int
             submit.isEnabled = selectedChoice != null
         }
+    }
+
+    private fun submitAnswer(save: () -> Unit) {
+        try {
+            save()
+        } catch (exception: SQLiteException) {
+            Log.e("StudyActivity", "Could not save answer", exception)
+            Toast.makeText(this, "回答を保存できませんでした。もう一度お試しください。", Toast.LENGTH_LONG).show()
+            return
+        }
+        render(revealResult = true)
     }
 
     private fun showHistory(current: Qualification) {
@@ -261,7 +297,8 @@ class StudyActivity : Activity() {
                 BlankResult.Unreadable -> "成績を読み込めませんでした" to MUTED
             }
             text("$label  ・  $date", size = 13f, color = color, top = 16)
-            text(questions[attempt.questionId]?.prompt ?: attempt.questionId)
+            val question = questions[attempt.questionId]
+            text(if (question is BlankQuestion) question.displayPrompt() else question?.prompt ?: attempt.questionId)
         }
     }
 
@@ -288,7 +325,16 @@ class StudyActivity : Activity() {
         subtitle?.let { text(it, size = 14f, color = MUTED) }
     }
 
-    private fun text(
+    private fun restoreScroll(position: Int) {
+        scroll.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(view: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                view.removeOnLayoutChangeListener(this)
+                view.scrollTo(0, position)
+            }
+        })
+    }
+
+    internal fun text(
         label: String,
         size: Float = 16f,
         bold: Boolean = false,
@@ -303,7 +349,7 @@ class StudyActivity : Activity() {
         add(this, top)
     }
 
-    private fun action(label: String, primary: Boolean = true, onClick: () -> Unit): Button =
+    internal fun action(label: String, primary: Boolean = true, onClick: (() -> Unit)? = null): Button =
         Button(this).apply {
             text = label
             textSize = 16f
@@ -320,7 +366,7 @@ class StudyActivity : Activity() {
                 )
             }
             setTextColor(ColorStateList(states, intArrayOf(MUTED, if (primary) Color.WHITE else INK, if (primary) Color.WHITE else INK)))
-            setOnClickListener { onClick() }
+            onClick?.let { setOnClickListener { onClick() } }
             add(this, 12)
         }
 
@@ -328,9 +374,9 @@ class StudyActivity : Activity() {
         page.addView(view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) })
     }
 
-    private fun dp(value: Int): Int = (resources.displayMetrics.density * value).roundToInt()
+    internal fun dp(value: Int): Int = (resources.displayMetrics.density * value).roundToInt()
 
-    private companion object {
+    internal companion object {
         const val ACCENT = 0xFF10665B.toInt()
         const val INK = 0xFF1A2B28.toInt()
         const val MUTED = 0xFF4B625D.toInt()
