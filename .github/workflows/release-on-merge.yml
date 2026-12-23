@@ -72,7 +72,7 @@ jobs:
           fi
           upload_digest=$(openssl dgst -sha256 -r "$signing_dir/upload.der" | cut -d ' ' -f 1)
 
-          ./gradlew --no-daemon --no-configuration-cache :pollution-study:assembleRelease :pollution-study:bundleRelease
+          ./gradlew --no-daemon --no-configuration-cache -PquestionScope=all :pollution-study:assembleRelease :pollution-study:bundleRelease
 
           outputs=apps/pollution-study/build/outputs
           apk="$outputs/apk/release/pollution-study-release.apk"
@@ -89,7 +89,7 @@ jobs:
           jarsigner -verify -strict -keystore "$signing_dir/verification.p12" \
             -storepass verification-only "$aab" expected-signer
 
-          asset="$RUNNER_TEMP/pollution-study-$ANDROID_VERSION_NAME"
+          asset="$RUNNER_TEMP/pollution-study-$ANDROID_VERSION_NAME-preview"
           cp "$apk" "$asset.apk"
           cp "$aab" "$asset.aab"
       - name: Publish GitHub Release
@@ -100,7 +100,7 @@ jobs:
         run: |
           tag="v$ANDROID_VERSION_NAME"
           commit=$(git rev-parse HEAD)
-          asset="pollution-study-$ANDROID_VERSION_NAME"
+          asset="pollution-study-$ANDROID_VERSION_NAME-preview"
           # A successful lookup can return no exact match. API failures stop the step.
           tag_object=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/$tag" |
             jq -s --arg ref "refs/tags/$tag" '.[][] | select(.ref == $ref) | .object')

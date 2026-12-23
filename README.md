@@ -36,6 +36,14 @@ GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行
 
 同じ署名鍵は再発行できないため、キーストアとパスワードを安全にバックアップしてください。
 
+通常のビルドと GitHub Releases の `-preview.apk`・`-preview.aab` は、未確認（`draft`）を含む全問を収録する動作確認用です。Google Play 提出用は、リリース署名とバージョンを設定した環境で次のコマンドを実行します。
+
+```sh
+./gradlew -PquestionScope=verified :pollution-study:bundleRelease
+```
+
+`verified` の問題と、その問題がある科目・資格だけが同梱されます。確認済みの問題が1問もない場合はビルドが失敗します。確認用の APK も作る場合は、同じ指定で `:pollution-study:assembleRelease` を実行します。
+
 ## 資格とアプリの追加
 
 - [共通の学習基盤](shared/qualification-learning)に出題・採点・履歴・画面を置きます。
