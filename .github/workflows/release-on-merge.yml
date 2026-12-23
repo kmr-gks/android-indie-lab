@@ -101,12 +101,18 @@ jobs:
           tag="v$ANDROID_VERSION_NAME"
           commit=$(git rev-parse HEAD)
           asset="pollution-study-$ANDROID_VERSION_NAME"
-          tag_refs=$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}")
-          # An annotated tag has a second ref for the commit it points to.
-          tag_commit=$(awk -v ref="refs/tags/$tag" '
-            $2 == ref {tag = $1}
-            $2 == ref "^{}" {peeled = $1}
-            END {print (peeled ? peeled : tag)}' <<< "$tag_refs")
+          # A successful lookup can return no exact match. API failures stop the step.
+          tag_object=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/$tag" |
+            jq -s --arg ref "refs/tags/$tag" '.[][] | select(.ref == $ref) | .object')
+          tag_commit=
+          if [[ -n "$tag_object" ]]; then
+            # Follow annotated tags until the referenced Git object is reached.
+            while [[ $(jq -r '.type' <<< "$tag_object") == tag ]]; do
+              tag_sha=$(jq -er '.sha' <<< "$tag_object")
+              tag_object=$(gh api "repos/$GH_REPO/git/tags/$tag_sha" --jq '.object')
+            done
+            tag_commit=$(jq -er 'select(.type == "commit") | .sha' <<< "$tag_object")
+          fi
           if [[ -n "$tag_commit" && "$tag_commit" != "$commit" ]]; then
             echo "::error::Tag $tag already points to a different commit"
             exit 1
