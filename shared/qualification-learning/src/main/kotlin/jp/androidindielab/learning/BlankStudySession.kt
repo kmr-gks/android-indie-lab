@@ -28,14 +28,11 @@ internal class BlankStudySession(
     private val groups = question.answerGroups.associateBy { it.id }
     private val selected = mutableMapOf<Long, String>()
 
-    @Volatile
     var result: BlankResult.Scored? = null
         private set
 
-    @get:Synchronized
     val selections: Map<Long, String> get() = selected.toMap()
 
-    @Synchronized
     fun select(number: Long, optionId: String?) {
         check(result == null) { "The question has already been graded" }
         val blank = requireNotNull(blanks[number]) { "Unknown blank number $number" }
@@ -51,7 +48,6 @@ internal class BlankStudySession(
         selected[number] = optionId
     }
 
-    @Synchronized
     fun submit(): BlankResult.Scored {
         check(result == null) { "The question has already been graded" }
         check(selected.isNotEmpty()) { "At least one answer is required" }
@@ -63,7 +59,6 @@ internal class BlankStudySession(
         return scored
     }
 
-    @Synchronized
     fun restoreSubmitted(savedResult: BlankResult.Scored) {
         check(result == null) { "The question has already been graded" }
         selected.clear()
