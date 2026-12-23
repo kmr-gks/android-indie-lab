@@ -1,5 +1,69 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import org.gradle.api.file.FileSystemOperations
+
+import javax.inject.Inject
+
 plugins {
     id 'com.android.application'
+}
+
+abstract class GenerateVerifiedStudyAssets extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getStudyConfig()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getQualificationFiles()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @Inject
+    abstract FileSystemOperations getFileSystemOperations()
+
+    @TaskAction
+    void generate() {
+        def parser = new JsonSlurper()
+        def config = parser.parse(studyConfig.get().asFile, 'UTF-8')
+        def filesByName = qualificationFiles.files.collectEntries { [(it.name): it] }
+        def qualifications = [:]
+        config.qualificationIds.each { id ->
+            def source = filesByName["${id}.json".toString()]
+            if (source == null) {
+                throw new GradleException("Missing study content for qualification: ${id}")
+            }
+            def data = parser.parse(source, 'UTF-8')
+            data.questions = data.questions.findAll { it.reviewStatus == 'verified' }
+            if (data.questions) {
+                def subjectIds = data.questions.collect { it.subjectId }.toSet()
+                data.subjects = data.subjects.findAll { it.id in subjectIds }
+                qualifications[id] = data
+            }
+        }
+        if (qualifications.isEmpty()) {
+            throw new GradleException('No verified questions are available for this app. Review questions and set reviewStatus to verified before building with -PquestionScope=verified.')
+        }
+
+        def output = outputDirectory.get().asFile
+        fileSystemOperations.delete { delete(output) }
+        output.mkdirs()
+        config.qualificationIds = qualifications.keySet().toList()
+        new File(output, 'study_app.json').setText(JsonOutput.toJson(config), 'UTF-8')
+        qualifications.each { id, data ->
+            new File(output, "${id}.json").setText(JsonOutput.toJson(data), 'UTF-8')
+        }
+    }
+}
+
+def questionScope = providers.gradleProperty('questionScope').getOrElse('all')
+if (!(questionScope in ['all', 'verified'])) {
+    throw new GradleException("Invalid questionScope '${questionScope}'. Use all or verified.")
+}
+
+def qualificationDirs = ['pollution-control', 'energy-manager'].collect {
+    rootProject.file("content/qualifications/${it}")
 }
 
 def releaseKeystore = providers.gradleProperty('releaseKeystore')
@@ -48,8 +112,21 @@ android {
         buildTypes.release.signingConfig = signingConfigs.release
     }
 
-    sourceSets.main.assets.srcDir(rootProject.file('content/qualifications/pollution-control'))
-    sourceSets.main.assets.srcDir(rootProject.file('content/qualifications/energy-manager'))
+    if (questionScope == 'all') {
+        qualificationDirs.each { sourceSets.main.assets.srcDir(it) }
+    } else {
+        sourceSets.main.assets.setSrcDirs([])
+    }
+}
+
+if (questionScope == 'verified') {
+    androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+        def verifiedAssets = tasks.register("generate${variant.name.capitalize()}VerifiedStudyAssets", GenerateVerifiedStudyAssets) {
+            studyConfig.set(layout.projectDirectory.file('src/main/assets/study_app.json'))
+            qualificationFiles.from(qualificationDirs.collect { fileTree(it) { include '*.json' } })
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(verifiedAssets, { it.outputDirectory })
+    }
 }
 
 dependencies {
