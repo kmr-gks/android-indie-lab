@@ -15,6 +15,7 @@ android {
     }
 
     sourceSets.main.assets.srcDir(rootProject.file('content/qualifications/pollution-control'))
+    sourceSets.main.assets.srcDir(rootProject.file('content/qualifications/energy-manager'))
 }
 
 dependencies {
