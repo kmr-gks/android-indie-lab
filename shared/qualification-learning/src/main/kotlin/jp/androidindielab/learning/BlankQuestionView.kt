@@ -2,7 +2,6 @@ package jp.androidindielab.learning
 
 import android.annotation.SuppressLint
 import android.app.AlertDialog
-import android.graphics.Rect
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityManager
@@ -170,23 +169,12 @@ private fun StudyActivity.showBlankResult(question: BlankQuestion, result: Blank
     }
     text("解説", bold = true, top = 20)
     text(question.explanation)
-    if (revealResult && getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled) {
-        summary.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean {
-                summary.viewTreeObserver.removeOnPreDrawListener(this)
-                summary.post {
-                    summary.requestRectangleOnScreen(Rect(0, 0, summary.width, summary.height), true)
-                    summary.focusForAccessibility()
-                }
-                return true
-            }
-        })
-    }
+    if (revealResult) revealSubmittedResult(summary, focusForTalkBack = true)
 }
 
 // Restore the dialog's origin, or read the result of an explicit submission.
 @SuppressLint("AccessibilityFocus")
-private fun View.focusForAccessibility() {
+internal fun View.focusForAccessibility() {
     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
     performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
 }
