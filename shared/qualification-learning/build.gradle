@@ -5,6 +5,7 @@ plugins {
 dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20250517'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
 }
 
 def qualificationContent = rootProject.file('content/qualifications')
@@ -19,5 +20,6 @@ android {
 
     defaultConfig {
         minSdk 24
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 }
