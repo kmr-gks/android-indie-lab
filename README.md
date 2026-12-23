@@ -1,0 +1,24 @@
+# 資格学習アプリ MVP
+
+公害防止管理者の水質関係を対象に、科目を選んで五択問題に回答し、採点・解説・学習履歴まで確認できます。問題は端末に同梱し、履歴はアプリ内のSQLiteに保存します。学習時のネット接続は不要です。
+
+## ビルドと確認
+
+Android Studioでリポジトリのルートを開き、`pollution-study` を起動します。コマンドラインではJDK 17以上とAndroid SDK Platform 36、Build-Tools 36.0.0を用意して実行します。
+
+```sh
+./gradlew :pollution-study:assembleDebug
+./gradlew :pollution-study:installDebug
+```
+
+1. 水質概論を選び、最初の問題で「3 kg/日」を選択して回答する。正解と計算の解説が表示される。
+2. 次の問題で「1 倍」を選択して回答する。不正解、正答の「10 倍」、解説が表示される。
+3. 科目一覧から学習履歴を開く。2件の回答と1件正解が表示され、アプリを終了して開き直しても履歴が残る。
+
+## 資格とアプリの追加
+
+- [共通の学習基盤](shared/qualification-learning)に出題・採点・履歴・画面を置きます。
+- [資格データ](content/qualifications)に資格ID、科目、問題と解説を置きます。ファイル名は資格IDに合わせ、`correctAnswer` は0始まりで指定します。公開用の問題は人による確認後に `reviewStatus` を `verified` に更新します。現在の6問は独自作成のMVP検証用です。
+- [アプリ設定](apps/pollution-study)でアプリID、表示名、同梱する資格と利用する資格IDを指定します。資格を追加する場合は対象のデータフォルダをアプリのアセットに登録し、`study_app.json` に資格IDを追記します。別アプリは別のアプリIDを持つアプリモジュールとして同じ学習基盤に依存させます。
+
+科目名の確認には[産業環境管理協会の国家試験案内](https://www.jemai.or.jp/polconman/examination/past.html)を参照しました。
