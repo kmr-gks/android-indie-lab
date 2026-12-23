@@ -238,18 +238,29 @@ class StudyActivity : Activity() {
         if (attempts.isEmpty()) {
             text("まだ回答がありません。", top = 16)
         } else {
-            text("${attempts.size}件の回答  ・  ${attempts.count { it.isCorrect }}件正解", bold = true, top = 16)
+            val summary = attempts.summarizeScores()
+            text("${attempts.size}件の提出  ・  ${summary.correctCount} / ${summary.totalCount}設問正解", bold = true, top = 16)
+            if (summary.unreadableCount > 0) {
+                text("${summary.unreadableCount}件の成績を集計できませんでした。", color = MUTED)
+            }
         }
         action("科目一覧へ", primary = false, onClick = ::openSubjects)
-        val questions = current.questions.filterIsInstance<Question>().associateBy { it.id }
+        val questions = current.questions.associateBy { it.id }
         attempts.forEach { attempt ->
             val date = DateUtils.formatDateTime(this, attempt.answeredAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
-            text(
-                "${if (attempt.isCorrect) "正解" else "不正解"}  ・  $date",
-                size = 13f,
-                color = if (attempt.isCorrect) ACCENT else INCORRECT,
-                top = 16,
-            )
+            val (label, color) = when (val result = attempt.blankResult) {
+                null -> if (attempt.isCorrect) "正解" to ACCENT else "不正解" to INCORRECT
+                is BlankResult.Scored -> {
+                    val scoreColor = when {
+                        result.isFullyCorrect -> ACCENT
+                        result.correctCount == 0 -> INCORRECT
+                        else -> MUTED
+                    }
+                    "${result.totalCount}設問中${result.correctCount}問正解" to scoreColor
+                }
+                BlankResult.Unreadable -> "成績を読み込めませんでした" to MUTED
+            }
+            text("$label  ・  $date", size = 13f, color = color, top = 16)
             text(questions[attempt.questionId]?.prompt ?: attempt.questionId)
         }
     }
