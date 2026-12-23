@@ -2,14 +2,21 @@ package jp.androidindielab.learning
 
 import android.content.res.AssetManager
 import java.io.InputStream
+import java.net.URI
+import java.net.URISyntaxException
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-internal fun loadQualifications(assets: AssetManager): List<Qualification> =
-    loadQualifications { path -> assets.open(path) }
+internal data class StudyApp(
+    val qualifications: List<Qualification>,
+    val privacyPolicyUrl: String?,
+)
 
-internal fun loadQualifications(openAsset: (String) -> InputStream): List<Qualification> {
+internal fun loadStudyApp(assets: AssetManager): StudyApp =
+    loadStudyApp { path -> assets.open(path) }
+
+internal fun loadStudyApp(openAsset: (String) -> InputStream): StudyApp {
     fun readJson(path: String): JSONObject =
         openAsset(path).bufferedReader().use {
             try {
@@ -24,7 +31,7 @@ internal fun loadQualifications(openAsset: (String) -> InputStream): List<Qualif
     require(ids.isNotEmpty()) { "qualificationIds must contain at least one entry" }
     val seenIds = mutableSetOf<String>()
     val qualificationIdPattern = Regex("[a-z0-9_]+")
-    return ids.map { id ->
+    val qualifications = ids.map { id ->
         withContentContext("qualification '$id'") {
             require(seenIds.add(id)) { "duplicate qualificationIds entry" }
             require(id.matches(qualificationIdPattern)) { "invalid qualificationIds entry" }
@@ -50,6 +57,17 @@ internal fun loadQualifications(openAsset: (String) -> InputStream): List<Qualif
             )
         }
     }
+    return StudyApp(qualifications, config.readPrivacyPolicyUrl())
+}
+
+private fun JSONObject.readPrivacyPolicyUrl(): String? {
+    val url = opt("privacyPolicyUrl") as? String ?: return null
+    val uri = try {
+        URI(url)
+    } catch (_: URISyntaxException) {
+        return null
+    }
+    return url.takeIf { uri.scheme.equals("https", ignoreCase = true) && uri.host != null }
 }
 
 private fun JSONObject.readQuestion(): StudyQuestion {

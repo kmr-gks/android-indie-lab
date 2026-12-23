@@ -244,13 +244,13 @@ class BlankQuestionContentTest {
             .put("subjects", JSONArray().put(JSONObject().put("id", "energy_management").put("name", "Energy")))
             .put("questions", JSONArray(questions.toList()))
         val config = JSONObject().put("qualificationIds", JSONArray().put("example"))
-        return loadQualifications { path ->
+        return loadStudyApp { path ->
             when (path) {
                 "study_app.json" -> config.toString().byteInputStream()
                 "example.json" -> data.toString().byteInputStream()
                 else -> error("Unexpected asset: $path")
             }
-        }.single()
+        }.qualifications.single()
     }
 
     private fun JSONObject.blank(index: Int = 0) = getJSONArray("blanks").getJSONObject(index)
