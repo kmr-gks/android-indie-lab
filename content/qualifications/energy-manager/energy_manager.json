@@ -128,6 +128,144 @@
       "explanation": "効率は軸出力を入力電力で割った値なので、入力電力は 3.6 ÷ 0.80 ＝ 4.5 kW。運転時間 20 分は 1/3 時間なので、消費電力量は 4.5 × 1/3 ＝ 1.50 kWh となる。",
       "sourceType": "original",
       "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-BL-001",
+      "subjectId": "energy_management",
+      "type": "blank",
+      "prompt": "ある乾燥工程で、同じ材質・寸法の部品を処理する。1日当たりの電力量は、処理個数によらず毎日発生する固定分と、処理個数に比例する分の和とする。運転条件は毎日同じで、120 個を処理した日は 60 kWh、220 個を処理した日は 95 kWh だった。\n\n処理個数が 100 個増えたときの電力量の増分は {{1}} で、1日当たりの固定分は {{2}} である。\n\n保温を改善したところ、固定分が {{2}} から 7 kWh だけ減り、処理個数に比例する分は変わらなかった。改善後に 180 個を処理する日の電力量は {{3}} である。\n\n処理1個当たりの削減量を、同じ処理個数での改善前後の電力量差をその日の処理個数で割った値とする。180 個の日と比べ、220 個の日の処理1個当たりの削減量は {{4}}。",
+      "blanks": [
+        {"number": 1, "groupId": "energy", "correctOptionId": "increment"},
+        {"number": 2, "groupId": "energy", "correctOptionId": "fixed"},
+        {"number": 3, "groupId": "energy", "correctOptionId": "improved_total"},
+        {"number": 4, "groupId": "comparison", "correctOptionId": "smaller"}
+      ],
+      "answerGroups": [
+        {
+          "id": "energy",
+          "allowReuse": false,
+          "options": [
+            {"id": "unimproved_total", "text": "81 kWh"},
+            {"id": "increment", "text": "35 kWh"},
+            {"id": "variable_only", "text": "63 kWh"},
+            {"id": "improved_total", "text": "74 kWh"},
+            {"id": "fixed", "text": "18 kWh"},
+            {"id": "new_fixed", "text": "11 kWh"}
+          ]
+        },
+        {
+          "id": "comparison",
+          "allowReuse": false,
+          "options": [
+            {"id": "larger", "text": "大きい"},
+            {"id": "equal", "text": "等しい"},
+            {"id": "smaller", "text": "小さい"}
+          ]
+        }
+      ],
+      "explanation": "設問1　2日分の電力量の差を取ると固定分が消える。220 − 120 ＝ 100 個に対する増分は 95 − 60 ＝ 35 kWh。比例分は 35 ÷ 100 ＝ 0.35 kWh/個。\n設問2　120 個の日の比例分は 0.35 × 120 ＝ 42 kWh。固定分は 60 − 42 ＝ 18 kWh。\n設問3　改善後の固定分は 18 − 7 ＝ 11 kWh。180 個の日は 11 ＋ 0.35 × 180 ＝ 74 kWh。\n設問4　どちらの日も削減量は固定分の 7 kWh。処理1個当たりでは、7 ÷ 220 は 7 ÷ 180 より小さい。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-BL-002",
+      "subjectId": "fuel_and_combustion",
+      "type": "blank",
+      "prompt": "小型の試験炉に純粋なエタン（C2H6）を供給し、燃料 1 mol 当たり 21 mol の乾燥空気で完全燃焼させる。空気はモル分率で酸素 20%、窒素 80% と近似する。燃料の炭素はすべて二酸化炭素に、水素はすべて水蒸気になる。窒素は反応せず、酸素の消費はこの燃焼だけで起こるとする。\n\n燃料 1 mol 当たり、完全燃焼に必要な酸素量は {{1}}、その酸素を含む理論空気量は {{2}} である。空気比（実際の空気量を理論空気量で割った値）は {{3}} となる。\n\n燃料 1 mol 当たりの排ガス中の残存酸素量は {{4}} である。この排ガス中の酸素のモル分率を、水蒸気を除いた乾き基準で表すと、水蒸気を含む湿り基準の値に比べて {{5}}。",
+      "blanks": [
+        {"number": 1, "groupId": "amount", "correctOptionId": "oxygen_required"},
+        {"number": 2, "groupId": "amount", "correctOptionId": "air_required"},
+        {"number": 3, "groupId": "air_ratio", "correctOptionId": "actual_over_theoretical"},
+        {"number": 4, "groupId": "amount", "correctOptionId": "oxygen_remaining"},
+        {"number": 5, "groupId": "comparison", "correctOptionId": "higher"}
+      ],
+      "answerGroups": [
+        {
+          "id": "amount",
+          "allowReuse": false,
+          "options": [
+            {"id": "oxygen_required", "text": "3.5 mol"},
+            {"id": "oxygen_supplied", "text": "4.2 mol"},
+            {"id": "air_required", "text": "17.5 mol"},
+            {"id": "oxygen_atoms", "text": "7.0 mol"},
+            {"id": "oxygen_remaining", "text": "0.7 mol"},
+            {"id": "air_supplied", "text": "21 mol"}
+          ]
+        },
+        {
+          "id": "air_ratio",
+          "allowReuse": false,
+          "options": [
+            {"id": "excess_only", "text": "0.20"},
+            {"id": "actual_over_theoretical", "text": "1.20"},
+            {"id": "inverted", "text": "0.83"},
+            {"id": "air_over_oxygen", "text": "6.00"}
+          ]
+        },
+        {
+          "id": "comparison",
+          "allowReuse": false,
+          "options": [
+            {"id": "lower", "text": "低い"},
+            {"id": "higher", "text": "高い"},
+            {"id": "equal", "text": "等しい"}
+          ]
+        }
+      ],
+      "explanation": "設問1　エタン 1 mol から二酸化炭素 2 mol と水蒸気 3 mol が生じる。生成物に含まれる酸素原子は 2 × 2 ＋ 3 ＝ 7 mol なので、酸素分子は 7 ÷ 2 ＝ 3.5 mol 必要。\n設問2　理論空気量に含まれる酸素が 3.5 mol になるように、3.5 ÷ 0.20 ＝ 17.5 mol と求める。\n設問3　空気比は実際の空気量を設問2の理論空気量で割り、21 ÷ 17.5 ＝ 1.20。\n設問4　供給された酸素は 21 × 0.20 ＝ 4.2 mol。設問1の消費量を引くと 4.2 − 3.5 ＝ 0.7 mol 残る。\n設問5　乾き基準では分母から水蒸気 3 mol が除かれる。分子の酸素量は 0.7 mol のままなので、モル分率は高くなる。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
+    },
+    {
+      "id": "EM-BL-003",
+      "subjectId": "electrical_equipment",
+      "type": "blank",
+      "prompt": "定格容量 80 kVA の単相変圧器を、一次側の電圧・周波数と二次側の電圧が一定の条件で使う。負荷率は二次電流を定格二次電流で割った値で、0% より大きく 100% 以下とする。負荷の力率は常に 0.80。鉄損は 0.80 kW で一定、銅損は負荷電流の二乗に比例し、負荷率 100% では 3.20 kW である。その他の損失と温度変化の影響は無視する。\n\n負荷率 25% での銅損は {{1}}、負荷率 50% での鉄損と銅損の合計は {{2}} である。負荷率 50% での効率（出力有効電力を入力有効電力で割った値を百分率で表し、小数第2位を四捨五入した値）は {{3}} となる。\n\n負荷率を 25% から 50% に上げると、銅損と鉄損の関係は {{4}}。この条件で効率が最大になる負荷率は {{5}} である。",
+      "blanks": [
+        {"number": 1, "groupId": "loss", "correctOptionId": "quarter_copper"},
+        {"number": 2, "groupId": "loss", "correctOptionId": "half_total"},
+        {"number": 3, "groupId": "percentage", "correctOptionId": "half_efficiency"},
+        {"number": 4, "groupId": "comparison", "correctOptionId": "below_to_equal"},
+        {"number": 5, "groupId": "percentage", "correctOptionId": "optimal_load"}
+      ],
+      "answerGroups": [
+        {
+          "id": "loss",
+          "allowReuse": false,
+          "options": [
+            {"id": "half_total", "text": "1.60 kW"},
+            {"id": "half_copper", "text": "0.80 kW"},
+            {"id": "quarter_total", "text": "1.00 kW"},
+            {"id": "half_linear_total", "text": "2.40 kW"},
+            {"id": "quarter_copper", "text": "0.20 kW"}
+          ]
+        },
+        {
+          "id": "percentage",
+          "allowReuse": false,
+          "options": [
+            {"id": "half_efficiency", "text": "95.2%"},
+            {"id": "quarter_load", "text": "25%"},
+            {"id": "rated_load", "text": "100%"},
+            {"id": "optimal_load", "text": "50%"},
+            {"id": "efficiency_using_copper_only", "text": "97.6%"},
+            {"id": "efficiency_using_linear_copper", "text": "93.0%"}
+          ]
+        },
+        {
+          "id": "comparison",
+          "allowReuse": false,
+          "options": [
+            {"id": "equal_to_above", "text": "銅損と鉄損が等しい状態から、銅損が鉄損を上回る状態になる"},
+            {"id": "above_to_equal", "text": "銅損が鉄損を上回る状態から、銅損と鉄損が等しい状態になる"},
+            {"id": "below_to_equal", "text": "銅損が鉄損を下回る状態から、銅損と鉄損が等しい状態になる"},
+            {"id": "always_below", "text": "どちらの負荷率でも銅損が鉄損を下回る"}
+          ]
+        }
+      ],
+      "explanation": "設問1　定格時の銅損に負荷率の二乗を掛け、3.20 × 0.25 × 0.25 ＝ 0.20 kW。\n設問2　負荷率 50% の銅損は 3.20 × 0.50 × 0.50 ＝ 0.80 kW。鉄損 0.80 kW を足すと 1.60 kW。\n設問3　二次電圧と力率が一定なので、出力は 80 × 0.50 × 0.80 ＝ 32 kW。入力は出力に損失を足した 33.60 kW で、効率は 32 ÷ 33.60 × 100 ＝ 約 95.2%。\n設問4　設問1と2の銅損を一定の鉄損 0.80 kW と比べる。25% では 0.20 kW で鉄損を下回り、50% では 0.80 kW で等しい。\n設問5　負荷率を小数で x とおくと、出力は 64 × x kW。効率は損失合計を出力で割った値が最小のとき最大になる。この比の分子と分母を x で割ると (0.80 ÷ x ＋ 3.20 × x) ÷ 64。和を取る2項は積が一定なので、両項が等しいとき和が最小になる。したがって 3.20 × x × x ＝ 0.80、x ＝ 0.50 で、設問4で鉄損と銅損が等しくなった負荷率 50% に一致する。",
+      "sourceType": "original",
+      "reviewStatus": "draft"
     }
   ]
 }
