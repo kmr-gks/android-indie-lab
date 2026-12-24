@@ -61,13 +61,4 @@ GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行
 
 ## Color Sort Factory
 
-3〜7色のボールを、容器ごとに同じ色4個ずつに仕分けるパズルです。一番上のボールを1個ずつ、空の容器か、一番上が同じ色で空きがある容器に移せます。固定の30ステージがあり、クリアすると次が解放されます。遊びかけの盤面と「元に戻す」の履歴、クリア状況と自己最少手数は端末内に保存されます。「ヒント」ではクリアにつながる移動元と移動先が分かります。
-
-```sh
-./gradlew :color-sort-factory:assembleDebug
-./gradlew :color-sort-factory:installDebug
-```
-
-ステージを再生成するには、リポジトリのルートで `python3 apps/color-sort-factory/tools/generate_stages.py` を実行します。固定シードで候補を作り、最短手数を調べて `Stages.kt` 用のデータを標準出力に出します。アップデートでは、公開済みの番号と容器の並びを維持します。
-
-ゲーム本体、ゲーム用のリリース workflow、共通の Gradle 設定の変更を含む PR が `main` にマージされると、マージコミットから資格アプリと同じ鍵で APK と AAB を署名し、検証後に `color-sort-factory-v0.1.<実行番号>` で公開します。添付は `color-sort-factory-<version>.apk` と `color-sort-factory-<version>.aab` です。GitHub Releases の Latest は資格アプリのリリースを指します。
+工場でボールを色ごとに仕分ける全60ステージのパズルです。遊び方や開発手順は [Color Sort Factory の README](apps/color-sort-factory/README.md) を参照してください。

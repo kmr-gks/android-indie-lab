@@ -54,7 +54,6 @@ internal class FactoryProgress(private val records: Map<String, *>) {
         val stage = Stages[number]
         val tokens = string(boardKey(number))?.split(',') ?: return null
         val state = IntArray(tokens.size) { tokens[it].toIntOrNull() ?: return null }
-        if (state[0] !in -1 until stage.tubes.size) return null
         val game = SortGame.replay(stage, state) ?: return null
         if (game.cleared && (best[number] ?: Int.MAX_VALUE) > game.moves) return null
         return game
@@ -63,8 +62,9 @@ internal class FactoryProgress(private val records: Map<String, *>) {
     private fun string(key: String): String? = records[key] as? String
 
     private companion object {
-        const val ACTIVE = "active"
-        fun boardKey(number: Int) = "board.$number"
-        fun bestKey(number: Int) = "best.$number"
+        // The rebuilt campaign has different layouts and unlock requirements.
+        const val ACTIVE = "campaign2.active"
+        fun boardKey(number: Int) = "campaign2.board.$number"
+        fun bestKey(number: Int) = "campaign2.best.$number"
     }
 }

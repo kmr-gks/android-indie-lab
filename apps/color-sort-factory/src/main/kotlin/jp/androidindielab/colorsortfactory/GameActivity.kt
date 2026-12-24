@@ -20,6 +20,8 @@ class GameActivity : Activity() {
     private lateinit var game: SortGame
     private lateinit var playArea: LinearLayout
     private lateinit var title: TextView
+    private lateinit var shipping: FactoryLane
+    private lateinit var conveyor: FactoryLane
     private lateinit var instructions: TextView
     private lateinit var board: FactoryBoard
     private lateinit var status: TextView
@@ -28,6 +30,7 @@ class GameActivity : Activity() {
     private lateinit var hintButton: Button
     private lateinit var next: Button
     private var rejectedTube: Int? = null
+    private var nextShipment: Ball? = null
     private var saveFailed = false
     private var showingResult = false
     private val executor = Executors.newSingleThreadExecutor()
@@ -53,44 +56,57 @@ class GameActivity : Activity() {
             return
         }
         game = progress.open(number, keepClearedBoard = savedInstanceState != null)
-        val selection = savedInstanceState?.getInt(SELECTION, -1) ?: -1
-        if (selection in 0 until game.tubeCount) game.tap(selection)
         saveProgress()
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        title = factoryHeading()
-        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(factoryControl(R.string.stage_select) { finish() })
-        header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        content.addView(header)
-        instructions = factoryLabel(14f, 0xFFB4CFDC.toInt()).apply { setText(R.string.instructions) }
-        content.addView(instructions)
-        val feedback = createFeedback()
-        if (landscape) content.addView(feedback)
-
+        val select = factoryControl(R.string.stage_select) { finish() }
+        title = factoryHeading().apply { textSize = 20f }
+        instructions = factoryLabel(13f, 0xFFB4CFDC.toInt())
+        shipping = FactoryLane(this, isConveyor = false)
+        conveyor = FactoryLane(this, isConveyor = true) { tap(game.conveyorSource) }
         playArea = LinearLayout(this).apply {
-            orientation = if (landscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.VERTICAL
+            addView(shipping, LinearLayout.LayoutParams(-1, dp(32)))
+            addView(conveyor, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(2) })
         }
-        content.addView(playArea, LinearLayout.LayoutParams(-1, 0, 1f))
+        val feedback = createFeedback()
         val controls = createControls()
         if (landscape) {
-            playArea.addView(controls, LinearLayout.LayoutParams(dp(146), -2).apply { marginStart = dp(8) })
+            playArea.addView(instructions, 0, LinearLayout.LayoutParams(-1, -2))
+            val columns = LinearLayout(this)
+            columns.addView(playArea, LinearLayout.LayoutParams(0, -1, 1f))
+            columns.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(select, LinearLayout.LayoutParams(-1, dp(48)))
+                addView(title)
+                addView(feedback, LinearLayout.LayoutParams(-1, 0, 1f))
+                addView(controls, LinearLayout.LayoutParams(-1, -2))
+            }, LinearLayout.LayoutParams(dp(168), -1).apply { marginStart = dp(6) })
+            content.addView(columns, LinearLayout.LayoutParams(-1, 0, 1f))
         } else {
+            content.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(select, LinearLayout.LayoutParams(-2, dp(48)))
+                addView(title, LinearLayout.LayoutParams(0, -2, 1f))
+            })
+            content.addView(instructions)
+            content.addView(playArea, LinearLayout.LayoutParams(-1, 0, 1f))
             content.addView(feedback)
             content.addView(controls, LinearLayout.LayoutParams(-1, -2))
         }
         addBoard()
-        factoryScreen(content)
+        fitFactoryScreen(content)
         render()
     }
 
     private fun createFeedback(): FrameLayout {
-        fun label() = factoryLabel(14f, 0xFFFFD479.toInt()).apply { typeface = Typeface.DEFAULT_BOLD }
+        fun label() = factoryLabel(13f, 0xFFFFD479.toInt()).apply { typeface = Typeface.DEFAULT_BOLD }
         status = label().apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         // Reserve space for wrapped feedback at the current width and font size.
         val examples = listOf(
-            getString(R.string.hint_unsolvable, Int.MAX_VALUE),
-            getString(R.string.final_clear, Int.MAX_VALUE, Int.MAX_VALUE),
+            getString(R.string.hint_unsolvable, 9999),
+            getString(R.string.final_clear, 9999, 9999),
+            feedbackWithSaveWarning(getString(R.string.shipping_rejected, getString(R.string.ball_orange), 9999)),
         )
         return FrameLayout(this).apply {
             examples.forEach { example ->
@@ -124,6 +140,9 @@ class GameActivity : Activity() {
         listOf(undo, reset, hintButton, next).forEach { button ->
             button.minimumWidth = 0
             button.minWidth = 0
+            button.setSingleLine()
+            button.textSize = 14f
+            button.setPadding(dp(2), 0, dp(2), 0)
         }
         val action = FrameLayout(this).apply {
             addView(hintButton, FrameLayout.LayoutParams(-1, -1))
@@ -147,7 +166,6 @@ class GameActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         if (::game.isInitialized) {
             outState.putInt(STAGE_NUMBER, game.stage.number)
-            outState.putInt(SELECTION, game.selected ?: -1)
         }
         super.onSaveInstanceState(outState)
     }
@@ -169,17 +187,26 @@ class GameActivity : Activity() {
 
     private fun addBoard() {
         board = FactoryBoard(this, game.tubeCount, ::tap)
-        val params = if (landscape) LinearLayout.LayoutParams(0, -1, 1f)
-        else LinearLayout.LayoutParams(-1, -1)
-        playArea.addView(board, 0, params)
+        playArea.addView(board, LinearLayout.LayoutParams(-1, 0, 1f))
         title.text = getString(R.string.stage_title, game.stage.number)
-        instructions.visibility = if (game.stage.number == 1) View.VISIBLE else View.GONE
+        val intro = when (game.stage.number) {
+            1 -> R.string.instructions
+            Stages.firstShipping -> R.string.shipping_instructions
+            Stages.firstConveyor -> R.string.conveyor_instructions
+            Stages.firstCombined -> R.string.combined_instructions
+            else -> null
+        }
+        instructions.visibility = if (intro == null) View.GONE else View.VISIBLE
+        if (intro != null) instructions.setText(intro)
+        shipping.visibility = if (game.stage.shipping.isEmpty()) View.GONE else View.VISIBLE
+        conveyor.visibility = if (game.stage.conveyor.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun tap(index: Int) {
         if (board.moving || game.cleared) return
         board.removeCallbacks(clearRejection)
         rejectedTube = null
+        nextShipment = null
         when (val result = game.tap(index)) {
             is SortGame.Tap.Moved -> {
                 clearFeedback()
@@ -190,9 +217,11 @@ class GameActivity : Activity() {
             }
             is SortGame.Tap.Rejected -> {
                 rejectedTube = result.tube
-                board.postDelayed(clearRejection, 850L)
+                nextShipment = result.nextShipment
+                saveProgress()
+                if (nextShipment == null) board.postDelayed(clearRejection, 850L)
             }
-            SortGame.Tap.SelectionChanged -> Unit
+            SortGame.Tap.SelectionChanged -> saveProgress()
         }
         render()
     }
@@ -217,11 +246,12 @@ class GameActivity : Activity() {
         if (game.cleared || board.moving || request != null) return
         clearFeedback()
         game.clearSelection()
+        saveProgress()
         val cached = solution?.firstOrNull()
         if (cached != null) {
             hint = cached
         } else {
-            val snapshot = game.snapshot()
+            val snapshot = game.position()
             val id = requestId
             hintMessage = R.string.hint_searching
             request = executor.submit {
@@ -252,12 +282,15 @@ class GameActivity : Activity() {
         request = null
         board.removeCallbacks(clearRejection)
         rejectedTube = null
+        nextShipment = null
         hint = null
         hintMessage = null
     }
 
     private fun render() {
         board.show(game, rejectedTube, hint)
+        shipping.show(game)
+        conveyor.show(game, hint?.from == game.conveyorSource)
         showingResult = game.cleared && !board.moving
         val finalStage = game.stage.number == Stages.all.size
         val suggested = hint
@@ -266,7 +299,9 @@ class GameActivity : Activity() {
                 if (finalStage) R.string.final_clear else R.string.cleared,
                 game.moves, progress.bestMoves(game.stage.number) ?: game.moves,
             )
+            nextShipment != null -> getString(R.string.shipping_rejected, getString(requireNotNull(nextShipment).description), game.moves)
             rejectedTube != null -> getString(R.string.rejected, game.moves)
+            suggested?.from == game.conveyorSource -> getString(R.string.hint_conveyor, suggested.to + 1, game.moves)
             suggested != null -> getString(R.string.hint_move, suggested.from + 1, suggested.to + 1, game.moves)
             hintMessage != null -> getString(requireNotNull(hintMessage), game.moves)
             else -> getString(R.string.moves, game.moves)
@@ -283,6 +318,5 @@ class GameActivity : Activity() {
 
     internal companion object {
         const val STAGE_NUMBER = "factory.stage"
-        private const val SELECTION = "factory.selection"
     }
 }

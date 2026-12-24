@@ -45,14 +45,14 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
             }
             tube.show(
                 game.contents(index), game.selected == index, rejected == index,
-                flight?.move?.to == index, marker,
+                flight?.move?.to == index, marker, game.isShipped(index),
             )
         }
         invalidate()
     }
 
     fun animateMove(move: SortGame.Tap.Moved, complete: () -> Unit) {
-        if (!isLaidOut || (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled())) {
+        if (move.move.from !in tubes.indices || !isLaidOut || (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled())) {
             complete()
             return
         }
@@ -85,7 +85,7 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
         val density = resources.displayMetrics.density
         val minimumWidth = ceil(48 * density).toInt()
         val maximumColumns = (width / minimumWidth).coerceIn(1, tubes.size)
-        val minimumHeight = rowsFor(maximumColumns) * (72 * density).roundToInt()
+        val minimumHeight = rowsFor(maximumColumns) * minimumWidth
         val height = resolveSize(minimumHeight, heightMeasureSpec)
         val maximumCellWidth = (108 * density).roundToInt()
 
@@ -94,9 +94,11 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
             val availableWidth = min(width / count, maximumCellWidth)
             min(availableWidth / ART_WIDTH, height / rowsFor(count) / ART_HEIGHT)
         }
-        columns = (1..maximumColumns).maxWith(byArtScale.thenBy { -rowsFor(it) }.thenBy { -it })
+        val fitsTouchTargets = (1..maximumColumns).filter { height / rowsFor(it) >= minimumWidth }
+        columns = fitsTouchTargets.ifEmpty { listOf(maximumColumns) }
+            .maxWith(byArtScale.thenBy { -rowsFor(it) }.thenBy { -it })
         cellWidth = min(width / columns, maximumCellWidth)
-        cellHeight = min((cellWidth * ART_HEIGHT / ART_WIDTH).roundToInt(), height / rowsFor(columns))
+        cellHeight = min(maxOf(minimumWidth, (cellWidth * ART_HEIGHT / ART_WIDTH).roundToInt()), height / rowsFor(columns))
         val childWidth = MeasureSpec.makeMeasureSpec(cellWidth, MeasureSpec.EXACTLY)
         val childHeight = MeasureSpec.makeMeasureSpec(cellHeight, MeasureSpec.EXACTLY)
         tubes.forEach { it.measure(childWidth, childHeight) }
@@ -172,6 +174,7 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
         private val label = context.getString(R.string.container_number, index + 1)
         private var balls = emptyList<Ball>()
         private var rejected = false
+        private var shipped = false
         private var marker: HintMarker? = null
         private var hideTop = false
         val ballCount: Int get() = balls.size
@@ -188,8 +191,11 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
 
         override fun getAccessibilityClassName(): CharSequence = Button::class.java.name
 
-        fun show(contents: List<Ball>, selected: Boolean, rejected: Boolean, hideTop: Boolean, hint: HintMarker?) {
-            if (balls != contents || marker != hint || contentDescription == null) {
+        fun show(
+            contents: List<Ball>, selected: Boolean, rejected: Boolean, hideTop: Boolean,
+            hint: HintMarker?, shipped: Boolean,
+        ) {
+            if (balls != contents || marker != hint || this.shipped != shipped || contentDescription == null) {
                 val spoken = if (contents.isEmpty()) {
                     context.getString(R.string.container_empty)
                 } else {
@@ -198,7 +204,9 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
                     }
                     context.getString(R.string.container_contents, order)
                 }
-                val description = context.getString(R.string.container, index + 1, spoken)
+                val description = context.getString(
+                    if (shipped) R.string.container_shipped else R.string.container, index + 1, spoken,
+                )
                 contentDescription = if (hint == null) description
                 else context.getString(R.string.hint_container, context.getString(hint.spoken), description)
             }
@@ -207,6 +215,7 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
             isSelected = selected
             this.rejected = rejected
             this.hideTop = hideTop
+            this.shipped = shipped
             invalidate()
         }
 
@@ -232,6 +241,7 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
                 rejected -> 0xFFFF846E.toInt()
                 marker != null -> requireNotNull(marker).color
                 isSelected -> 0xFFFFD479.toInt()
+                shipped -> 0xFF80E0AA.toInt()
                 else -> 0xFF7896A3.toInt()
             }
             paint.style = Paint.Style.STROKE
@@ -244,6 +254,12 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
                 paint.strokeWidth = 1.5f
                 canvas.drawLine(41f, 43f, 45f, 40f, paint)
                 canvas.drawLine(45f, 40f, 49f, 43f, paint)
+            }
+            if (shipped) {
+                canvas.drawLine(23f, 51f, 67f, 51f, paint)
+                paint.strokeWidth = 4f
+                canvas.drawLine(34f, 30f, 42f, 38f, paint)
+                canvas.drawLine(42f, 38f, 56f, 22f, paint)
             }
             marker?.let { cue ->
                 paint.color = cue.color
@@ -273,76 +289,77 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
         }
     }
 
-    private class BallPainter {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val triangle = Path().apply {
-            moveTo(0f, -5f)
-            lineTo(5f, 4f)
-            lineTo(-5f, 4f)
-            close()
-        }
-
-        private val diamond = Path().apply {
-            moveTo(0f, -6f)
-            lineTo(5f, 0f)
-            lineTo(0f, 6f)
-            lineTo(-5f, 0f)
-            close()
-        }
-
-        fun draw(canvas: Canvas, ball: Ball, x: Float, y: Float, scale: Float) {
-            canvas.save()
-            canvas.translate(x, y)
-            canvas.scale(scale, scale)
-            paint.color = when (ball) {
-                Ball.RED -> 0xFFFF8A80.toInt()
-                Ball.BLUE -> 0xFF7BD6FF.toInt()
-                Ball.YELLOW -> 0xFFFFD479.toInt()
-                Ball.GREEN -> 0xFF80E0AA.toInt()
-                Ball.PURPLE -> 0xFFCC9BF7.toInt()
-                Ball.ORANGE -> 0xFFF79B43.toInt()
-                Ball.WHITE -> 0xFFF0F4F7.toInt()
-            }
-            canvas.drawCircle(0f, 0f, 10.5f, paint)
-            paint.color = 0xFF101A24.toInt()
-            when (ball) {
-                Ball.RED -> canvas.drawCircle(0f, 0f, 4.2f, paint)
-                Ball.BLUE -> canvas.drawPath(triangle, paint)
-                Ball.YELLOW -> canvas.drawRect(-3.8f, -3.8f, 3.8f, 3.8f, paint)
-                Ball.PURPLE -> canvas.drawPath(diamond, paint)
-                Ball.ORANGE -> {
-                    canvas.drawRect(-4.5f, -4f, 4.5f, -1.5f, paint)
-                    canvas.drawRect(-4.5f, 1.5f, 4.5f, 4f, paint)
-                }
-                Ball.WHITE -> {
-                    paint.style = Paint.Style.STROKE
-                    paint.strokeWidth = 2.3f
-                    canvas.drawCircle(0f, 0f, 4.3f, paint)
-                    paint.style = Paint.Style.FILL
-                }
-                Ball.GREEN -> {
-                    canvas.drawRect(-5f, -1.5f, 5f, 1.5f, paint)
-                    canvas.drawRect(-1.5f, -5f, 1.5f, 5f, paint)
-                }
-            }
-            canvas.restore()
-        }
-    }
-
     companion object {
         private const val ART_WIDTH = 90f
         private const val ART_HEIGHT = 184f
         private const val LIFTED_Y = 25f
         private fun ballY(index: Int): Float = 136f - 23f * index
-        private val Ball.description: Int
-            get() = when (this) {
-                Ball.RED -> R.string.ball_red
-                Ball.BLUE -> R.string.ball_blue
-                Ball.YELLOW -> R.string.ball_yellow
-                Ball.GREEN -> R.string.ball_green
-                Ball.PURPLE -> R.string.ball_purple
-                Ball.ORANGE -> R.string.ball_orange
-                Ball.WHITE -> R.string.ball_white
-            }
     }
 }
+
+internal class BallPainter {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val triangle = Path().apply {
+        moveTo(0f, -5f)
+        lineTo(5f, 4f)
+        lineTo(-5f, 4f)
+        close()
+    }
+
+    private val diamond = Path().apply {
+        moveTo(0f, -6f)
+        lineTo(5f, 0f)
+        lineTo(0f, 6f)
+        lineTo(-5f, 0f)
+        close()
+    }
+
+    fun draw(canvas: Canvas, ball: Ball, x: Float, y: Float, scale: Float) {
+        canvas.save()
+        canvas.translate(x, y)
+        canvas.scale(scale, scale)
+        paint.color = when (ball) {
+            Ball.RED -> 0xFFFF8A80.toInt()
+            Ball.BLUE -> 0xFF7BD6FF.toInt()
+            Ball.YELLOW -> 0xFFFFD479.toInt()
+            Ball.GREEN -> 0xFF80E0AA.toInt()
+            Ball.PURPLE -> 0xFFCC9BF7.toInt()
+            Ball.ORANGE -> 0xFFF79B43.toInt()
+            Ball.WHITE -> 0xFFF0F4F7.toInt()
+        }
+        canvas.drawCircle(0f, 0f, 10.5f, paint)
+        paint.color = 0xFF101A24.toInt()
+        when (ball) {
+            Ball.RED -> canvas.drawCircle(0f, 0f, 4.2f, paint)
+            Ball.BLUE -> canvas.drawPath(triangle, paint)
+            Ball.YELLOW -> canvas.drawRect(-3.8f, -3.8f, 3.8f, 3.8f, paint)
+            Ball.PURPLE -> canvas.drawPath(diamond, paint)
+            Ball.ORANGE -> {
+                canvas.drawRect(-4.5f, -4f, 4.5f, -1.5f, paint)
+                canvas.drawRect(-4.5f, 1.5f, 4.5f, 4f, paint)
+            }
+            Ball.WHITE -> {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 2.3f
+                canvas.drawCircle(0f, 0f, 4.3f, paint)
+                paint.style = Paint.Style.FILL
+            }
+            Ball.GREEN -> {
+                canvas.drawRect(-5f, -1.5f, 5f, 1.5f, paint)
+                canvas.drawRect(-1.5f, -5f, 1.5f, 5f, paint)
+            }
+        }
+        canvas.restore()
+    }
+}
+
+internal val Ball.description: Int
+    get() = when (this) {
+        Ball.RED -> R.string.ball_red
+        Ball.BLUE -> R.string.ball_blue
+        Ball.YELLOW -> R.string.ball_yellow
+        Ball.GREEN -> R.string.ball_green
+        Ball.PURPLE -> R.string.ball_purple
+        Ball.ORANGE -> R.string.ball_orange
+        Ball.WHITE -> R.string.ball_white
+    }

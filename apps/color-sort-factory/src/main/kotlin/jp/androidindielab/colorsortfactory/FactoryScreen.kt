@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.view.Gravity
+import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.LinearLayout
@@ -21,26 +22,30 @@ internal fun Activity.progressPreferences(): SharedPreferences =
 internal fun Activity.factoryScreen(content: LinearLayout): ScrollView {
     val scroll = ScrollView(this).apply {
         isFillViewport = true
-        setBackgroundColor(getColor(R.color.factory_background))
         addView(content)
     }
-    val horizontal = dp(12)
+    fitFactoryScreen(scroll)
+    return scroll
+}
+
+internal fun Activity.fitFactoryScreen(content: View) {
+    content.setBackgroundColor(getColor(R.color.factory_background))
+    val horizontal = dp(10)
     val vertical = dp(6)
-    scroll.setPadding(horizontal, vertical, horizontal, vertical)
+    content.setPadding(horizontal, vertical, horizontal, vertical)
     if (Build.VERSION.SDK_INT >= 30) {
         if (Build.VERSION.SDK_INT < 35) {
             @Suppress("DEPRECATION")
             window.setDecorFitsSystemWindows(false)
         }
-        scroll.setOnApplyWindowInsetsListener { view, insets ->
+        content.setOnApplyWindowInsetsListener { view, insets ->
             val safe = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             view.setPadding(safe.left + horizontal, safe.top + vertical, safe.right + horizontal, safe.bottom + vertical)
             WindowInsets.CONSUMED
         }
     }
-    setContentView(scroll)
-    scroll.requestApplyInsets()
-    return scroll
+    setContentView(content)
+    content.requestApplyInsets()
 }
 
 internal fun Activity.factoryLabel(size: Float, color: Int = 0xFFEAF4F8.toInt()) = TextView(this).apply {

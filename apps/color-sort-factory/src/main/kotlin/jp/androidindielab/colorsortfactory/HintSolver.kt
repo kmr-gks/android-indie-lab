@@ -11,6 +11,8 @@ internal object HintSolver {
 
     private class Node(
         val tubes: IntArray,
+        val received: Int,
+        val shipped: Int,
         val key: String,
         val parent: Node?,
         val move: SortGame.Move?,
@@ -18,18 +20,18 @@ internal object HintSolver {
         val estimate: Int,
     )
 
-    // Each tube uses four 3-bit digits (0 is empty, 1–7 are colors). The queue keeps
-    // the actual tube order so moves can refer to the visible indices.
-    fun solve(board: List<List<Ball>>, nodeLimit: Int = 40_000): Result {
-        val start = board.map { tube ->
-            tube.fold(0) { code, ball -> (code shl 3) or (ball.ordinal + 1) }
-        }.toIntArray()
-        val totalBalls = board.sumOf { it.size }
+    // Keep the visible tube order in each node. Only the visited key sorts it.
+    fun solve(position: SortGame.Position, nodeLimit: Int = 40_000): Result {
+        val start = position.tubes.map(MoveRules::encode).toIntArray()
+        val conveyor = position.conveyor.map { it.ordinal + 1 }
+        val shipping = position.shipping.map { it.ordinal + 1 }
+        val ships = shipping.isNotEmpty()
+        val totalBalls = position.tubes.sumOf { it.size } + conveyor.size
         val sorted = IntArray(start.size)
         val kept = IntArray(Ball.entries.size + 1)
-        val startKey = key(start, sorted)
+        val startKey = key(start, sorted, 0, position.shipped)
         val queue = PriorityQueue(compareBy<Node> { it.estimate }.thenByDescending { it.depth })
-        queue.add(Node(start, startKey, null, null, 0, lowerBound(start, totalBalls, kept)))
+        queue.add(Node(start, 0, position.shipped, startKey, null, null, 0, lowerBound(start, totalBalls, kept)))
         val best = hashMapOf(startKey to 0)
         var queued = 1
         val next = IntArray(start.size)
@@ -43,31 +45,38 @@ internal object HintSolver {
             }
             val tubes = node.tubes
             val firstEmpty = tubes.indexOf(0)
-            for (from in tubes.indices) {
-                val source = tubes[from]
-                if (source == 0 || tubes.indexOf(source) != from) continue
-                val ball = source and 7
+            val expected = shipping.getOrElse(node.shipped) { 0 }
+            for (from in 0..tubes.size) {
+                val fromConveyor = from == tubes.size
+                val source = if (fromConveyor) 0 else tubes[from]
+                val ball = if (fromConveyor) {
+                    conveyor.getOrNull(node.received) ?: continue
+                } else {
+                    if (source == 0 || tubes.indexOf(source) != from ||
+                        (ships && MoveRules.complete(source))
+                    ) continue
+                    source and 7
+                }
                 for (to in tubes.indices) {
                     if (from == to) continue
                     val target = tubes[to]
-                    // Relocating a lone ball to an empty tube leaves the same search state.
-                    if (target == 0) {
-                        if (to != firstEmpty || source < 8) continue
-                    } else if (target >= 512 || (target and 7) != ball) {
-                        continue
-                    }
+                    // Moving a lone ball between tubes with an empty destination is symmetric.
+                    if (target == 0 && (to != firstEmpty || (!fromConveyor && source < 8))) continue
+                    if (MoveRules.check(target, ball, ships, expected) != MoveCheck.ALLOWED) continue
 
                     tubes.copyInto(next)
-                    next[from] = source shr 3
-                    next[to] = (target shl 3) or ball
-                    val nextKey = key(next, sorted)
+                    if (!fromConveyor) next[from] = source shr 3
+                    next[to] = MoveRules.push(target, ball)
+                    val received = node.received + if (fromConveyor) 1 else 0
+                    val shipped = node.shipped + if (ships && MoveRules.complete(next[to])) 1 else 0
+                    val nextKey = key(next, sorted, received, shipped)
                     val depth = node.depth + 1
                     if (depth >= (best[nextKey] ?: Int.MAX_VALUE)) continue
                     // Count all insertions, including replacements that still occupy queue space.
                     if (queued >= nodeLimit) return Result.Limited
                     best[nextKey] = depth
                     queue.add(Node(
-                        next.copyOf(), nextKey, node, SortGame.Move(from, to),
+                        next.copyOf(), received, shipped, nextKey, node, SortGame.Move(from, to),
                         depth, depth + lowerBound(next, totalBalls, kept),
                     ))
                     queued++
@@ -77,10 +86,12 @@ internal object HintSolver {
         return Result.Unsolvable
     }
 
-    private fun key(tubes: IntArray, scratch: IntArray): String {
+    private fun key(tubes: IntArray, scratch: IntArray, received: Int, shipped: Int): String {
         tubes.copyInto(scratch)
         scratch.sort()
-        return String(CharArray(scratch.size) { scratch[it].toChar() })
+        return String(CharArray(scratch.size + 1) {
+            if (it == scratch.size) (received * 8 + shipped).toChar() else scratch[it].toChar()
+        })
     }
 
     // For each color, at most one bottom run can remain in place in the final
