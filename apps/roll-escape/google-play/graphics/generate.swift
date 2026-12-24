@@ -124,9 +124,12 @@ writePNG("feature-graphic.png", 1024, 500, alpha: .noneSkipLast) { context in
         circle(context, x, y, 14, 0x0B0A14)
     }
     circle(context, 94, -74, 23, mint)
-    circle(context, 94, -74, 19, 0x252038)
-    polygon(context, mint, [(84, -76), (97, -76), (91, -82), (95, -84), (105, -74),
-                            (95, -64), (91, -66), (97, -72), (84, -72)])
+    let goalInterior: UInt32 = 0x26213B
+    circle(context, 94, -74, 19, goalInterior)
+    rectangle(context, CGRect(x: 82, y: -86, width: 4, height: 25), mint)
+    rectangle(context, CGRect(x: 84, y: -86, width: 22, height: 16), mint)
+    rectangle(context, CGRect(x: 95, y: -84, width: 9, height: 6), goalInterior)
+    rectangle(context, CGRect(x: 86, y: -78, width: 9, height: 6), goalInterior)
     circle(context, -29, 32, 26, 0x100D1A)
     circle(context, -32, 27, 25, peach)
     circle(context, -40, 20, 8, paper)

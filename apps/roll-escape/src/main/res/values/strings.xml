@@ -26,7 +26,7 @@
     <string name="seconds">%1$d.%2$d 秒</string>
     <string name="targets">星3 %1$d秒以内 · 星2 %2$d秒以内</string>
     <string name="board_description">傾けてボールを出口へ転がす盤面</string>
-    <string name="controls_hint">盤面のどこからでもドラッグ。離すと傾きが戻ります。</string>
+    <string name="controls_hint">盤面のどこからでもドラッグ。離すと傾きが戻ります。\n旗がゴールです。</string>
     <string name="wall_hint">壁に当たると跳ね返ります。壁の端を回り込みましょう。</string>
     <string name="hole_hint">黒い穴に落ちるとスタートへ。戻る間もタイムに含まれます。</string>
     <string name="shuttle_hint">縞の壁が往復します。すき間を狙いましょう。</string>
