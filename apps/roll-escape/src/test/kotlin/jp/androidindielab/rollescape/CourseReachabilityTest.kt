@@ -7,8 +7,41 @@ import java.util.PriorityQueue
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 class CourseReachabilityTest {
+    @Test fun narrowPocketsBehindSpringsAreUnreachableFromTheStart() {
+        val failures = mutableListOf<Int>()
+        val playable = Wall(BALL_RADIUS, BALL_RADIUS, BOARD_WIDTH - BALL_RADIUS, BOARD_HEIGHT - BALL_RADIUS)
+        val padding = BALL_RADIUS / sqrt(2.0)
+        for ((index, course) in courses.withIndex()) {
+            if (course.springs.isEmpty()) continue
+            // The square padding is contained in the ball's circular clearance. Ignoring gates,
+            // holes and shuttles also makes this a superset of the centers the ball can reach.
+            val solids = (course.walls + course.springs.map { it.wall }).map {
+                Wall(it.left - padding, it.top - padding, it.right + padding, it.bottom + padding)
+            }
+            for (spring in course.springs) {
+                val wall = spring.wall
+                val pocket = when (spring.direction) {
+                    Direction.LEFT -> wall.copy(left = wall.right, right = BOARD_WIDTH)
+                    Direction.RIGHT -> wall.copy(left = 0.0, right = wall.left)
+                    Direction.UP -> wall.copy(top = wall.bottom, bottom = BOARD_HEIGHT)
+                    Direction.DOWN -> wall.copy(top = 0.0, bottom = wall.top)
+                }
+                val depth = if (spring.direction.horizontal) pocket.right - pocket.left else pocket.bottom - pocket.top
+                // Preserve routes with room for at least four ball diameters behind the spring.
+                if (depth <= 0.0 || depth >= 8 * BALL_RADIUS) continue
+                val reachable = canReachCell(course.start, solids, playable) {
+                    it.left < pocket.right && it.right > pocket.left &&
+                        it.top < pocket.bottom && it.bottom > pocket.top
+                }
+                if (reachable) failures += index + 1
+            }
+        }
+        assertTrue("Reachable narrow pockets behind springs on stages $failures", failures.isEmpty())
+    }
+
     @Test fun everySpringIsNecessaryAndTheSameSearchCanClearWithIt() {
         val failures = mutableListOf<Int>()
         for ((index, course) in courses.withIndex()) {
@@ -188,16 +221,23 @@ class CourseReachabilityTest {
         return next
     }
 
-    private fun connected(start: Point, exit: Point, solids: List<Wall>): Boolean {
-        val xs = (listOf(0.0, BOARD_WIDTH) + solids.flatMap { listOf(it.left, it.right) }).distinct().sorted()
-        val ys = (listOf(0.0, BOARD_HEIGHT) + solids.flatMap { listOf(it.top, it.bottom) }).distinct().sorted()
+    private fun connected(start: Point, exit: Point, solids: List<Wall>): Boolean =
+        canReachCell(start, solids, Wall(0.0, 0.0, BOARD_WIDTH, BOARD_HEIGHT)) {
+            val dx = exit.x - exit.x.coerceIn(it.left, it.right)
+            val dy = exit.y - exit.y.coerceIn(it.top, it.bottom)
+            hypot(dx, dy) <= EXIT_RADIUS
+        }
+
+    private fun canReachCell(start: Point, solids: List<Wall>, bounds: Wall, destination: (Wall) -> Boolean): Boolean {
+        val xs = (listOf(bounds.left, bounds.right) + solids.flatMap { listOf(it.left, it.right) })
+            .filter { it in bounds.left..bounds.right }.distinct().sorted()
+        val ys = (listOf(bounds.top, bounds.bottom) + solids.flatMap { listOf(it.top, it.bottom) })
+            .filter { it in bounds.top..bounds.bottom }.distinct().sorted()
         val width = xs.size - 1
         val height = ys.size - 1
-        fun node(p: Point) = ys.zipWithNext().indexOfFirst { p.y >= it.first && p.y < it.second } * width +
-            xs.zipWithNext().indexOfFirst { p.x >= it.first && p.x < it.second }
-        val startNode = node(start)
-        val exitNode = node(exit)
-        // A cell touching the clear disk is a possible finish.
+        val startX = xs.indexOfLast { it <= start.x }.coerceAtMost(width - 1)
+        val startY = ys.indexOfLast { it <= start.y }.coerceAtMost(height - 1)
+        val startNode = startY * width + startX
         val queue = ArrayDeque<Int>()
         val seen = BooleanArray(width * height)
         queue.add(startNode)
@@ -206,9 +246,7 @@ class CourseReachabilityTest {
             val cell = queue.removeFirst()
             val col = cell % width
             val row = cell / width
-            val dx = exit.x - exit.x.coerceIn(xs[col], xs[col + 1])
-            val dy = exit.y - exit.y.coerceIn(ys[row], ys[row + 1])
-            if (cell == exitNode || hypot(dx, dy) <= EXIT_RADIUS) return true
+            if (destination(Wall(xs[col], ys[row], xs[col + 1], ys[row + 1]))) return true
             for ((x, y) in listOf(col - 1 to row, col + 1 to row, col to row - 1, col to row + 1)) {
                 if (x !in 0 until width || y !in 0 until height || seen[y * width + x]) continue
                 val cx = (xs[x] + xs[x + 1]) / 2

@@ -33,14 +33,14 @@ internal val advancedCourses = listOf(
     // 14: Turn back from the spring to cross a ramp with no hazards.
     Course(
         Point(2.0, 13.4), Point(2.0, 5.0), 17, 25,
-        walls = listOf(Wall(0.0, 7.2, 10.0, 9.75)),
+        walls = listOf(Wall(0.0, 7.2, 10.0, 9.75), Wall(11.45, 2.5, 12.0, 7.2)),
         springs = listOf(Spring(Wall(10.85, 2.5, 11.45, 7.2), LEFT)),
         boosts = listOf(ramp(Wall(9.22, 0.0, 10.0, 7.2), RIGHT)),
     ),
     // 15: Take the narrow side passage, then turn down after the spring clears the ramp.
     Course(
         Point(9.8, 13.8), Point(10.0, 7.3), 21, 31,
-        walls = listOf(Wall(2.8, 9.5, 12.0, 11.4), Wall(4.5, 5.15, 7.8, 9.5)),
+        walls = listOf(Wall(2.8, 9.5, 12.0, 11.4), Wall(4.5, 5.15, 7.8, 9.5), Wall(0.0, 2.15, 0.85, 4.8)),
         springs = listOf(Spring(Wall(0.85, 2.15, 1.95, 4.8), RIGHT)),
         boosts = listOf(ramp(Wall(2.58, 0.0, 3.36, 9.5), LEFT)),
         holes = listOf(Hole(Point(8.1, 3.0), 0.75)),
@@ -48,7 +48,7 @@ internal val advancedCourses = listOf(
     // 16: Drop into a long central chute and pick a side of the hole after landing.
     Course(
         Point(1.8, 12.8), Point(6.4, 14.3), 22, 32,
-        walls = listOf(Wall(3.8, 2.24, 4.55, 16.0), Wall(8.4, 0.0, 9.15, 16.0)),
+        walls = listOf(Wall(3.8, 2.24, 4.55, 16.0), Wall(8.4, 0.0, 9.15, 16.0), Wall(5.9, 0.0, 8.2, 0.95)),
         springs = listOf(Spring(Wall(5.9, 0.95, 8.2, 1.6), DOWN)),
         boosts = listOf(ramp(Wall(4.55, 2.24, 8.4, 3.02), UP)),
         holes = listOf(Hole(Point(6.1, 10.25), 0.85)),
@@ -134,7 +134,7 @@ internal val advancedCourses = listOf(
     Course(
         Point(2.0, 14.5), Point(1.9, 2.0), 22, 33,
         walls = listOf(Wall(0.0, 12.28, 7.0, 13.06), Wall(0.0, 5.7, 7.15, 7.2),
-            Wall(7.15, 5.7, 8.1, 6.25), Wall(11.55, 5.7, 12.0, 6.25)),
+            Wall(7.15, 5.7, 8.1, 6.25), Wall(11.55, 5.7, 12.0, 6.25), Wall(8.25, 14.35, 11.55, 16.0)),
         shuttles = listOf(Shuttle(Wall(8.15, 5.7, 8.8, 6.25), 2.55, 4.8, phase = 0.4)),
         springs = listOf(Spring(Wall(8.25, 13.72, 11.55, 14.35), UP)),
         boosts = listOf(ramp(Wall(7.0, 12.28, 12.0, 13.06), DOWN)),
