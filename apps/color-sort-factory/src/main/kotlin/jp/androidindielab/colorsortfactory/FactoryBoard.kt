@@ -5,7 +5,6 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -84,30 +83,38 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val density = resources.displayMetrics.density
-        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val maximumColumns = (width / ceil(48 * density).toInt()).coerceAtLeast(1)
-        val preferredColumns = if (landscape) tubes.size else (tubes.size + 1) / 2
-        columns = min(preferredColumns, maximumColumns)
-        cellWidth = min(width / columns, (108 * density).roundToInt())
-        val preferredHeight = (cellWidth * ART_HEIGHT / ART_WIDTH).roundToInt()
-        cellHeight = min(preferredHeight, ((if (landscape) 116 else 184) * density).roundToInt())
+        val minimumWidth = ceil(48 * density).toInt()
+        val maximumColumns = (width / minimumWidth).coerceIn(1, tubes.size)
+        val minimumHeight = rowsFor(maximumColumns) * (72 * density).roundToInt()
+        val height = resolveSize(minimumHeight, heightMeasureSpec)
+        val maximumCellWidth = (108 * density).roundToInt()
+
+        // Fit the largest playable tubes inside the space left by the heading and controls.
+        val byArtScale = compareBy<Int> { count ->
+            val availableWidth = min(width / count, maximumCellWidth)
+            min(availableWidth / ART_WIDTH, height / rowsFor(count) / ART_HEIGHT)
+        }
+        columns = (1..maximumColumns).maxWith(byArtScale.thenBy { -rowsFor(it) }.thenBy { -it })
+        cellWidth = min(width / columns, maximumCellWidth)
+        cellHeight = min((cellWidth * ART_HEIGHT / ART_WIDTH).roundToInt(), height / rowsFor(columns))
         val childWidth = MeasureSpec.makeMeasureSpec(cellWidth, MeasureSpec.EXACTLY)
         val childHeight = MeasureSpec.makeMeasureSpec(cellHeight, MeasureSpec.EXACTLY)
         tubes.forEach { it.measure(childWidth, childHeight) }
-        setMeasuredDimension(width, resolveSize(rowCount * cellHeight, heightMeasureSpec))
+        setMeasuredDimension(width, height)
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-        val startX = (width - columns * cellWidth) / 2
-        val startY = (height - rowCount * cellHeight) / 2
+        val startY = (height - rowsFor(columns) * cellHeight) / 2
         tubes.forEachIndexed { index, tube ->
+            val rowSize = min(columns, tubes.size - index / columns * columns)
+            val startX = (width - rowSize * cellWidth) / 2
             val x = startX + index % columns * cellWidth
             val y = startY + index / columns * cellHeight
             tube.layout(x, y, x + cellWidth, y + cellHeight)
         }
     }
 
-    private val rowCount: Int get() = (tubes.size + columns - 1) / columns
+    private fun rowsFor(count: Int): Int = (tubes.size + count - 1) / count
 
     override fun dispatchDraw(canvas: Canvas) {
         for (index in tubes.indices step columns) {
