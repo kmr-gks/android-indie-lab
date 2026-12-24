@@ -59,7 +59,7 @@ Google Play の掲載名は「Color Sort Factory 色分け出荷パズル」、�
 ## 提出前の確認
 
 - [ ] 出荷順とコンベアを含む全60ステージの実装を取り込んだビルドで、両方の仕掛け、ヒント、元に戻す操作、色と記号、進捗の保存・復元、オフライン動作を実機で確認する。
-- [ ] GitHub Releases の該当する `color-sort-factory-<version>.aab` を提出に使い、同じリリースの APK で動作確認する。アプリ ID、`versionCode`、署名、統合済みマニフェスト、配布用依存を確認し、実際のデータの取り扱いを申告に反映する。スマートフォン向け新規アプリは Android 16（API 36）以上が必要で、現行の `targetSdk` は36。Play App Signing を設定し、アップロード鍵で署名した AAB を提出する。[対象 API レベルの要件](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja)・[Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ja)
+- [ ] GitHub Releases の該当する `color-sort-factory-<version>.aab` を提出に使い、同じリリースの APK で動作確認する。アプリ ID、`versionCode`、署名、統合済みマニフェスト、配布用依存を確認し、実際のデータの取り扱いを申告に反映する。スマートフォン向け新規アプリは Android 16（API 36）以上が必要で、現行の `targetSdk` は37。Play App Signing を設定し、アップロード鍵で署名した AAB を提出する。[対象 API レベルの要件](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja)・[Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ja)
 - [ ] Play Console に公開済みのポリシー URL を登録し、配布用に署名した提出版からも本文を開けることを確認する。
 - [ ] 提出版と上記5枚の画像が一致することを確認し、掲載文、アイコン、フィーチャー グラフィックとともに登録する。
 - [ ] 対象年齢、IARC 質問票、カテゴリ、配信先を確定する。広告・価格・アプリへのアクセス・データセーフティを申告し、アカウントに適用されるテスト要件を満たしてから審査に提出する。

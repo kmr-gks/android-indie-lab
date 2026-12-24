@@ -4,11 +4,13 @@ plugins {
 
 android {
     namespace 'jp.androidindielab.gameui'
-    // Use the SDK level shared by the repository’s Android builds.
-    //noinspection GradleDependency
-    compileSdk 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk 24
+        aarMetadata {
+            // The library uses no API 37 APIs or resources, so compileSdk 36 consumers still work.
+            minCompileSdk = 36
+        }
     }
 }
