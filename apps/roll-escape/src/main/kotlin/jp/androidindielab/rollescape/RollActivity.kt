@@ -22,6 +22,7 @@ import jp.androidindielab.gameui.fitGameScreen
 import jp.androidindielab.gameui.gameControl
 import jp.androidindielab.gameui.gameHeading
 import jp.androidindielab.gameui.gameLabel
+import jp.androidindielab.gameui.privacyPolicyButton
 
 private const val INK = 0xFFFFECD9.toInt()
 private const val SECONDARY = 0xFFCBBCE4.toInt()
@@ -174,6 +175,7 @@ class RollActivity : Activity() {
             sound.contentDescription = getString(soundLabel())
         }
         content.addView(sound, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(12) })
+        content.addView(privacyPolicyButton(PRIVACY_POLICY_URL, SECONDARY), LinearLayout.LayoutParams(MATCH, WRAP))
         installScreen(content)
     }
 
@@ -378,6 +380,7 @@ class RollActivity : Activity() {
     private fun soundLabel() = if (soundEnabled) R.string.sound_on else R.string.sound_off
 
     private companion object {
+        const val PRIVACY_POLICY_URL = "https://kmr-gks.github.io/android-indie-lab/roll-escape/privacy/"
         const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
         const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
     }

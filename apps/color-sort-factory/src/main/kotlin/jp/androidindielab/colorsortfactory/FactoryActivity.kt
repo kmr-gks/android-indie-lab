@@ -1,12 +1,9 @@
 package jp.androidindielab.colorsortfactory
 
 import android.app.Activity
-import android.app.AlertDialog
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Rect
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewTreeObserver
@@ -16,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import jp.androidindielab.gameui.dp
+import jp.androidindielab.gameui.privacyPolicyButton
 
 class FactoryActivity : Activity() {
     private lateinit var stages: List<Button>
@@ -61,13 +59,10 @@ class FactoryActivity : Activity() {
         fitFactoryScreen(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-            addView(Button(this@FactoryActivity, null, android.R.attr.borderlessButtonStyle).apply {
-                setText(R.string.privacy_policy)
-                setTextColor(0xFFB4CFDC.toInt())
-                isAllCaps = false
-                minHeight = dp(48)
-                setOnClickListener { openPrivacyPolicy() }
-            }, LinearLayout.LayoutParams(-1, -2))
+            addView(
+                privacyPolicyButton(PRIVACY_POLICY_URL, 0xFFB4CFDC.toInt()),
+                LinearLayout.LayoutParams(-1, -2),
+            )
         })
         val resume = if (savedInstanceState == null) readProgress().resumeStage() else null
         val position = savedInstanceState?.takeIf { it.containsKey(SCROLL_Y) }?.getInt(SCROLL_Y)
@@ -82,20 +77,6 @@ class FactoryActivity : Activity() {
             }
         }
         resume?.let(::play)
-    }
-
-    private fun openPrivacyPolicy() {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
-            .addCategory(Intent.CATEGORY_BROWSABLE)
-        try {
-            startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.privacy_policy)
-                .setMessage(getString(R.string.privacy_policy_no_browser, PRIVACY_POLICY_URL))
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
-        }
     }
 
     private fun revealStage(button: Button) {
