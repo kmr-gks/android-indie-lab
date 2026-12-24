@@ -59,11 +59,8 @@ jobs:
       - name: Install bundletool
         shell: bash
         run: |
-          curl --fail --silent --show-error --location \
-            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \
-            --output "$RUNNER_TEMP/bundletool.jar"
-          printf '%s  %s\n' a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29 \
-            "$RUNNER_TEMP/bundletool.jar" | sha256sum --check
+          source .github/scripts/android-release.sh
+          install_bundletool
       - name: Build and verify signed preview and Play artifacts
         shell: bash
         env:
@@ -72,69 +69,20 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          missing=0
-          for secret in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS; do
-            if [[ -z "${!secret-}" ]]; then
-              echo "::error::Missing required secret $secret"
-              missing=1
-            fi
-          done
-          if (( missing )); then
-            exit 1
-          fi
-
-          umask 077
-          signing_dir=$(mktemp -d "$RUNNER_TEMP/qualification-signing.XXXXXX")
-          trap 'rm -rf -- "$signing_dir"' EXIT
-          trap 'exit 130' INT
-          trap 'exit 143' TERM
-          export ANDROID_KEYSTORE_PATH="$signing_dir/upload.keystore"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
-          unset ANDROID_KEYSTORE_BASE64
-
-          # JDK 17's default keystore type can read both PKCS12 and JKS.
-          if ! keytool -exportcert -alias "$ANDROID_KEY_ALIAS" \
-            -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD \
-            -file "$signing_dir/upload.der" > /dev/null 2>&1; then
-            echo "::error::Cannot export the upload certificate. Check ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS."
-            exit 1
-          fi
-          upload_subject=$(openssl x509 -inform DER -in "$signing_dir/upload.der" -noout -subject -nameopt RFC2253)
-          if [[ "$upload_subject" =~ (^subject=[[:space:]]*|,)CN=Android\ Debug(,|$) ]]; then
-            echo "::error::The upload certificate is an Android debug certificate"
-            exit 1
-          fi
-          upload_digest=$(openssl dgst -sha256 -r "$signing_dir/upload.der" | cut -d ' ' -f 1)
-
-          # Use the exported certificate under a known alias. jarsigner treats a leading dash as an option.
-          keytool -importcert -noprompt -alias expected-signer -file "$signing_dir/upload.der" \
-            -keystore "$signing_dir/verification.p12" -storepass verification-only
+          source .github/scripts/android-release.sh
+          setup_android_release_signing
 
           verify_artifacts() {
             local module=$1 variant=$2 expected_app_id=$3 qualification_id=$4
             local outputs="apps/$module/build/outputs"
             local asset="$RUNNER_TEMP/$module-$ANDROID_VERSION_NAME-$variant"
-            local apk_digest apk_id aab_id
 
             # Stage these files before the next scope can replace Gradle's outputs.
             cp "$outputs/apk/release/$module-release.apk" "$asset.apk"
             cp "$outputs/bundle/release/$module-release.aab" "$asset.aab"
 
-            apk_digest=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$asset.apk" |
-              awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
-            if [[ "$apk_digest" != "$upload_digest" ]]; then
-              echo "::error::$module $variant APK must be signed by the upload certificate"
-              exit 1
-            fi
-            jarsigner -verify -strict -keystore "$signing_dir/verification.p12" \
-              -storepass verification-only "$asset.aab" expected-signer
-
-            apk_id=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump packagename "$asset.apk")
-            aab_id=$(java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$asset.aab" --xpath=/manifest/@package)
-            if [[ "$apk_id" != "$expected_app_id" || "$aab_id" != "$expected_app_id" ]]; then
-              echo "::error::$module $variant expected app ID $expected_app_id, got APK=$apk_id and AAB=$aab_id"
-              exit 1
-            fi
+            verify_release_apk "$asset.apk" "$expected_app_id"
+            verify_release_aab "$asset.aab" "$expected_app_id"
 
             python3 - "$variant" "$qualification_id" "$asset.apk" "$asset.aab" <<'PY'
           import json
