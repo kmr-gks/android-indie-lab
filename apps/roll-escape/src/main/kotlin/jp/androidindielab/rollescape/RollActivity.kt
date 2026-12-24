@@ -142,6 +142,8 @@ class RollActivity : Activity() {
             for (stage in first until first + columns) {
                 val params = LinearLayout.LayoutParams(0, MATCH, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
                 if (stage >= courses.size) {
+                    // Reserve the empty column's width without stretching the row.
+                    params.height = 0
                     row.addView(View(this), params)
                     continue
                 }
