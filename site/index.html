@@ -29,7 +29,7 @@
   </header>
   <main>
     <div class="shell home-intro">
-      <img class="intro-mark" src="assets/logo.svg" width="96" height="96" alt="">
+      <img class="intro-mark" src="assets/logo.svg" width="144" height="144" alt="">
       <h1><span class="name-part">資格の学習と、</span><wbr><span class="name-part">色分けパズル。</span></h1>
       <p><span class="name-part">個人で Android アプリを</span><wbr><span class="name-part">開発しています。</span></p>
     </div>
@@ -37,32 +37,60 @@
       <div class="shell showcase-layout">
         <div class="showcase-copy">
           <h2 id="color-sort-factory">Color Sort Factory</h2>
-          <p>決められた色の順にボールを出荷する、全60ステージの仕分けパズルです。</p>
+          <p><span class="phrase">色の順にボールを出荷する、</span><wbr><span class="phrase">全60ステージの</span><wbr><span class="phrase">仕分けパズルです。</span></p>
           <a class="showcase-link" href="color-sort-factory/" aria-label="Color Sort Factoryを詳しく見る">詳しく見る</a>
         </div>
-        <img class="screen" src="assets/color-sort-factory-shipping-order.webp" width="1080" height="1920" alt="出荷する色の順番と、ボールを仕分ける容器が並ぶ盤面">
-      </div>
-    </article>
-    <article class="showcase theme-water" aria-labelledby="pollution-study">
-      <div class="shell showcase-layout">
-        <div class="showcase-copy">
-          <h2 id="pollution-study"><span class="name-part">公害防止管理者</span><wbr> <span class="name-part">水質</span><wbr> <span class="name-part">問題演習</span></h2>
-          <p>公害防止管理者（水質関係）の五択問題を、解説付きで演習できます。</p>
-          <a class="showcase-link" href="pollution-study/" aria-label="公害防止管理者 水質 問題演習を詳しく見る">詳しく見る</a>
+        <div class="showcase-visuals">
+          <div class="device">
+            <div class="device-screen">
+              <img class="screen" src="assets/color-sort-factory-shipping-order.webp" width="1080" height="1920" alt="出荷する色の順番と、ボールを仕分ける容器が並ぶ盤面">
+            </div>
+          </div>
+          <div class="device device-extra">
+            <div class="device-screen">
+              <picture>
+                <source media="(min-width: 48rem)" srcset="assets/color-sort-factory-conveyor.webp">
+                <img class="screen" src="assets/color-sort-factory-shipping-order.webp" width="1080" height="1920" alt="コンベアのボールと仕分け先の容器が並ぶ盤面">
+              </picture>
+            </div>
+          </div>
         </div>
-        <img class="screen" src="assets/pollution-study-multiple-choice.webp" width="1080" height="1920" alt="水質概論の問題文と、5つの選択肢" loading="lazy">
       </div>
     </article>
-    <article class="showcase theme-energy" aria-labelledby="energy-manager">
-      <div class="shell showcase-layout">
-        <div class="showcase-copy">
-          <h2 id="energy-manager"><span class="name-part">エネルギー管理士</span><wbr> <span class="name-part">問題演習</span></h2>
-          <p>エネルギー管理士の必須基礎・熱・電気を、五択と空欄問題で演習できます。</p>
-          <a class="showcase-link" href="energy-manager/" aria-label="エネルギー管理士 問題演習を詳しく見る">詳しく見る</a>
+    <div class="showcase-pair">
+      <article class="showcase" aria-labelledby="pollution-study">
+        <div class="shell showcase-layout">
+          <div class="showcase-copy">
+            <h2 id="pollution-study"><span class="name-part">公害防止管理者</span><wbr> <span class="name-part">水質</span><wbr> <span class="name-part">問題演習</span></h2>
+            <p><span class="phrase">公害防止管理者（水質関係）の</span><wbr><span class="phrase">五択問題を、</span><wbr><span class="phrase">解説付きで</span><wbr><span class="phrase">演習できます。</span></p>
+            <a class="showcase-link" href="pollution-study/" aria-label="公害防止管理者 水質 問題演習を詳しく見る">詳しく見る</a>
+          </div>
+          <div class="showcase-visuals">
+            <div class="device">
+              <div class="device-screen">
+                <img class="screen" src="assets/pollution-study-multiple-choice.webp" width="1080" height="1920" alt="水質概論の問題文と、5つの選択肢" loading="lazy">
+              </div>
+            </div>
+          </div>
         </div>
-        <img class="screen" src="assets/energy-manager-multiple-choice.webp" width="1080" height="1920" alt="エネルギー総合管理及び法規の問題文と、5つの選択肢" loading="lazy">
-      </div>
-    </article>
+      </article>
+      <article class="showcase showcase-secondary" aria-labelledby="energy-manager">
+        <div class="shell showcase-layout">
+          <div class="showcase-copy">
+            <h2 id="energy-manager"><span class="name-part">エネルギー管理士</span><wbr> <span class="name-part">問題演習</span></h2>
+            <p><span class="phrase">エネルギー管理士の</span><wbr><span class="phrase">必須基礎・熱・電気を、</span><wbr><span class="phrase">五択と空欄問題で</span><wbr><span class="phrase">演習できます。</span></p>
+            <a class="showcase-link" href="energy-manager/" aria-label="エネルギー管理士 問題演習を詳しく見る">詳しく見る</a>
+          </div>
+          <div class="showcase-visuals">
+            <div class="device">
+              <div class="device-screen">
+                <img class="screen" src="assets/energy-manager-multiple-choice.webp" width="1080" height="1920" alt="エネルギー総合管理及び法規の問題文と、5つの選択肢" loading="lazy">
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
   </main>
   <footer class="shell footer">
     <p><a href="https://github.com/kmr-gks/android-indie-lab/issues">GitHub Issues で問い合わせる</a></p>

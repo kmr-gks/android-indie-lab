@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#213f39">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#161616">
   <style>
-    @media (prefers-color-scheme: dark) { path { fill: #daf3e6; } }
+    @media (prefers-color-scheme: dark) { path { fill: #fff; } }
   </style>
-  <path d="M11 9h19v19H11zM35 9h18v33L40 55H11V33h11v11h14l6-6V20h-7z"/>
+  <path fill-rule="evenodd" d="M42 10h12v44H42v-4.252a22 22 0 1 1 0-35.496V10Z M17.5 34a11.5 11.5 0 0 1 23 0h-23Z"/>
 </svg>
