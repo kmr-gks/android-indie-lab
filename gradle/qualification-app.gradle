@@ -66,12 +66,12 @@ apply from: rootProject.file('gradle/android-release.gradle')
 
 android {
     namespace qualificationApplicationId
-    compileSdk 36
+    compileSdk 37
 
     defaultConfig {
         applicationId qualificationApplicationId
         minSdk 24
-        targetSdk 36
+        targetSdk 37
     }
 
     def commonResources = rootProject.file('gradle/qualification-app')
