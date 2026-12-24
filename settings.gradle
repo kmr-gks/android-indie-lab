@@ -20,3 +20,6 @@ project(':pollution-study').projectDir = file('apps/pollution-study')
 project(':energy-manager').projectDir = file('apps/energy-manager')
 project(':qualification-learning').projectDir = file('shared/qualification-learning')
 project(':color-sort-factory').projectDir = file('apps/color-sort-factory')
+include ':roll-escape', ':game-ui'
+project(':roll-escape').projectDir = file('apps/roll-escape')
+project(':game-ui').projectDir = file('shared/game-ui')

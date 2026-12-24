@@ -1,0 +1,90 @@
+name: Publish game release
+
+on:
+  workflow_call:
+    inputs:
+      module:
+        required: true
+        type: string
+      application-id:
+        required: true
+        type: string
+      display-name:
+        required: true
+        type: string
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: true
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
+      ANDROID_KEY_ALIAS:
+        required: true
+      ANDROID_KEY_PASSWORD:
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: ${{ inputs.module }}-release-${{ github.run_number }}
+      cancel-in-progress: false
+    env:
+      GAME_MODULE: ${{ inputs.module }}
+      GAME_APP_ID: ${{ inputs.application-id }}
+      GAME_NAME: ${{ inputs.display-name }}
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      ANDROID_VERSION_NAME: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0'
+      - name: Install bundletool
+        shell: bash
+        run: |
+          source .github/scripts/android-release.sh
+          install_bundletool
+      - name: Build and verify signed APKs and AAB
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          source .github/scripts/android-release.sh
+          setup_android_release_signing
+
+          ./gradlew --no-daemon --no-configuration-cache \
+            ":$GAME_MODULE:assembleRelease" ":$GAME_MODULE:bundleRelease" ":$GAME_MODULE:assemblePreview"
+
+          outputs="apps/$GAME_MODULE/build/outputs"
+          asset="$RUNNER_TEMP/$GAME_MODULE-$ANDROID_VERSION_NAME"
+          cp "$outputs/apk/release/$GAME_MODULE-release.apk" "$asset.apk"
+          cp "$outputs/bundle/release/$GAME_MODULE-release.aab" "$asset.aab"
+          cp "$outputs/apk/preview/$GAME_MODULE-preview.apk" "$asset-preview.apk"
+
+          verify_release_apk "$asset.apk" "$GAME_APP_ID"
+          verify_release_aab "$asset.aab" "$GAME_APP_ID"
+          verify_release_apk "$asset-preview.apk" "$GAME_APP_ID.preview"
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          asset="$RUNNER_TEMP/$GAME_MODULE-$ANDROID_VERSION_NAME"
+          bash .github/scripts/publish-release.sh "$GAME_NAME" "$ANDROID_VERSION_NAME" \
+            "$GAME_MODULE-v$ANDROID_VERSION_NAME" "$asset.apk" "$asset.aab" "$asset-preview.apk"

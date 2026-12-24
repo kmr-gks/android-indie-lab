@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import jp.androidindielab.gameui.dp
 
 @SuppressLint("ViewConstructor") // Created in code with the lane type and action.
 internal class FactoryLane(

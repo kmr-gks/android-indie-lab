@@ -1,0 +1,57 @@
+package jp.androidindielab.rollescape
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RollProgressTest {
+    @Test fun recordsUnlockOnlyTheNextStageAndKeepTheFastestTime() {
+        val progress = RollProgress(emptyMap<String, Int>(), preview = false)
+        assertTrue(progress.unlocked(0))
+        assertFalse(progress.unlocked(1))
+        assertFalse(progress.record(1, 100))
+        assertFalse(progress.record(0, 0))
+        assertTrue(progress.record(0, 2600))
+        assertEquals(2, progress.stars(0))
+        assertFalse(progress.record(0, 2700))
+        assertEquals(2600, progress.best(0))
+        assertTrue(progress.record(0, 1000))
+        assertEquals(3, progress.stars(0))
+        assertTrue(progress.unlocked(1))
+        assertFalse(progress.unlocked(2))
+    }
+
+    @Test fun starsHaveInclusiveDeadlines() {
+        val course = courses.first()
+        assertEquals(3, course.stars(course.goldSeconds * TICKS_PER_SECOND))
+        assertEquals(2, course.stars(course.goldSeconds * TICKS_PER_SECOND + 1))
+        assertEquals(2, course.stars(course.silverSeconds * TICKS_PER_SECOND))
+        assertEquals(1, course.stars(course.silverSeconds * TICKS_PER_SECOND + 1))
+    }
+
+    @Test fun previewUnlocksEveryStageAndRestoresRecordsAndSound() {
+        val progress = RollProgress(mapOf(RollProgress.recordKey(3) to 500, RollProgress.SOUND_KEY to false), true)
+        assertTrue(courses.indices.all(progress::unlocked))
+        assertEquals(500, progress.best(3))
+        assertEquals(3, progress.stars(3))
+        assertFalse(progress.soundEnabled)
+        assertFalse(progress.unlocked(-1))
+        assertFalse(progress.unlocked(courses.size))
+    }
+
+    @Test fun mistypedAndInvalidValuesLoadAsDefaults() {
+        val progress = RollProgress(mapOf(
+            RollProgress.recordKey(0) to "100",
+            RollProgress.recordKey(1) to -100,
+            RollProgress.recordKey(2) to 100L,
+            RollProgress.SOUND_KEY to "off",
+        ), preview = false)
+        assertEquals(0, progress.best(0))
+        assertEquals(0, progress.best(1))
+        assertEquals(0, progress.best(2))
+        assertEquals(0, progress.stars(0))
+        assertFalse(progress.unlocked(1))
+        assertTrue(progress.soundEnabled)
+    }
+}

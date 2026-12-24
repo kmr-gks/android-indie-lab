@@ -1,0 +1,4 @@
+<resources>
+    <bool name="roll_preview">true</bool>
+    <string name="app_name">R&amp;E 試遊版</string>
+</resources>

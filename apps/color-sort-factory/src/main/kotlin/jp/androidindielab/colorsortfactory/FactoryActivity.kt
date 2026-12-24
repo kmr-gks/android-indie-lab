@@ -15,6 +15,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import jp.androidindielab.gameui.dp
 
 class FactoryActivity : Activity() {
     private lateinit var stages: List<Button>

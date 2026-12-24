@@ -1,0 +1,255 @@
+package jp.androidindielab.rollescape
+
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.sqrt
+
+internal const val BALL_RADIUS = 0.23
+private const val STEP_SECONDS = 1.0 / TICKS_PER_SECOND
+private const val MAX_SPEED = 4.8
+private const val REBOUND = 0.32
+private const val CONTACT_EPSILON = 1e-8
+private const val RESPAWN_TICKS = TICKS_PER_SECOND / 2
+
+internal enum class RollEvent { IMPACT, FALL, CLEAR }
+
+internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> Unit = {}) {
+    var x = course.start.x
+        private set
+    var y = course.start.y
+        private set
+    var velocityX = 0.0
+        private set
+    var velocityY = 0.0
+        private set
+    var tiltX = 0.0
+        private set
+    var tiltY = 0.0
+        private set
+    var ticks = 0
+        private set
+    var cleared = false
+        private set
+    var respawnTicks = 0
+        private set
+    var falls = 0
+        private set
+
+    private var lastImpact = -TICKS_PER_SECOND
+    private val shuttleOffsets = DoubleArray(course.shuttles.size) { course.shuttles[it].offset(0.0) }
+
+    fun tilt(horizontal: Double, vertical: Double) {
+        val length = hypot(horizontal, vertical).coerceAtLeast(1.0)
+        tiltX = horizontal / length
+        tiltY = vertical / length
+    }
+
+    fun shuttleOffset(index: Int): Double = shuttleOffsets[index]
+
+    fun step() {
+        if (cleared) return
+        ticks++
+        val seconds = ticks * STEP_SECONDS
+        if (respawnTicks > 0) {
+            for (index in course.shuttles.indices) shuttleOffsets[index] = course.shuttles[index].offset(seconds)
+            respawnTicks--
+            return
+        }
+
+        if (advanceShuttles(seconds)) {
+            fall()
+            return
+        }
+
+        var accelerationX = tiltX * 5.5
+        var accelerationY = tiltY * 5.5
+        for (index in course.boosts.indices) {
+            val (area, boostX, boostY) = course.boosts[index]
+            if (x in area.left..area.right && y in area.top..area.bottom) {
+                accelerationX += boostX * 4.8
+                accelerationY += boostY * 4.8
+            }
+        }
+        velocityX = (velocityX + accelerationX * STEP_SECONDS) * (1.0 - 2.6 * STEP_SECONDS)
+        velocityY = (velocityY + accelerationY * STEP_SECONDS) * (1.0 - 2.6 * STEP_SECONDS)
+        val speed = hypot(velocityX, velocityY)
+        if (speed > MAX_SPEED) {
+            velocityX *= MAX_SPEED / speed
+            velocityY *= MAX_SPEED / speed
+        } else if (speed < 0.015 && accelerationX == 0.0 && accelerationY == 0.0) {
+            velocityX = 0.0
+            velocityY = 0.0
+        }
+
+        val targetX = x + velocityX * STEP_SECONDS
+        x = sweep(x, y, targetX, horizontal = true)
+        if (x != targetX) {
+            impact(velocityX)
+            velocityX *= -REBOUND
+        }
+        val targetY = y + velocityY * STEP_SECONDS
+        y = sweep(y, x, targetY, horizontal = false)
+        if (y != targetY) {
+            impact(velocityY)
+            velocityY *= -REBOUND
+        }
+
+        for (index in course.holes.indices) {
+            val (center, radius) = course.holes[index]
+            if (inside(center, radius)) {
+                fall()
+                return
+            }
+        }
+        if (inside(course.exit, EXIT_RADIUS)) {
+            cleared = true
+            onEvent(RollEvent.CLEAR)
+        }
+    }
+
+    private fun inside(center: Point, radius: Double): Boolean {
+        val dx = x - center.x
+        val dy = y - center.y
+        return dx * dx + dy * dy <= radius * radius
+    }
+
+    private fun impact(speed: Double) {
+        if (abs(speed) >= 1.0 && ticks - lastImpact >= TICKS_PER_SECOND / 8) {
+            lastImpact = ticks
+            onEvent(RollEvent.IMPACT)
+        }
+    }
+
+    private fun fall() {
+        falls++
+        respawnTicks = RESPAWN_TICKS
+        x = course.start.x
+        y = course.start.y
+        velocityX = 0.0
+        velocityY = 0.0
+        onEvent(RollEvent.FALL)
+    }
+
+    private fun advanceShuttles(seconds: Double): Boolean {
+        var crushed = false
+        for (index in course.shuttles.indices) {
+            val shuttle = course.shuttles[index]
+            val offset = shuttle.offset(seconds)
+            val previous = shuttleOffsets[index]
+            shuttleOffsets[index] = offset
+            val horizontal = shuttle.horizontal
+            val position = if (horizontal) x else y
+            val across = if (horizontal) y else x
+            val wall = shuttle.wall
+            val padding = clearance(across, if (horizontal) wall.top else wall.left, if (horizontal) wall.bottom else wall.right)
+            if (padding <= 0.0 || crushed) continue
+            val forward = offset > previous
+            val edge = if (forward) {
+                (if (horizontal) wall.right else wall.bottom) + padding
+            } else {
+                (if (horizontal) wall.left else wall.top) - padding
+            }
+            val before = edge + previous
+            val after = edge + offset
+            val hit = if (forward) {
+                position >= before - CONTACT_EPSILON && position < after
+            } else {
+                position <= before + CONTACT_EPSILON && position > after
+            }
+            if (!hit) continue
+
+            // Move with the leading face. If a second surface blocks the push, restart at the safe spawn.
+            val pushed = sweep(position, across, after, horizontal, ignoredShuttle = index)
+            if (abs(pushed - after) > CONTACT_EPSILON) {
+                crushed = true
+            } else {
+                val wallSpeed = (offset - previous) / STEP_SECONDS
+                if (horizontal) {
+                    impact(velocityX - wallSpeed)
+                    x = after
+                    velocityX = wallSpeed.coerceIn(-MAX_SPEED, MAX_SPEED)
+                } else {
+                    impact(velocityY - wallSpeed)
+                    y = after
+                    velocityY = wallSpeed.coerceIn(-MAX_SPEED, MAX_SPEED)
+                }
+            }
+        }
+        return crushed
+    }
+
+    private fun sweep(
+        from: Double,
+        across: Double,
+        target: Double,
+        horizontal: Boolean,
+        ignoredShuttle: Int = -1,
+    ): Double {
+        if (target == from) return from
+        val limit = if (horizontal) BOARD_WIDTH else BOARD_HEIGHT
+        var end = target.coerceIn(BALL_RADIUS, limit - BALL_RADIUS)
+        for (index in course.walls.indices) {
+            end = stopAt(course.walls[index], 0.0, 0.0, from, across, end, horizontal)
+        }
+        for (index in course.shuttles.indices) {
+            if (index == ignoredShuttle) continue
+            val shuttle = course.shuttles[index]
+            val offset = shuttleOffsets[index]
+            val dx = if (shuttle.horizontal) offset else 0.0
+            val dy = if (shuttle.horizontal) 0.0 else offset
+            end = stopAt(shuttle.wall, dx, dy, from, across, end, horizontal)
+        }
+        return end
+    }
+
+    private fun stopAt(
+        wall: Wall,
+        dx: Double,
+        dy: Double,
+        from: Double,
+        across: Double,
+        end: Double,
+        horizontal: Boolean,
+    ): Double {
+        // Intersect the axis of movement with the rectangle expanded by the ball's circular radius.
+        val padding = if (horizontal) clearance(across - dy, wall.top, wall.bottom)
+        else clearance(across - dx, wall.left, wall.right)
+        if (padding <= 0.0) return end
+        val low = (if (horizontal) wall.left + dx else wall.top + dy) - padding
+        val high = (if (horizontal) wall.right + dx else wall.bottom + dy) + padding
+        return when {
+            from <= low + CONTACT_EPSILON && end > low -> low
+            from >= high - CONTACT_EPSILON && end < high -> high
+            else -> end
+        }
+    }
+
+    private fun clearance(across: Double, near: Double, far: Double): Double {
+        val distance = maxOf(near - across, across - far, 0.0)
+        if (distance >= BALL_RADIUS) return 0.0
+        return sqrt(BALL_RADIUS * BALL_RADIUS - distance * distance)
+    }
+}
+
+internal class FixedClock {
+    private var previous = Long.MIN_VALUE
+    private var remainder = 0L
+
+    fun pause() {
+        previous = Long.MIN_VALUE
+    }
+
+    fun advance(now: Long, run: RollRun) {
+        val last = previous
+        previous = now
+        if (last == Long.MIN_VALUE) return
+        val elapsed = now - last
+        // Treat frame gaps over 100 ms as suspended time, including for the star timer.
+        if (elapsed <= 0 || elapsed > 100_000_000L) return
+        remainder += elapsed * TICKS_PER_SECOND
+        while (remainder >= 1_000_000_000L && !run.cleared) {
+            remainder -= 1_000_000_000L
+            run.step()
+        }
+    }
+}

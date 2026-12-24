@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+apply from: rootProject.file('gradle/android-release.gradle')
+
+android {
+    namespace 'jp.androidindielab.rollescape'
+    // Use the SDK level shared by the repository’s Android builds.
+    //noinspection GradleDependency
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'jp.androidindielab.rollescape'
+        minSdk 24
+        // Match Color Sort Factory’s target SDK.
+        //noinspection OldTargetApi
+        targetSdk 36
+    }
+
+    buildTypes {
+        preview {
+            initWith release
+            matchingFallbacks = ["release"]
+            applicationIdSuffix '.preview'
+        }
+    }
+}
+
+dependencies {
+    implementation project(':game-ui')
+    testImplementation 'junit:junit:4.13.2'
+}

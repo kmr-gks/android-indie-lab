@@ -1,5 +1,6 @@
 name: Publish color-sort-factory release
 
+# Keep this filename to retain the caller workflow’s version counter.
 on:
   pull_request:
     branches: [main]
@@ -7,6 +8,8 @@ on:
     paths:
       - 'apps/color-sort-factory/**'
       - '.github/workflows/release-color-sort-factory.yml'
+      - 'shared/game-ui/**'
+      - '.github/workflows/release-game.yml'
       - '.github/scripts/android-release.sh'
       - '.github/scripts/publish-release.sh'
       - 'build.gradle'
@@ -22,60 +25,13 @@ permissions:
 jobs:
   release:
     if: github.event.pull_request.merged == true
-    runs-on: ubuntu-24.04
-    concurrency:
-      group: color-sort-factory-release-${{ github.run_number }}
-      cancel-in-progress: false
-    env:
-      ANDROID_VERSION_CODE: ${{ github.run_number }}
-      ANDROID_VERSION_NAME: 0.1.${{ github.run_number }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
-          persist-credentials: false
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-      - uses: android-actions/setup-android@v4
-        with:
-          packages: 'platforms;android-36 build-tools;36.0.0'
-      - name: Install bundletool
-        shell: bash
-        run: |
-          source .github/scripts/android-release.sh
-          install_bundletool
-      - name: Build and verify signed APKs and AAB
-        shell: bash
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          source .github/scripts/android-release.sh
-          setup_android_release_signing
-
-          ./gradlew --no-daemon --no-configuration-cache \
-            :color-sort-factory:assembleRelease :color-sort-factory:bundleRelease :color-sort-factory:assemblePreview
-
-          outputs=apps/color-sort-factory/build/outputs
-          asset="$RUNNER_TEMP/color-sort-factory-$ANDROID_VERSION_NAME"
-          cp "$outputs/apk/release/color-sort-factory-release.apk" "$asset.apk"
-          cp "$outputs/bundle/release/color-sort-factory-release.aab" "$asset.aab"
-          cp "$outputs/apk/preview/color-sort-factory-preview.apk" "$asset-preview.apk"
-
-          verify_release_apk "$asset.apk" jp.androidindielab.colorsortfactory
-          verify_release_aab "$asset.aab" jp.androidindielab.colorsortfactory
-          verify_release_apk "$asset-preview.apk" jp.androidindielab.colorsortfactory.preview
-      - name: Publish GitHub Release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          asset="$RUNNER_TEMP/color-sort-factory-$ANDROID_VERSION_NAME"
-          bash .github/scripts/publish-release.sh "Color Sort Factory" "$ANDROID_VERSION_NAME" \
-            "color-sort-factory-v$ANDROID_VERSION_NAME" "$asset.apk" "$asset.aab" "$asset-preview.apk"
+    uses: ./.github/workflows/release-game.yml
+    with:
+      module: color-sort-factory
+      application-id: jp.androidindielab.colorsortfactory
+      display-name: 'Color Sort Factory'
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
