@@ -9,6 +9,9 @@ import android.view.MotionEvent
 import android.view.View
 import kotlin.math.min
 
+private const val CHECKPOINT_INTERIOR = 0xFF26213B.toInt()
+private const val GOAL_MINT = 0xFF83E3BC.toInt()
+
 @SuppressLint("ViewConstructor") // Created in code with the run and input callback.
 internal class RollBoard(context: Context, private val run: RollRun, private val advanceBeforeInput: () -> Unit) : View(context) {
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
@@ -58,8 +61,8 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
 
         val course = run.course
         for (i in course.boosts.indices) drawBoost(canvas, course.boosts[i])
-        checkpoint(canvas, course.start, 0xFF8270A4.toInt(), exit = false)
-        checkpoint(canvas, course.exit, 0xFF83E3BC.toInt(), exit = true)
+        checkpoint(canvas, course.start, 0xFF8270A4.toInt())
+        drawGoal(canvas, course.exit)
         for (i in course.holes.indices) {
             val hole = course.holes[i]
             val x = hole.center.x.toFloat()
@@ -110,16 +113,23 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
         circle(canvas, x, y, 0.11f, 0xBFFFE0BA.toInt())
     }
 
-    private fun checkpoint(canvas: Canvas, point: Point, color: Int, exit: Boolean) {
+    private fun checkpoint(canvas: Canvas, point: Point, color: Int) {
         val x = point.x.toFloat()
         val y = point.y.toFloat()
         circle(canvas, x, y, 0.57f, color)
-        circle(canvas, x, y, 0.47f, 0xFF26213B.toInt())
-        if (exit) {
-            line(canvas, x - 0.24f, y, x + 0.22f, y, color, 0.064f)
-            line(canvas, x + 0.03f, y - 0.17f, x + 0.22f, y, color, 0.064f)
-            line(canvas, x + 0.03f, y + 0.17f, x + 0.22f, y, color, 0.064f)
-        }
+        circle(canvas, x, y, 0.47f, CHECKPOINT_INTERIOR)
+    }
+
+    private fun drawGoal(canvas: Canvas, point: Point) {
+        checkpoint(canvas, point, GOAL_MINT)
+        if (showExit) return // The ball sits inside the ring on the result screen.
+
+        val x = point.x.toFloat()
+        val y = point.y.toFloat()
+        line(canvas, x - 0.26f, y - 0.27f, x - 0.26f, y + 0.29f, GOAL_MINT, 0.09f)
+        rectangle(canvas, x - 0.26f, y - 0.29f, x + 0.30f, y + 0.09f, GOAL_MINT)
+        rectangle(canvas, x + 0.03f, y - 0.24f, x + 0.25f, y - 0.10f, CHECKPOINT_INTERIOR)
+        rectangle(canvas, x - 0.21f, y - 0.10f, x + 0.03f, y + 0.04f, CHECKPOINT_INTERIOR)
     }
 
     private fun drawBoost(canvas: Canvas, boost: Boost) {
