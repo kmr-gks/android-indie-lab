@@ -123,6 +123,10 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
     }
 
     private fun drawBoost(canvas: Canvas, boost: Boost) {
+        if (boost.strength > 1.0) {
+            drawRamp(canvas, boost)
+            return
+        }
         val area = boost.area
         val left = area.left.toFloat()
         val top = area.top.toFloat()
@@ -139,6 +143,29 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
             line(canvas, x - dx * 0.21f - dy * 0.24f, y - dy * 0.21f + dx * 0.24f, x, y, color, 0.06f)
             line(canvas, x - dx * 0.21f + dy * 0.24f, y - dy * 0.21f - dx * 0.24f, x, y, color, 0.06f)
             if (horizontal) x += 0.72f else y += 0.72f
+        }
+    }
+
+    private fun drawRamp(canvas: Canvas, boost: Boost) {
+        val area = boost.area
+        val x = ((area.left + area.right) / 2).toFloat()
+        val y = ((area.top + area.bottom) / 2).toFloat()
+        val dx = boost.x.toFloat()
+        val dy = boost.y.toFloat()
+        rectangle(canvas, area.left.toFloat(), area.top.toFloat(), area.right.toFloat(), area.bottom.toFloat(),
+            0xFF624069.toInt())
+        val span = (if (dx != 0f) area.bottom - area.top else area.right - area.left).toFloat()
+        val groups = (span / 0.85f).toInt().coerceAtLeast(1)
+        for (group in 0 until groups) {
+            val across = span * ((group + 0.5f) / groups - 0.5f)
+            for (chevron in -1..1) {
+                val tipX = x - dy * across + dx * (chevron * 0.2f + 0.08f)
+                val tipY = y + dx * across + dy * (chevron * 0.2f + 0.08f)
+                for (side in -1..1 step 2) {
+                    line(canvas, tipX - dx * 0.13f - dy * side * 0.23f, tipY - dy * 0.13f + dx * side * 0.23f,
+                        tipX, tipY, 0xFFFFD1E8.toInt(), 0.045f)
+                }
+            }
         }
     }
 

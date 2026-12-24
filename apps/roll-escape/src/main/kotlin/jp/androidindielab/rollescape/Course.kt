@@ -8,7 +8,7 @@ internal data class Wall(val left: Double, val top: Double, val right: Double, v
 
 internal data class Hole(val center: Point, val radius: Double = 0.66)
 
-internal data class Boost(val area: Wall, val x: Double, val y: Double)
+internal data class Boost(val area: Wall, val x: Double, val y: Double, val strength: Double = 1.0)
 
 internal enum class Direction(val x: Int, val y: Int) {
     RIGHT(1, 0), LEFT(-1, 0), DOWN(0, 1), UP(0, -1);

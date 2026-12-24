@@ -85,10 +85,10 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
         var accelerationX = tiltX * 5.5
         var accelerationY = tiltY * 5.5
         for (index in course.boosts.indices) {
-            val (area, boostX, boostY) = course.boosts[index]
+            val (area, boostX, boostY, strength) = course.boosts[index]
             if (x in area.left..area.right && y in area.top..area.bottom) {
-                accelerationX += boostX * 4.8
-                accelerationY += boostY * 4.8
+                accelerationX += boostX * 4.8 * strength
+                accelerationY += boostY * 4.8 * strength
             }
         }
         velocityX = (velocityX + accelerationX * STEP_SECONDS) * (1.0 - 2.6 * STEP_SECONDS)

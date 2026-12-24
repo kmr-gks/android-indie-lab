@@ -31,7 +31,7 @@
     <string name="hole_hint">黒い穴に落ちるとスタートへ。戻る間もタイムに含まれます。</string>
     <string name="shuttle_hint">縞の壁が往復します。すき間を狙いましょう。</string>
     <string name="boost_hint">矢印の床では矢印の向きに加速します。</string>
-    <string name="spring_hint">バネは矢印の向きに弾きます。</string>
+    <string name="spring_hint">逆向きの坂はバネで越えよう。</string>
     <string name="gate_hint">扉は矢印の向きに通れます。</string>
     <string name="course_hint">長く引くと強く傾き、落下中も計時します。</string>
 </resources>

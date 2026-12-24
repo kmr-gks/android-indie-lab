@@ -170,7 +170,7 @@ class RollActivity : Activity() {
                     stars > 0 -> starLabel(stars)
                     else -> ""
                 }
-                text = "$label\n$detail"
+                text = if (detail.isEmpty()) label else "$label\n$detail"
                 isEnabled = unlocked
                 contentDescription = when {
                     !unlocked -> getString(R.string.stage_locked_description, number)
@@ -179,7 +179,7 @@ class RollActivity : Activity() {
                 }
                 minWidth = dp(48)
                 minHeight = dp(56)
-                setLines(2)
+                maxLines = 2
             }
         }
         content.addView(StageGrid(stageButtons))

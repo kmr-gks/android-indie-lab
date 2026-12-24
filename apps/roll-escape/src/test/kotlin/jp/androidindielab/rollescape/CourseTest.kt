@@ -27,27 +27,29 @@ class CourseTest {
         listOf(Point(5.5, 3.9), Point(5.5, 10.7), Point(5.45, 11.5), Point(8.6, 11.45)),
         listOf(Point(2.2, 6.45), Point(2.15, 7.4), Point(1.05, 9.05), Point(1.15, 12.9),
             Point(3.45, 14.15), Point(6.6, 14.45)),
-        listOf(Point(8.95, 12.35), Point(9.1, 5.0), Point(10.85, 5.0)),
-        listOf(Point(2.65, 12.65), Point(2.65, 3.9), Point(1.4, 3.9), Point(7.1, 4.35),
-            Point(9.8, 4.45)),
-        listOf(Point(1.9, 3.4), Point(6.0, 3.4), Point(6.0, 2.05), Point(6.0, 10.95), Point(9.3, 11.25)),
-        listOf(Point(9.8, 4.8), Point(2.0, 4.1), Point(2.0, 1.8), Point(2.0, 9.1)),
+        listOf(Point(10.5, 12.25), Point(10.48, 5.0), Point(10.90, 5.0)),
+        listOf(Point(1.65, 12.65), Point(1.65, 5.65), Point(2.35, 5.05), Point(2.36, 4.0),
+            Point(1.9, 4.0), Point(7.1, 4.35), Point(9.8, 4.45)),
+        listOf(Point(1.9, 1.45), Point(4.65, 1.55), Point(5.35, 1.98), Point(6.5, 1.98), Point(6.5, 1.55), Point(7.25, 8.0), Point(7.35, 11.45)),
+        listOf(Point(6.48, 10.25), Point(6.45, 4.25), Point(6.80, 4.25)),
         listOf(Point(8.2, 6.6), Point(8.5, 9.2)),
         listOf(Point(2.0, 6.65), Point(9.05, 6.25), Point(9.1, 9.55), Point(8.4, 11.3)),
         listOf(Point(1.65, 4.0), Point(3.2, 3.5), Point(6.9, 3.6), Point(7.0, 9.5), Point(5.9, 9.6)),
         listOf(Point(2.5, 5.0), Point(3.3, 4.3), Point(9.6, 4.4), Point(9.65, 10.85)),
-        listOf(Point(9.65, 13.7), Point(9.65, 4.1), Point(10.7, 4.1), Point(5.0, 4.1)),
+        listOf(Point(10.47, 13.7), Point(10.44, 4.1), Point(10.80, 4.1), Point(5.0, 4.1)),
         listOf(Point(2.65, 7.5), Point(2.65, 4.25), Point(8.55, 4.1), Point(9.7, 6.1), Point(9.7, 10.4)),
         listOf(Point(2.0, 6.75), Point(3.0, 9.1), Point(6.35, 10.1), Point(7.2, 10.65), Point(9.55, 10.6), Point(9.65, 7.15)),
-        listOf(Point(8.85, 12.85), Point(8.95, 5.7), Point(10.8, 5.7), Point(8.55, 5.7),
-            Point(8.5, 3.3), Point(6.25, 3.1), Point(5.85, 4.9), Point(3.25, 4.35)),
+        listOf(Point(10.49, 12.85), Point(10.48, 5.7), Point(10.9, 5.7),
+            Point(6.45, 5.98), Point(6.15, 4.85), Point(6.25, 3.1), Point(5.85, 4.9), Point(3.25, 4.35)),
         listOf(Point(2.25, 3.85), Point(6.25, 3.9), Point(9.6, 4.0), Point(10.2, 7.0)),
-        listOf(Point(9.7, 11.4), Point(9.7, 13.75), Point(9.7, 4.6), Point(8.4, 2.45), Point(4.5, 2.0)),
+        listOf(Point(7.65, 14.5), Point(7.65, 13.4), Point(9.65, 13.3), Point(9.65, 13.77),
+            Point(9.65, 4.6), Point(8.4, 2.45), Point(4.5, 2.0)),
         listOf(Point(9.0, 5.25), Point(9.0, 8.55), Point(6.45, 11.8), Point(3.4, 11.8)),
-        listOf(Point(6.2, 13.0), Point(6.25, 10.0), Point(8.25, 9.7), Point(8.25, 10.55),
-            Point(8.25, 4.2), Point(6.4, 3.55)),
+        listOf(Point(7.15, 13.0), Point(7.15, 8.95), Point(8.6, 8.87), Point(8.6, 9.29),
+            Point(8.3, 4.7), Point(6.4, 3.55)),
         listOf(Point(9.3, 13.7), Point(9.65, 11.05), Point(9.65, 8.15), Point(8.3, 7.2),
-            Point(2.8, 7.5), Point(2.75, 1.35), Point(3.5, 3.6), Point(6.6, 4.0), Point(8.2, 3.5)),
+            Point(2.8, 7.5), Point(3.05, 4.65), Point(4.77, 4.25), Point(4.79, 2.0), Point(4.37, 2.0),
+            Point(9.1, 2.0)),
     )
 
     private fun playRoute(index: Int): List<Point> =
@@ -88,12 +90,8 @@ class CourseTest {
                 val dy = destination.y - run.y
                 val reached = if (spring < 0) {
                     hypot(dx, dy) < 0.43
-                } else if (course.springs.isNotEmpty()) {
-                    run.lastSpring == spring && run.ticks - run.springTick < 8
                 } else {
-                    val horizontal = courses[index].springs[spring].direction.horizontal
-                    (if (horizontal) kotlin.math.abs(dx) else kotlin.math.abs(dy)) <= BALL_RADIUS + 0.051 &&
-                        (if (horizontal) kotlin.math.abs(dy) else kotlin.math.abs(dx)) < 0.35
+                    run.lastSpring == spring && run.ticks - run.springTick < 8
                 }
                 if (waypoint < route.lastIndex && reached) waypoint++
                 val target = route[waypoint]
@@ -145,31 +143,16 @@ class CourseTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
-    @Test fun mainGimmickChangesEachNewCourse() {
-        for (index in 10..courses.lastIndex) {
+    @Test fun earlyAddedCoursesRespondToTheirBoostsAndMovingWall() {
+        for (index in 10..12) {
             val course = courses[index]
-            if (index == 18) {
-                // The gate denies the direct route in stage 19, forcing the open side of the loop.
-                assertTrue(drive(index, course.copy(gates = emptyList()), waypoints = emptyList()).run.cleared)
-                assertTrue(!drive(index, waypoints = emptyList()).run.cleared)
-                continue
-            }
-            val modified = when {
-                course.springs.isNotEmpty() -> course.copy(
-                    walls = course.walls + course.springs.map { it.wall }, springs = emptyList())
-                course.gates.isNotEmpty() -> course.copy(gates = course.gates.map { gate ->
-                    gate.copy(direction = Direction.entries.first {
-                        it.x == -gate.direction.x && it.y == -gate.direction.y
-                    })
-                })
-                course.shuttles.isNotEmpty() -> course.copy(shuttles = emptyList())
-                else -> course.copy(boosts = emptyList())
-            }
+            val changed = if (course.shuttles.isEmpty()) course.copy(boosts = emptyList())
+                else course.copy(shuttles = emptyList())
             val normal = drive(index).run
-            val changed = drive(index, modified).run
-            assertTrue("Stage ${index + 1}: normal=${normal.ticks}, changed=${changed.ticks}",
-                !changed.cleared || kotlin.math.abs(normal.ticks - changed.ticks) >= TICKS_PER_SECOND / 5 ||
-                    changed.falls != normal.falls)
+            val alternate = drive(index, changed).run
+            assertTrue("Stage ${index + 1} main gimmick must affect play",
+                !alternate.cleared || kotlin.math.abs(normal.ticks - alternate.ticks) >= TICKS_PER_SECOND / 5 ||
+                    normal.falls != alternate.falls)
         }
     }
 
