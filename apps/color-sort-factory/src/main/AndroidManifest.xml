@@ -1,12 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- The game stores its state in the Activity instance, with no on-disk progress to back up. -->
+    <!-- Predictive Back is enabled on API 33 and newer. -->
     <application
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/FactoryTheme"
-        tools:ignore="DataExtractionRules">
+        tools:ignore="DataExtractionRules,UnusedAttribute">
+        <activity android:name=".GameActivity" android:exported="false" />
         <activity android:name=".FactoryActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

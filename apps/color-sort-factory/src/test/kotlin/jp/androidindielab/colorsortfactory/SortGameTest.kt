@@ -7,20 +7,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SortGameTest {
+    private val originalStage = Stage(0, 0, listOf(
+        listOf(Ball.RED, Ball.BLUE, Ball.YELLOW, Ball.GREEN),
+        listOf(Ball.BLUE, Ball.GREEN, Ball.RED, Ball.YELLOW),
+        listOf(Ball.YELLOW, Ball.RED, Ball.GREEN, Ball.BLUE),
+        listOf(Ball.GREEN, Ball.YELLOW, Ball.BLUE, Ball.RED),
+        emptyList(),
+        emptyList(),
+    ))
+
     @Test
     fun fixedStageStartsWithFourOfEachColorAndNoCompletedTubes() {
-        val game = SortGame()
+        val game = SortGame(originalStage)
         val board = board(game)
         assertEquals(6, board.size)
         assertEquals(listOf(4, 4, 4, 4, 0, 0), board.map { it.size })
-        assertEquals(Ball.entries.associateWith { 4 }, board.flatten().groupingBy { it }.eachCount())
+        assertEquals(Ball.entries.take(4).associateWith { 4 }, board.flatten().groupingBy { it }.eachCount())
         assertTrue(board.filter { it.isNotEmpty() }.all { it.distinct().size > 1 })
         assertFalse(game.cleared)
     }
 
     @Test
     fun tapSelectsDeselectsAndSwitchesSelectionOnRejectedMoves() {
-        val game = SortGame()
+        val game = SortGame(originalStage)
         val initial = board(game)
         game.tap(4)
         assertNull(game.selected)
@@ -44,7 +53,7 @@ class SortGameTest {
 
     @Test
     fun checksSpaceAndTopColorBeforeMoving() {
-        val game = SortGame()
+        val game = SortGame(originalStage)
         assertFalse(game.canMove(4, 5))
         assertFalse(game.canMove(0, 0))
         assertTrue(game.canMove(0, 4))
@@ -63,7 +72,7 @@ class SortGameTest {
 
     @Test
     fun undoReversesAllMovesAndResetClearsSelectionAndHistory() {
-        val game = SortGame()
+        val game = SortGame(originalStage)
         val initial = board(game)
         game.undo()
         play(game, 0, 4)
@@ -89,14 +98,14 @@ class SortGameTest {
 
     @Test
     fun restoresBoardSelectionAndUndoHistory() {
-        val game = SortGame()
+        val game = SortGame(originalStage)
         val initial = board(game)
         play(game, 0, 4)
         val afterFirst = board(game)
         play(game, 1, 5)
         game.tap(2)
 
-        val restored = SortGame.restore(game.save())
+        val restored = SortGame.restore(originalStage, game.save())
         assertEquals(board(game), board(restored))
         assertEquals(2, restored.moves)
         assertEquals(2, restored.selected)
@@ -109,7 +118,7 @@ class SortGameTest {
 
     @Test
     fun searchFindsACompleteSolutionAndClearedStateCanBeRestoredAndUndone() {
-        val game = SortGame()
+        val game = SortGame(originalStage)
         val solution = findSolution(game)
         assertFalse(game.cleared)
         solution.forEachIndexed { index, move ->
@@ -124,7 +133,7 @@ class SortGameTest {
         assertNull(game.selected)
         assertEquals(solution.size, game.moves)
 
-        val restored = SortGame.restore(game.save())
+        val restored = SortGame.restore(originalStage, game.save())
         assertTrue(restored.cleared)
         restored.undo()
         assertFalse(restored.cleared)
@@ -133,10 +142,10 @@ class SortGameTest {
         assertTrue(restored.cleared)
         restored.reset()
         assertFalse(restored.cleared)
-        assertEquals(board(SortGame()), board(restored))
+        assertEquals(board(SortGame(originalStage)), board(restored))
     }
 
-    private fun board(game: SortGame) = List(SortGame.TUBE_COUNT, game::contents)
+    private fun board(game: SortGame) = List(game.tubeCount, game::contents)
 
     private fun boardKey(game: SortGame) =
         board(game).sortedBy { tube -> tube.joinToString("") { it.ordinal.toString() } }
@@ -152,14 +161,14 @@ class SortGameTest {
         frontier.addLast(game.save())
         visited.add(boardKey(game))
         while (frontier.isNotEmpty()) {
-            val candidate = SortGame.restore(frontier.removeFirst())
-            for (from in 0 until SortGame.TUBE_COUNT) {
-                for (to in 0 until SortGame.TUBE_COUNT) {
+            val candidate = SortGame.restore(originalStage, frontier.removeFirst())
+            for (from in 0 until game.tubeCount) {
+                for (to in 0 until game.tubeCount) {
                     if (!candidate.canMove(from, to)) continue
                     play(candidate, from, to)
                     if (candidate.cleared) {
                         return candidate.save().drop(1).map {
-                            SortGame.Move(it / SortGame.TUBE_COUNT, it % SortGame.TUBE_COUNT)
+                            SortGame.Move(it / game.tubeCount, it % game.tubeCount)
                         }
                     }
                     // Tube order does not affect reachability, so equivalent permutations share a key.

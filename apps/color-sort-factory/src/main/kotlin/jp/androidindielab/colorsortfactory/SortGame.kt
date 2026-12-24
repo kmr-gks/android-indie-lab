@@ -1,13 +1,14 @@
 package jp.androidindielab.colorsortfactory
 
-internal enum class Ball { RED, BLUE, YELLOW, GREEN }
+internal enum class Ball { RED, BLUE, YELLOW, GREEN, PURPLE, ORANGE, WHITE }
 
-internal class SortGame {
-    private val tubes = INITIAL.map { it.toMutableList() }
+internal class SortGame(val stage: Stage) {
+    private val tubes = stage.tubes.map { it.toMutableList() }
     private val history = mutableListOf<Move>()
     var selected: Int? = null
         private set
 
+    val tubeCount: Int get() = tubes.size
     val moves: Int get() = history.size
     val cleared: Boolean
         get() = tubes.all { tube ->
@@ -15,6 +16,8 @@ internal class SortGame {
         }
 
     fun contents(index: Int): List<Ball> = tubes[index].toList()
+
+    fun snapshot(): List<List<Ball>> = tubes.map { it.toList() }
 
     fun canMove(from: Int, to: Int): Boolean {
         if (from == to) return false
@@ -41,6 +44,10 @@ internal class SortGame {
         return Tap.Moved(move, ball)
     }
 
+    fun clearSelection() {
+        selected = null
+    }
+
     fun undo() {
         val move = history.removeLastOrNull() ?: return
         tubes[move.from].add(tubes[move.to].removeAt(tubes[move.to].lastIndex))
@@ -50,16 +57,16 @@ internal class SortGame {
     fun reset() {
         tubes.forEachIndexed { index, tube ->
             tube.clear()
-            tube.addAll(INITIAL[index])
+            tube.addAll(stage.tubes[index])
         }
         history.clear()
         selected = null
     }
 
-    // This stage is fixed, so one integer per move is enough to restore the board and its undo history.
+    // Each fixed layout can be restored by replaying its moves in order.
     fun save(): IntArray = IntArray(moves + 1) { index ->
         if (index == 0) selected ?: -1
-        else history[index - 1].let { it.from * TUBE_COUNT + it.to }
+        else history[index - 1].let { it.from * tubeCount + it.to }
     }
 
     private fun apply(move: Move): Ball {
@@ -78,30 +85,24 @@ internal class SortGame {
     }
 
     companion object {
-        const val TUBE_COUNT = 6
         const val CAPACITY = 4
 
-        private val INITIAL = listOf(
-            listOf(Ball.RED, Ball.BLUE, Ball.YELLOW, Ball.GREEN),
-            listOf(Ball.BLUE, Ball.GREEN, Ball.RED, Ball.YELLOW),
-            listOf(Ball.YELLOW, Ball.RED, Ball.GREEN, Ball.BLUE),
-            listOf(Ball.GREEN, Ball.YELLOW, Ball.BLUE, Ball.RED),
-            emptyList(),
-            emptyList(),
-        )
+        fun restore(stage: Stage, state: IntArray?): SortGame =
+            replay(stage, state) ?: SortGame(stage)
 
-        fun restore(state: IntArray?): SortGame {
-            val game = SortGame()
-            if (state == null || state.isEmpty()) return game
+        fun replay(stage: Stage, state: IntArray?): SortGame? {
+            if (state == null || state.isEmpty()) return null
+            val game = SortGame(stage)
+            val count = game.tubeCount
             for (index in 1 until state.size) {
                 val encoded = state[index]
-                if (encoded !in 0 until TUBE_COUNT * TUBE_COUNT) return SortGame()
-                val move = Move(encoded / TUBE_COUNT, encoded % TUBE_COUNT)
-                if (game.cleared || !game.canMove(move.from, move.to)) return SortGame()
+                if (encoded !in 0 until count * count) return null
+                val move = Move(encoded / count, encoded % count)
+                if (game.cleared || !game.canMove(move.from, move.to)) return null
                 game.apply(move)
             }
             game.selected = state[0].takeIf {
-                it in 0 until TUBE_COUNT && game.tubes[it].isNotEmpty() && !game.cleared
+                it in 0 until count && game.tubes[it].isNotEmpty() && !game.cleared
             }
             return game
         }
