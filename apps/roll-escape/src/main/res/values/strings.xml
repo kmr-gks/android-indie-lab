@@ -29,7 +29,7 @@
     <string name="controls_hint">盤面のどこからでもドラッグ。離すと傾きが戻ります。</string>
     <string name="wall_hint">壁に当たると跳ね返ります。壁の端を回り込みましょう。</string>
     <string name="hole_hint">黒い穴に落ちるとスタートへ。戻る間もタイムに含まれます。</string>
-    <string name="shuttle_hint">縞模様の壁は往復します。すき間を狙い、挟まれそうなら離れましょう。</string>
-    <string name="boost_hint">矢印の床はその方向に加速します。早めに曲がる準備をしましょう。</string>
-    <string name="course_hint">ドラッグの長さで傾きが変わります。落下してもタイムは続きます。</string>
+    <string name="shuttle_hint">縞の壁が往復します。すき間を狙いましょう。</string>
+    <string name="boost_hint">矢印の床では矢印の向きに加速します。</string>
+    <string name="course_hint">長く引くと強く傾き、落下中も計時します。</string>
 </resources>

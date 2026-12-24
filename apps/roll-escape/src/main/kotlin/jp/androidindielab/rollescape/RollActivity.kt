@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -135,10 +136,10 @@ class RollActivity : Activity() {
         })
         val columns = if (resources.configuration.screenWidthDp >= 620) 3 else 2
         for (first in courses.indices step columns) {
-            val row = LinearLayout(this)
+            val row = LinearLayout(this).apply { isBaselineAligned = false }
             content.addView(row)
             for (stage in first until first + columns) {
-                val params = LinearLayout.LayoutParams(0, WRAP, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
+                val params = LinearLayout.LayoutParams(0, MATCH, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
                 if (stage >= courses.size) {
                     row.addView(View(this), params)
                     continue
@@ -213,9 +214,16 @@ class RollActivity : Activity() {
             content.addView(scrolling(panel, shareHeight = true), LinearLayout.LayoutParams(MATCH, WRAP))
         }
         panel.addView(gameHeading(INK).apply { text = getString(R.string.stage_title, index + 1) })
+        val statusSlot = FrameLayout(this)
+        panel.addView(statusSlot, LinearLayout.LayoutParams(MATCH, WRAP))
+        // Keep enough space for the result even when the status is hidden or says "paused".
+        statusSlot.addView(gameLabel(19f, INK).apply {
+            text = resultLabel(3)
+            visibility = View.INVISIBLE
+        }, FrameLayout.LayoutParams(MATCH, WRAP))
         status = gameLabel(19f, INK).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            panel.addView(this)
+            statusSlot.addView(this, FrameLayout.LayoutParams(MATCH, MATCH))
         }
         timer = gameLabel(17f, INK).also { panel.addView(it) }
         best = gameLabel(15f, SECONDARY).also { panel.addView(it) }
@@ -235,10 +243,13 @@ class RollActivity : Activity() {
         })
 
         val primary = LinearLayout(this).also { panel.addView(it) }
-        pause = addControl(primary, R.string.pause, ::pauseGame)
-        resume = addControl(primary, R.string.resume, ::resumeGame)
-        next = addControl(primary, R.string.next) { openStage(index + 1) }
-        addControl(primary, R.string.retry) { openStage(index) }
+        // Measure the three actions in the same slot, even when a large font wraps one of them.
+        val actionSlot = FrameLayout(this)
+        primary.addView(actionSlot, actionParams())
+        pause = control(R.string.pause, ::pauseGame).also { actionSlot.addView(it, MATCH, WRAP) }
+        resume = control(R.string.resume, ::resumeGame).also { actionSlot.addView(it, MATCH, WRAP) }
+        next = control(R.string.next) { openStage(index + 1) }.also { actionSlot.addView(it, MATCH, WRAP) }
+        primary.addView(control(R.string.retry) { openStage(index) }, actionParams())
         panel.addView(control(R.string.select, ::showSelection), LinearLayout.LayoutParams(MATCH, WRAP))
         updateScreenState()
         fitGameScreen(content, getColor(R.color.roll_background))
@@ -272,10 +283,8 @@ class RollActivity : Activity() {
         if (label != 0) contentDescription = getString(label)
     }
 
-    private fun addControl(row: LinearLayout, label: Int, action: () -> Unit): View =
-        control(label, action).also {
-            row.addView(it, LinearLayout.LayoutParams(0, WRAP, 1f).apply { setMargins(dp(2), 0, dp(2), dp(4)) })
-        }
+    private fun actionParams() =
+        LinearLayout.LayoutParams(0, WRAP, 1f).apply { setMargins(dp(2), 0, dp(2), dp(4)) }
 
     private fun pauseGame() {
         if (screen != Screen.PLAY) return
@@ -296,19 +305,22 @@ class RollActivity : Activity() {
         board.contentDescription = getString(if (screen == Screen.PAUSED) R.string.paused else R.string.board_description)
         board.showExit = screen == Screen.RESULT
         board.invalidate()
-        status.visibility = if (screen == Screen.PLAY) View.GONE else View.VISIBLE
-        if (screen == Screen.PAUSED) status.setText(R.string.paused)
-        if (screen == Screen.RESULT) {
-            status.text = getString(if (index == courses.lastIndex) R.string.all_cleared else R.string.cleared,
-                run.course.stars(resultTicks))
+        status.visibility = if (screen == Screen.PLAY) View.INVISIBLE else View.VISIBLE
+        when (screen) {
+            Screen.PAUSED -> status.setText(R.string.paused)
+            Screen.RESULT -> status.text = resultLabel(run.course.stars(resultTicks))
+            else -> status.text = null
         }
-        pause.visibility = if (screen == Screen.PLAY) View.VISIBLE else View.GONE
-        resume.visibility = if (screen == Screen.PAUSED) View.VISIBLE else View.GONE
-        next.visibility = if (screen == Screen.RESULT && index < courses.lastIndex) View.VISIBLE else View.GONE
+        pause.visibility = if (screen == Screen.PLAY) View.VISIBLE else View.INVISIBLE
+        resume.visibility = if (screen == Screen.PAUSED) View.VISIBLE else View.INVISIBLE
+        next.visibility = if (screen == Screen.RESULT && index < courses.lastIndex) View.VISIBLE else View.INVISIBLE
         val record = progress.best(index)
         best.text = if (record == 0) getString(R.string.no_record) else getString(R.string.best, elapsed(record))
         updateTimer()
     }
+
+    private fun resultLabel(stars: Int): String =
+        getString(if (index == courses.lastIndex) R.string.all_cleared else R.string.cleared, stars)
 
     private fun onRollEvent(event: RollEvent) {
         if (event == RollEvent.CLEAR) {
