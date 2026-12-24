@@ -3,48 +3,94 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>android-indie-lab のアプリ</title>
-  <meta name="description" content="Android 向けの資格試験の学習アプリと、色分けパズルを開発しています。">
+  <title>資格学習アプリと色分けパズル | android-indie-lab</title>
+  <meta name="description" content="個人で Android アプリを開発しています。">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ja_JP">
-  <meta property="og:url" content="https://kmr-gks.github.io/android-indie-lab/">
-  <meta property="og:title" content="android-indie-lab のアプリ">
-  <meta property="og:description" content="Android 向けの資格試験の学習アプリと、色分けパズルを開発しています。">
-  <meta property="og:image" content="https://kmr-gks.github.io/android-indie-lab/assets/home-share.webp">
-  <meta property="og:image:alt" content="android-indie-lab のアプリ">
-  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <meta property="og:title" content="資格学習アプリと色分けパズル | android-indie-lab">
+  <meta property="og:description" content="個人で Android アプリを開発しています。">
+  <meta property="og:image" content="https://kmr-gks.github.io/android-indie-lab/assets/home-share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="android-indie-lab のロゴマークとサイト名">
+  <link rel="icon" href="assets/favicon.png" sizes="48x48" type="image/png">
+  <link rel="icon" href="assets/favicon.svg" sizes="any" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" sizes="180x180">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="shell intro">
-    <h1>android-indie-lab</h1>
-    <p>Android 向けの資格試験の学習アプリと、色分けパズルを開発しています。</p>
+  <header class="site-header">
+    <div class="shell">
+      <a class="brand" href="./">
+        <img src="assets/logo.svg" width="28" height="28" alt="">
+        <span>android-indie-lab</span>
+      </a>
+    </div>
   </header>
-  <main class="shell app-list" aria-label="アプリ一覧">
-      <article class="preview theme-water">
-        <div class="preview-copy">
-          <img class="app-icon" src="assets/pollution-study-icon.webp" width="48" height="48" alt="">
-          <h2><a href="pollution-study/"><span class="name-part">公害防止管理者</span><wbr> <span class="name-part">水質</span><wbr> <span class="name-part">問題演習</span></a></h2>
-          <p>公害防止管理者（水質関係）の五択問題を、解説付きで演習できます。</p>
+  <main>
+    <div class="shell home-intro">
+      <img class="intro-mark" src="assets/logo.svg" width="144" height="144" alt="">
+      <h1><span class="name-part">資格の学習と、</span><wbr><span class="name-part">色分けパズル。</span></h1>
+      <p><span class="name-part">個人で Android アプリを</span><wbr><span class="name-part">開発しています。</span></p>
+    </div>
+    <article class="showcase theme-factory" aria-labelledby="color-sort-factory">
+      <div class="shell showcase-layout">
+        <div class="showcase-copy">
+          <h2 id="color-sort-factory">Color Sort Factory</h2>
+          <p><span class="phrase">色の順にボールを出荷する、</span><wbr><span class="phrase">全60ステージの</span><wbr><span class="phrase">仕分けパズルです。</span></p>
+          <a class="showcase-link" href="color-sort-factory/" aria-label="Color Sort Factoryを詳しく見る">詳しく見る</a>
         </div>
-        <img class="preview-shot" src="assets/pollution-study-preview.webp" width="288" height="512" alt="水質概論の問題文と、5つの選択肢">
-      </article>
-      <article class="preview theme-energy">
-        <div class="preview-copy">
-          <img class="app-icon" src="assets/energy-manager-icon.webp" width="48" height="48" alt="">
-          <h2><a href="energy-manager/"><span class="name-part">エネルギー管理士</span><wbr> <span class="name-part">問題演習</span></a></h2>
-          <p>エネルギー管理士の必須基礎・熱・電気を、五択と空欄問題で演習できます。</p>
+        <div class="showcase-visuals">
+          <div class="device">
+            <div class="device-screen">
+              <img class="screen" src="assets/color-sort-factory-shipping-order.webp" width="1080" height="1920" alt="出荷する色の順番と、ボールを仕分ける容器が並ぶ盤面">
+            </div>
+          </div>
+          <div class="device device-extra">
+            <div class="device-screen">
+              <picture>
+                <source media="(min-width: 48rem)" srcset="assets/color-sort-factory-conveyor.webp">
+                <img class="screen" src="assets/color-sort-factory-shipping-order.webp" width="1080" height="1920" alt="コンベアのボールと仕分け先の容器が並ぶ盤面">
+              </picture>
+            </div>
+          </div>
         </div>
-        <img class="preview-shot" src="assets/energy-manager-preview.webp" width="288" height="512" alt="エネルギー総合管理及び法規（必須基礎）の問題文と、5つの選択肢" loading="lazy">
-      </article>
-      <article class="preview theme-factory">
-        <div class="preview-copy">
-          <img class="app-icon" src="assets/color-sort-factory-icon.webp" width="48" height="48" alt="">
-          <h2><a href="color-sort-factory/">Color Sort Factory</a></h2>
-          <p>決められた色の順にボールを出荷する、全60ステージの仕分けパズルです。</p>
+      </div>
+    </article>
+    <div class="showcase-pair">
+      <article class="showcase" aria-labelledby="pollution-study">
+        <div class="shell showcase-layout">
+          <div class="showcase-copy">
+            <h2 id="pollution-study"><span class="name-part">公害防止管理者</span><wbr> <span class="name-part">水質</span><wbr> <span class="name-part">問題演習</span></h2>
+            <p><span class="phrase">公害防止管理者（水質関係）の</span><wbr><span class="phrase">五択問題を、</span><wbr><span class="phrase">解説付きで</span><wbr><span class="phrase">演習できます。</span></p>
+            <a class="showcase-link" href="pollution-study/" aria-label="公害防止管理者 水質 問題演習を詳しく見る">詳しく見る</a>
+          </div>
+          <div class="showcase-visuals">
+            <div class="device">
+              <div class="device-screen">
+                <img class="screen" src="assets/pollution-study-multiple-choice.webp" width="1080" height="1920" alt="水質概論の問題文と、5つの選択肢" loading="lazy">
+              </div>
+            </div>
+          </div>
         </div>
-        <img class="preview-shot" src="assets/color-sort-factory-preview.webp" width="288" height="512" alt="出荷する色の順番と、ボールを仕分ける容器が並ぶ盤面" loading="lazy">
       </article>
+      <article class="showcase showcase-secondary" aria-labelledby="energy-manager">
+        <div class="shell showcase-layout">
+          <div class="showcase-copy">
+            <h2 id="energy-manager"><span class="name-part">エネルギー管理士</span><wbr> <span class="name-part">問題演習</span></h2>
+            <p><span class="phrase">エネルギー管理士の</span><wbr><span class="phrase">必須基礎・熱・電気を、</span><wbr><span class="phrase">五択と空欄問題で</span><wbr><span class="phrase">演習できます。</span></p>
+            <a class="showcase-link" href="energy-manager/" aria-label="エネルギー管理士 問題演習を詳しく見る">詳しく見る</a>
+          </div>
+          <div class="showcase-visuals">
+            <div class="device">
+              <div class="device-screen">
+                <img class="screen" src="assets/energy-manager-multiple-choice.webp" width="1080" height="1920" alt="エネルギー総合管理及び法規の問題文と、5つの選択肢" loading="lazy">
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
   </main>
   <footer class="shell footer">
     <p><a href="https://github.com/kmr-gks/android-indie-lab/issues">GitHub Issues で問い合わせる</a></p>
