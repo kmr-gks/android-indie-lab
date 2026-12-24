@@ -32,6 +32,13 @@
   --link: #82c2ff;
 }
 
+.theme-roll {
+  --surface: #141323;
+  --ink: #fff5e7;
+  --muted: #d8cbe9;
+  --link: #a1edce;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -182,11 +189,13 @@ a:focus-visible {
   margin-inline: auto;
 }
 
-.theme-factory .showcase-copy p {
+.theme-factory .showcase-copy p,
+.theme-roll .showcase-copy p {
   max-inline-size: 46rem;
 }
 
-.theme-factory .showcase-layout {
+.theme-factory .showcase-layout,
+.theme-roll .showcase-layout {
   gap: clamp(1.1rem, 2.25vw, 1.85rem);
   padding-block-start: clamp(1.75rem, 3.2vw, 2.85rem);
 }
@@ -245,7 +254,8 @@ a:focus-visible {
   block-size: clamp(16.5rem, 33vw, 25rem);
 }
 
-.theme-factory .showcase-visuals {
+.theme-factory .showcase-visuals,
+.theme-roll .showcase-visuals {
   block-size: clamp(17rem, 39vw, 29rem);
 }
 
@@ -312,6 +322,10 @@ a:focus-visible {
   margin-inline: var(--inset);
 }
 
+.detail.theme-roll .hero-visual {
+  block-size: auto;
+}
+
 .hero-visual .device {
   inline-size: min(100%, clamp(16rem, 30vw, 23rem));
 }
@@ -343,12 +357,20 @@ a:focus-visible {
   background: #000;
 }
 
+.detail.theme-roll {
+  background: var(--surface);
+}
+
 .feature:nth-of-type(odd) {
   background: var(--surface);
 }
 
 .detail.theme-factory .feature:nth-of-type(odd) {
   background: #1a1a1a;
+}
+
+.detail.theme-roll .feature:nth-of-type(odd) {
+  background: #211b33;
 }
 
 .feature-layout {

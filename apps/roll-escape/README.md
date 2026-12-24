@@ -25,3 +25,9 @@
 ## リリース
 
 対象ファイルを変更した PR が `main` にマージされると、GitHub Actions が署名とアプリ ID を検証し、`Roll & Escape <version>`（`roll-escape-v<version>`）を公開します。添付ファイルは `roll-escape-<version>.apk`、`roll-escape-<version>.aab`、`roll-escape-<version>-preview.apk` です。署名用 Secrets は[ルートの README](../../README.md#リリース)を参照してください。
+
+## Google Play と公開サイト
+
+- [ストア掲載文](google-play/store-listing.md)、[提出メモ](google-play/submission-notes.md)、[掲載画像](google-play/graphics/)
+- [アプリ紹介ページ](../../site/roll-escape/index.html)と[プライバシーポリシー](../../site/roll-escape/privacy/index.html)のソース
+- [公開用プライバシーポリシー](https://kmr-gks.github.io/android-indie-lab/roll-escape/privacy/)
