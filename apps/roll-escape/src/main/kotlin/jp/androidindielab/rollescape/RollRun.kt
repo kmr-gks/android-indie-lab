@@ -8,6 +8,7 @@ internal const val BALL_RADIUS = 0.23
 private const val STEP_SECONDS = 1.0 / TICKS_PER_SECOND
 private const val MAX_SPEED = 4.8
 private const val REBOUND = 0.32
+internal const val SPRING_GLIDE_TICKS = TICKS_PER_SECOND * 2 / 5
 private const val SPRING_RESET_CLEARANCE = BALL_RADIUS + 0.04
 private const val CONTACT_EPSILON = 1e-8
 private const val RESPAWN_TICKS = TICKS_PER_SECOND / 2
@@ -38,6 +39,9 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
     var lastSpring = -1
         private set
     var springTick = -TICKS_PER_SECOND
+        private set
+
+    var springGlideTicks = 0
         private set
 
     private var lastImpact = -TICKS_PER_SECOND
@@ -82,6 +86,29 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
             if (dx * dx + dy * dy > SPRING_RESET_CLEARANCE * SPRING_RESET_CLEARANCE) springArmed[index] = true
         }
 
+        if (springGlideTicks > 0) {
+            springGlideTicks--
+        } else {
+            applyAcceleration()
+        }
+
+        move(horizontal = true)
+        move(horizontal = false)
+
+        for (index in course.holes.indices) {
+            val (center, radius) = course.holes[index]
+            if (inside(center, radius)) {
+                fall()
+                return
+            }
+        }
+        if (inside(course.exit, EXIT_RADIUS)) {
+            cleared = true
+            onEvent(RollEvent.CLEAR)
+        }
+    }
+
+    private fun applyAcceleration() {
         var accelerationX = tiltX * 5.5
         var accelerationY = tiltY * 5.5
         for (index in course.boosts.indices) {
@@ -101,21 +128,6 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
             velocityX = 0.0
             velocityY = 0.0
         }
-
-        move(horizontal = true)
-        move(horizontal = false)
-
-        for (index in course.holes.indices) {
-            val (center, radius) = course.holes[index]
-            if (inside(center, radius)) {
-                fall()
-                return
-            }
-        }
-        if (inside(course.exit, EXIT_RADIUS)) {
-            cleared = true
-            onEvent(RollEvent.CLEAR)
-        }
     }
 
     private fun move(horizontal: Boolean) {
@@ -128,6 +140,8 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
         val end = sweep(from, across, target, horizontal)
         if (horizontal) x = end else y = end
         if (end == target) return
+        // The glide preserves launch velocity, but a solid contact ends it before applying the response.
+        springGlideTicks = 0
         if (springContact >= 0) {
             // Replace both components. The launch uses the same speed cap as the rest of the run.
             val direction = course.springs[springContact].direction
@@ -136,6 +150,7 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
             springArmed[springContact] = false
             lastSpring = springContact
             springTick = ticks
+            springGlideTicks = SPRING_GLIDE_TICKS
             impact(MAX_SPEED)
         } else {
             impact(speed)
@@ -160,6 +175,7 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
     private fun fall() {
         falls++
         respawnTicks = RESPAWN_TICKS
+        springGlideTicks = 0
         x = course.start.x
         y = course.start.y
         velocityX = 0.0
@@ -194,6 +210,7 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
                 position <= before + CONTACT_EPSILON && position > after
             }
             if (!hit) continue
+            springGlideTicks = 0
 
             // Move with the leading face. If a second surface blocks the push, restart at the safe spawn.
             val pushed = sweep(position, across, after, horizontal, ignoredShuttle = index)
@@ -246,7 +263,8 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
             if (stop == end) continue
             val direction = spring.direction
             // A ball held against the spring by another surface must separate before it can fire again.
-            val launch = springArmed[index] && direction.horizontal == horizontal && direction.positive == (target < from)
+            val launch = springGlideTicks == 0 && springArmed[index] &&
+                direction.horizontal == horizontal && direction.positive == (target < from)
             // Shuttles treat springs as solid. A blocked push restarts the run at the spawn.
             if (ignoredShuttle < 0) springContact = if (launch) index else -1
             end = stop

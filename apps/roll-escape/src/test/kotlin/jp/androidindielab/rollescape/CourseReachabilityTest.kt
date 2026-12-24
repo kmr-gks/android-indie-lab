@@ -33,9 +33,10 @@ class CourseReachabilityTest {
             if (course.gates.isEmpty()) continue
             val sealed = course.copy(walls = course.walls + course.gates.map { it.wall }, gates = emptyList())
             val without = fastRoute(sealed)
-            val with = fastRoute(course)
-            println("Gate stage ${index + 1}: search=${with.ticks}, wall=${without.ticks}, cut=${without.cutOff}")
-            if (with.ticks == null) failures.add("Normal stage ${index + 1}")
+            // The spring test already searches the unmodified board when both gimmicks are present.
+            val with = if (course.springs.isEmpty()) fastRoute(course) else null
+            println("Gate stage ${index + 1}: search=${with?.ticks}, wall=${without.ticks}, cut=${without.cutOff}")
+            if (with != null && with.ticks == null) failures.add("Normal stage ${index + 1}")
             if (index == 18) {
                 val open = fastRoute(course.copy(gates = emptyList()))
                 println("Gate stage 19 with gate removed: search=${open.ticks}")
@@ -175,11 +176,13 @@ class CourseReachabilityTest {
     private fun fork(source: RollRun): RollRun {
         val next = RollRun(source.course)
         for (field in fields) {
-            val value = field.get(source)
-            when (value) {
-                is DoubleArray -> value.copyInto(field.get(next) as DoubleArray)
-                is BooleanArray -> value.copyInto(field.get(next) as BooleanArray)
-                else -> field.set(next, value)
+            when (field.type) {
+                Double::class.javaPrimitiveType -> field.setDouble(next, field.getDouble(source))
+                Int::class.javaPrimitiveType -> field.setInt(next, field.getInt(source))
+                Boolean::class.javaPrimitiveType -> field.setBoolean(next, field.getBoolean(source))
+                DoubleArray::class.java -> (field.get(source) as DoubleArray).copyInto(field.get(next) as DoubleArray)
+                BooleanArray::class.java -> (field.get(source) as BooleanArray).copyInto(field.get(next) as BooleanArray)
+                else -> error("Unsupported simulation field: ${field.name}")
             }
         }
         return next

@@ -32,14 +32,14 @@ internal val advancedCourses = listOf(
     ),
     // 14: Turn back from the spring to cross a ramp with no hazards.
     Course(
-        Point(2.0, 13.4), Point(2.0, 5.0), 21, 30,
+        Point(2.0, 13.4), Point(2.0, 5.0), 17, 25,
         walls = listOf(Wall(0.0, 7.2, 10.0, 9.75)),
         springs = listOf(Spring(Wall(10.85, 2.5, 11.45, 7.2), LEFT)),
         boosts = listOf(ramp(Wall(9.22, 0.0, 10.0, 7.2), RIGHT)),
     ),
     // 15: Take the narrow side passage, then turn down after the spring clears the ramp.
     Course(
-        Point(9.8, 13.8), Point(10.0, 7.3), 23, 33,
+        Point(9.8, 13.8), Point(10.0, 7.3), 21, 31,
         walls = listOf(Wall(2.8, 9.5, 12.0, 11.4), Wall(4.5, 5.15, 7.8, 9.5)),
         springs = listOf(Spring(Wall(0.85, 2.15, 1.95, 4.8), RIGHT)),
         boosts = listOf(ramp(Wall(2.58, 0.0, 3.36, 9.5), LEFT)),
@@ -47,19 +47,19 @@ internal val advancedCourses = listOf(
     ),
     // 16: Drop into a long central chute and pick a side of the hole after landing.
     Course(
-        Point(1.8, 12.8), Point(6.4, 14.3), 23, 34,
+        Point(1.8, 12.8), Point(6.4, 14.3), 22, 32,
         walls = listOf(Wall(3.8, 2.24, 4.55, 16.0), Wall(8.4, 0.0, 9.15, 16.0)),
         springs = listOf(Spring(Wall(5.9, 0.95, 8.2, 1.6), DOWN)),
         boosts = listOf(ramp(Wall(4.55, 2.24, 8.4, 3.02), UP)),
         holes = listOf(Hole(Point(6.1, 10.25), 0.85)),
     ),
-    // 17: Choose how high to strike the long spring to land on the safe side of the hole.
+    // 17: Choose a high contact on the long spring to line up with the far-side corridor.
     Course(
-        Point(10.0, 12.7), Point(1.8, 3.1), 20, 30,
-        walls = listOf(Wall(5.3, 10.6, 6.08, 16.0)),
+        Point(10.0, 12.7), Point(1.8, 12.6), 20, 28,
+        walls = listOf(Wall(5.3, 10.6, 6.08, 16.0), Wall(3.1, 6.05, 3.8, 16.0)),
         springs = listOf(Spring(Wall(6.75, 2.4, 7.45, 9.1), LEFT)),
         boosts = listOf(ramp(Wall(5.3, 0.0, 6.08, 10.6), RIGHT)),
-        holes = listOf(Hole(Point(4.1, 7.1), 0.85)),
+        holes = listOf(Hole(Point(2.3, 8.7), 0.67)),
     ),
     // 18: Follow an arrow through the only opening in a wall, with room to stop.
     Course(
@@ -89,14 +89,14 @@ internal val advancedCourses = listOf(
         walls = listOf(Wall(0.0, 9.1, 1.0, 9.75), Wall(4.1, 6.0, 7.4, 16.0), Wall(11.1, 9.1, 12.0, 9.75)),
         gates = listOf(Gate(Wall(1.0, 9.1, 4.1, 9.75), UP), Gate(Wall(7.4, 9.1, 11.1, 9.75), DOWN)),
     ),
-    // 22: Pass the lower gate, then launch through the ramp toward the upper return gate.
+    // 22: Enter through the side gate, launch down the ramp, and pass the lower gate.
     Course(
-        Point(2.0, 13.7), Point(2.0, 4.1), 21, 31,
-        walls = listOf(Wall(0.0, 7.2, 9.95, 9.5), Wall(5.85, 0.0, 6.35, 2.7),
-            Wall(5.85, 5.65, 6.35, 7.2), Wall(5.85, 9.5, 6.35, 12.1), Wall(5.85, 15.2, 6.35, 16.0)),
-        gates = listOf(Gate(Wall(5.85, 12.1, 6.35, 15.2), RIGHT), Gate(Wall(5.85, 2.7, 6.35, 5.65), LEFT)),
-        springs = listOf(Spring(Wall(10.75, 2.6, 11.35, 6.5), LEFT)),
-        boosts = listOf(ramp(Wall(9.17, 0.0, 9.95, 7.2), RIGHT)),
+        Point(1.7, 2.9), Point(10.3, 14.2), 17, 25,
+        walls = listOf(Wall(5.0, 0.0, 5.7, 1.8), Wall(5.0, 4.08, 5.7, 16.0),
+            Wall(5.7, 10.2, 6.5, 10.85), Wall(9.7, 10.2, 12.0, 10.85)),
+        gates = listOf(Gate(Wall(5.0, 1.8, 5.7, 4.08), RIGHT), Gate(Wall(6.5, 10.2, 9.7, 10.85), DOWN)),
+        springs = listOf(Spring(Wall(7.15, 2.9, 10.6, 3.68), DOWN)),
+        boosts = listOf(ramp(Wall(5.7, 4.32, 12.0, 5.10), UP)),
     ),
     // 23: Cross the moving opening before committing to the downward gate.
     Course(
@@ -115,13 +115,13 @@ internal val advancedCourses = listOf(
         boosts = listOf(Boost(Wall(1.0, 3.4, 4.1, 7.5), 0.0, 1.0)),
         holes = listOf(Hole(Point(2.0, 11.1), 0.9), Hole(Point(8.2, 8.8), 0.8)),
     ),
-    // 25: Brake after the ramp to weave between two staggered holes.
+    // 25: Launch down the ramp and switch sides between two offset holes.
     Course(
-        Point(2.0, 13.7), Point(2.0, 2.2), 26, 38,
-        walls = listOf(Wall(0.0, 6.8, 10.0, 10.3), Wall(4.6, 0.0, 5.25, 3.85)),
-        springs = listOf(Spring(Wall(10.85, 3.8, 11.45, 6.5), LEFT)),
-        boosts = listOf(ramp(Wall(9.22, 0.0, 10.0, 6.8), RIGHT)),
-        holes = listOf(Hole(Point(7.2, 4.38), 0.88), Hole(Point(4.15, 5.9), 0.75)),
+        Point(10.2, 2.1), Point(8.7, 14.0), 18, 26,
+        walls = listOf(Wall(0.0, 5.2, 2.3, 10.35), Wall(8.9, 5.2, 12.0, 9.6)),
+        springs = listOf(Spring(Wall(3.25, 3.65, 8.0, 4.50), DOWN)),
+        boosts = listOf(ramp(Wall(2.3, 5.2, 8.9, 5.98), UP)),
+        holes = listOf(Hole(Point(4.65, 9.70), 0.95), Hole(Point(7.5, 12.25), 1.02)),
     ),
     // 26: Let the fast lane feed into the upper gate, then drop down the outside.
     Course(
@@ -132,7 +132,7 @@ internal val advancedCourses = listOf(
     ),
     // 27: Enter the launch bay sideways, crest the ramp, and time the moving opening.
     Course(
-        Point(2.0, 14.5), Point(1.9, 2.0), 25, 37,
+        Point(2.0, 14.5), Point(1.9, 2.0), 22, 33,
         walls = listOf(Wall(0.0, 12.28, 7.0, 13.06), Wall(0.0, 5.7, 7.15, 7.2),
             Wall(7.15, 5.7, 8.1, 6.25), Wall(11.55, 5.7, 12.0, 6.25)),
         shuttles = listOf(Shuttle(Wall(8.15, 5.7, 8.8, 6.25), 2.55, 4.8, phase = 0.4)),
@@ -150,18 +150,18 @@ internal val advancedCourses = listOf(
     ),
     // 29: Leave the horizontal boost early to line up for the uphill launch and return gate.
     Course(
-        Point(1.8, 13.5), Point(2.0, 2.2), 25, 36,
+        Point(1.8, 13.5), Point(2.0, 2.2), 18, 27,
         walls = listOf(Wall(0.0, 7.78, 6.8, 8.56), Wall(5.1, 0.0, 5.65, 2.0),
             Wall(5.1, 5.1, 5.65, 7.78)),
         springs = listOf(Spring(Wall(7.75, 9.24, 11.1, 9.84), UP)),
         gates = listOf(Gate(Wall(5.1, 2.0, 5.65, 5.1), LEFT)),
         boosts = listOf(Boost(Wall(2.6, 12.1, 8.4, 14.7), 1.0, 0.0),
             ramp(Wall(6.8, 7.78, 12.0, 8.56), DOWN)),
-        holes = listOf(Hole(Point(9.55, 5.8), 0.74)),
+        holes = listOf(Hole(Point(10.25, 4.05), 0.74)),
     ),
     // 30: Thread the shuttle and gate, then launch sideways into the final room.
     Course(
-        Point(2.0, 14.0), Point(10.0, 2.0), 33, 47,
+        Point(2.0, 14.0), Point(10.0, 2.0), 28, 42,
         walls = listOf(Wall(0.0, 9.4, 7.5, 10.0), Wall(4.8, 5.7, 12.0, 6.4),
             Wall(0.0, 5.7, 0.85, 6.4)),
         shuttles = listOf(Shuttle(Wall(7.55, 9.4, 8.25, 10.0), 2.8, 4.8, phase = 0.3)),
@@ -169,6 +169,6 @@ internal val advancedCourses = listOf(
         springs = listOf(Spring(Wall(3.8, 1.05, 4.42, 3.7), RIGHT)),
         boosts = listOf(Boost(Wall(2.7, 10.5, 8.75, 13.6), 0.0, 1.0),
             ramp(Wall(5.04, 0.0, 5.82, 5.7), LEFT)),
-        holes = listOf(Hole(Point(6.25, 8.65), 0.8), Hole(Point(7.3, 3.55), 0.8)),
+        holes = listOf(Hole(Point(6.25, 8.65), 0.8), Hole(Point(8.1, 4.55), 0.8)),
     ),
 )

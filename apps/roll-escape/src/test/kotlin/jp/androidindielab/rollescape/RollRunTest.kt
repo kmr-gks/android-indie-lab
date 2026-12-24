@@ -213,6 +213,29 @@ class RollRunTest {
         assertEquals(track.start.x, reversed.x, 0.0)
     }
 
+    @Test fun glideUsesNormalCollisionAndFallHandling() {
+        val spring = Spring(Wall(5.0, 6.0, 5.5, 10.0), Direction.LEFT)
+        val launchBay = base.copy(start = Point(4.05, 8.0), springs = listOf(spring))
+        val wall = Wall(3.9, 6.0, 4.0, 10.0)
+        val blocked = RollRun(launchBay.copy(start = Point(4.35, 8.0), walls = listOf(wall)))
+        blocked.tilt(1.0, 0.0)
+        while (blocked.lastSpring < 0 && blocked.ticks < TICKS_PER_SECOND) blocked.step()
+        assertEquals(SPRING_GLIDE_TICKS, blocked.springGlideTicks)
+        repeat(25) {
+            blocked.step()
+            assertTrue(blocked.x >= wall.right + BALL_RADIUS - 1e-8)
+        }
+        assertEquals(0, blocked.springGlideTicks)
+
+        val falling = RollRun(launchBay.copy(start = Point(4.5, 8.0), holes = listOf(Hole(Point(3.25, 8.0), 0.32))))
+        falling.tilt(1.0, 0.0)
+        while (falling.falls == 0 && falling.ticks < 2 * TICKS_PER_SECOND) falling.step()
+        assertEquals(1, falling.falls)
+        assertTrue(falling.ticks - falling.springTick < SPRING_GLIDE_TICKS)
+        assertEquals(0, falling.springGlideTicks)
+        assertEquals(4.5, falling.x, 0.0)
+    }
+
     @Test fun adjoiningSpringsAndGatesResolveNearestContactWithoutARepeatedLaunch() {
         val adjacent = base.copy(
             gates = listOf(Gate(Wall(5.0, 6.5, 6.8, 9.2), Direction.RIGHT)),

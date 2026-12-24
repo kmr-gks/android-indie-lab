@@ -80,8 +80,8 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
 
         for (gate in course.gates) drawGate(canvas, gate)
         for ((index, spring) in course.springs.withIndex()) {
-            val age = run.ticks - run.springTick
-            drawSpring(canvas, spring, if (run.lastSpring == index && age < 30) 1f - age / 30f else 0f)
+            val glide = if (run.lastSpring == index) run.springGlideTicks.toFloat() / SPRING_GLIDE_TICKS else 0f
+            drawSpring(canvas, spring, glide)
         }
 
         val ballX = if (showExit) course.exit.x.toFloat() else run.x.toFloat()
