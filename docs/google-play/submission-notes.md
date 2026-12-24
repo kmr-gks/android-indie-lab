@@ -13,7 +13,7 @@
 | 価格・アプリ内購入 | 初回は「無料」。購入、サブスクリプション、決済 SDK は実装されていない。[アプリの設定](https://support.google.com/googleplay/android-developer/answer/9859152?hl=ja)・[価格の設定](https://support.google.com/googleplay/android-developer/answer/6334373?hl=ja) |
 | 対象年齢 | **開発者の判断が必要。** 資格試験の学習用で、水質・法規・熱・電気などの専門的な問題を扱う。想定している受験者に合わせて年齢層を選ぶ。子どもを対象に含める場合はファミリー ポリシーの適用を確認する。[対象ユーザーとコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja) |
 | コンテンツのレーティング | **開発者の判断が必要。** 固定の問題と解説、端末内の学習履歴が中心で、ユーザー投稿やユーザー間のやり取り、購入機能はない。実際に同梱する問題・解説を確認して IARC の質問票に回答する。レーティングは回答に基づいて付与される。[コンテンツのレーティング](https://support.google.com/googleplay/android-developer/answer/9859655?hl=ja) |
-| プライバシーポリシー | 公開 HTTPS ページとアプリ内の導線を設置済み。科目一覧の「プライバシーポリシー」から開ける。Play Console に同じ URL を登録する。[公開プライバシーポリシー](https://github.com/kmr-gks/android-indie-lab/blob/main/docs/google-play/privacy-policy.md)・[ユーザーデータ](https://support.google.com/googleplay/android-developer/answer/10144311?hl=ja)・[アプリの審査の準備](https://support.google.com/googleplay/android-developer/answer/9859455?hl=ja) |
+| プライバシーポリシー | 科目一覧の「プライバシーポリシー」に公開予定の HTTPS URL を設定済み。公開を確認してから Play Console に同じ URL を登録する。[公開プライバシーポリシー](https://kmr-gks.github.io/android-indie-lab/pollution-study/privacy/)・[ユーザーデータ](https://support.google.com/googleplay/android-developer/answer/10144311?hl=ja)・[アプリの審査の準備](https://support.google.com/googleplay/android-developer/answer/9859455?hl=ja) |
 | テストと配信 | **開発者の判断が必要。** アカウント種別・作成日、配信先の国・地域、利用するテストトラックを確認する。2023年11月13日より後に作成した個人アカウントは、テスター12人以上が14日間連続で参加したクローズド テストを行い、製品版へのアクセスを申請する。[新規個人アカウントのテスト要件](https://support.google.com/googleplay/android-developer/answer/14151465?hl=ja)・[リリースの準備](https://support.google.com/googleplay/android-developer/answer/9859348?hl=ja) |
 
 実装の確認箇所は、アプリと学習モジュールの `AndroidManifest.xml` と `build.gradle`、学習モジュールの `StudyActivity.kt`、`StudyContent.kt`、`StudyHistory.kt`、`BlankScreenState.kt`、`BlankResultJson.kt`。
@@ -27,7 +27,7 @@
 - [x] 開発者が確認した27問を `verified` に更新し、[問題確認一覧](question-review.md)を再生成した。両資格の五択とエネルギー管理士の空欄問題は[掲載文](store-listing.md)どおり収録されている。
 - [ ] GitHub Releases の `pollution-study-<version>-play.aab` を提出に使用し、同じ Release の `-play.apk` で提出前に端末確認を行う。両方とも `-PquestionScope=verified` でビルドされる。[リリース手順](../../README.md#リリース)
 - [ ] 提出用 AAB のアプリ ID、`versionCode`、署名、統合済みマニフェスト、配布用依存を確認する。提出用ビルドの動作とデータの扱いを再確認する。新規のスマートフォン向けアプリは Android 16（API 36）以上が必要で、現行の `targetSdk` は 36。Play App Signing を設定して、アップロード鍵で署名した AAB を提出する。[対象 API レベルの要件](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja)・[Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ja)
-- [x] プライバシーポリシーを公開し、未認証で公開 URL が応答することを確認した。アプリの科目一覧に導線を設置済み。
+- [ ] プライバシーポリシーの公開後、認証せずに公開 URL で本文を読めることを確認する。
 - [ ] Play Console に公開 URL を登録し、提出ビルドのアプリ内リンクから開けることを確認する。ポリシーとデータセーフティの回答を最終ビルドと照合する。
 - [x] 確認済みの問題を収録するビルドで、両資格を含む日本語のスマートフォン用スクリーンショットを5枚撮影し、表示を確認した。画像はすべて1080×1920 pxのアルファなし24ビット PNG。[撮影済みスクリーンショット](graphics/screenshots/)
 - [ ] 掲載文、[スクリーンショット](graphics/screenshots/)、自作の[アイコン](graphics/icon-512.png)（512×512 px、アルファ付き32ビット PNG、上限1024 KB）、[フィーチャー グラフィック](graphics/feature-graphic.png)（1024×500 px、アルファなし24ビット PNG）を Play Console に登録する。アイコンとフィーチャー グラフィックはリポジトリのルートで `swift docs/google-play/graphics/generate.swift` を実行すると再生成できる。[プレビュー素材の要件](https://support.google.com/googleplay/android-developer/answer/9866151?hl=ja)

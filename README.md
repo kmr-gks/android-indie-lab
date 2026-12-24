@@ -47,7 +47,7 @@ GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行
 
 `verified` の問題と、その問題がある科目・資格だけが同梱されます。確認済みの問題が1問もない場合はビルドが失敗します。
 
-プライバシーポリシーはアプリの科目一覧から開けます。公開 URL と提出手順は[提出メモ](docs/google-play/submission-notes.md)を、ストア掲載用の日本語画像は[スクリーンショット](docs/google-play/graphics/screenshots/)を参照してください。[公開プライバシーポリシー](https://github.com/kmr-gks/android-indie-lab/blob/main/docs/google-play/privacy-policy.md)
+プライバシーポリシーはアプリの科目一覧から開けます。公開 URL と提出手順は[提出メモ](docs/google-play/submission-notes.md)を、ストア掲載用の日本語画像は[スクリーンショット](docs/google-play/graphics/screenshots/)を参照してください。[公開プライバシーポリシー](https://kmr-gks.github.io/android-indie-lab/pollution-study/privacy/)
 
 ## 資格とアプリの追加
 
