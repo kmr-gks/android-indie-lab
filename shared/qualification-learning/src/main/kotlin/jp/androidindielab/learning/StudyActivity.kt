@@ -12,9 +12,13 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.format.DateUtils
+import android.text.style.LocaleSpan
 import android.util.Log
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityManager
@@ -27,6 +31,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
+import java.util.Locale
 import kotlin.math.roundToInt
 
 class StudyActivity : Activity() {
@@ -209,7 +214,8 @@ class StudyActivity : Activity() {
                 .setTitle(R.string.privacy_policy)
                 .setMessage(getString(R.string.privacy_policy_no_browser, url))
                 .setPositiveButton(android.R.string.ok, null)
-                .show()
+                .create()
+                .showWithJapaneseGlyphs()
         }
     }
 
@@ -263,7 +269,6 @@ class StudyActivity : Activity() {
 
     private fun showChoices(study: StudySession) {
         val group = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        add(group, 14)
         study.question.choices.forEachIndexed { index, choice ->
             val option = RadioButton(this).apply {
                 id = View.generateViewId()
@@ -278,6 +283,7 @@ class StudyActivity : Activity() {
             group.addView(option, RadioGroup.LayoutParams(-1, -2))
             if (selectedChoice == index) group.check(option.id)
         }
+        add(group, 14)
 
         val submit = action("回答する") {
             val choice = selectedChoice ?: return@action
@@ -295,7 +301,10 @@ class StudyActivity : Activity() {
             save()
         } catch (exception: SQLiteException) {
             Log.e("StudyActivity", "Could not save answer", exception)
-            Toast.makeText(this, "回答を保存できませんでした。もう一度お試しください。", Toast.LENGTH_LONG).show()
+            val message = SpannableString("回答を保存できませんでした。もう一度お試しください。").apply {
+                setSpan(LocaleSpan(Locale.JAPAN), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             return
         }
         render(revealResult = true)
@@ -433,6 +442,7 @@ class StudyActivity : Activity() {
         }
 
     private fun add(view: View, top: Int) {
+        view.useJapaneseGlyphs()
         page.addView(view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) })
     }
 
@@ -444,5 +454,18 @@ class StudyActivity : Activity() {
         const val INK = 0xFF1A2B28.toInt()
         const val MUTED = 0xFF4B625D.toInt()
         const val INCORRECT = 0xFF9B382A.toInt()
+    }
+}
+
+internal fun AlertDialog.showWithJapaneseGlyphs(): AlertDialog = apply {
+    show()
+    window?.decorView?.useJapaneseGlyphs()
+}
+
+private fun View.useJapaneseGlyphs() {
+    // Select Japanese forms of shared CJK characters without changing formatting or resources.
+    when (this) {
+        is TextView -> textLocale = Locale.JAPAN
+        is ViewGroup -> for (index in 0 until childCount) getChildAt(index).useJapaneseGlyphs()
     }
 }

@@ -39,7 +39,8 @@ internal fun StudyActivity.showBlankQuestion(study: QuestionStudy.Blanks, reveal
                 .setMessage("未回答の設問が${remaining}件あります。")
                 .setNegativeButton("見直す", null)
                 .setPositiveButton("そのまま提出") { _, _ -> submit() }
-                .show()
+                .create()
+                .showWithJapaneseGlyphs()
         }
     }
 
@@ -117,7 +118,7 @@ private fun StudyActivity.showAnswerGroup(
     }
     dialog.setView(ScrollView(dialog.context).apply { addView(content) })
     dialog.setOnDismissListener { anchor.restoreAnswerFocus() }
-    dialog.show()
+    dialog.showWithJapaneseGlyphs()
     dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled = blank.number in selections
     return dialog
 }
