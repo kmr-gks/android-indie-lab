@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+latest=false
+if [[ ${1-} == --latest ]]; then
+  latest=true
+  shift
+fi
+
 if (( $# < 4 )); then
-  echo 'Usage: publish-release.sh APP_NAME VERSION TAG ASSET [ASSET ...]' >&2
+  echo 'Usage: publish-release.sh [--latest] APP_NAME VERSION TAG ASSET [ASSET ...]' >&2
   exit 2
 fi
 
@@ -85,4 +91,4 @@ if [[ "$release_count" == 0 ]]; then
   gh release create "$tag" --target "$commit" --title "$title" --notes "$notes" --draft --latest=false
 fi
 gh release upload "$tag" "${files[@]}" --clobber
-gh release edit "$tag" --target "$commit" --title "$title" --notes "$notes" --draft=false --latest=false
+gh release edit "$tag" --target "$commit" --title "$title" --notes "$notes" --draft=false --latest="$latest"

@@ -31,6 +31,23 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha }}
           persist-credentials: false
+      - name: Validate qualification app list
+        shell: bash
+        run: |
+          row_pattern='^[a-z0-9][a-z0-9-]*\|[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+\|[A-Za-z0-9_-]+\|[^|[:space:]][^|]*$'
+          app_count=0
+          while IFS= read -r row; do
+            [[ -n "$row" ]] || continue
+            if [[ ! "$row" =~ $row_pattern ]]; then
+              printf 'Invalid QUALIFICATION_APPS row: %s\n' "$row" >&2
+              exit 1
+            fi
+            app_count=$((app_count + 1))
+          done <<< "$QUALIFICATION_APPS"
+          if (( app_count == 0 )); then
+            echo 'QUALIFICATION_APPS must include at least one app' >&2
+            exit 1
+          fi
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -153,15 +170,19 @@ jobs:
 
           build_artifacts() {
             local scope=$1 variant=$2
-            local module app_id qualification_id
+            local row module app_id qualification_id
             local tasks=()
-            while IFS='|' read -r module app_id qualification_id _; do
+            while IFS= read -r row; do
+              [[ -n "$row" ]] || continue
+              IFS='|' read -r module app_id qualification_id _ <<< "$row"
               tasks+=(":$module:assembleRelease" ":$module:bundleRelease")
             done <<< "$QUALIFICATION_APPS"
 
             ./gradlew --no-daemon --no-configuration-cache "-PquestionScope=$scope" "${tasks[@]}"
 
-            while IFS='|' read -r module app_id qualification_id _; do
+            while IFS= read -r row; do
+              [[ -n "$row" ]] || continue
+              IFS='|' read -r module app_id qualification_id _ <<< "$row"
               verify_artifacts "$module" "$variant" "$app_id" "$qualification_id"
             done <<< "$QUALIFICATION_APPS"
           }
@@ -174,9 +195,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          while IFS='|' read -r module _ _ app_name; do
+          while IFS= read -r row; do
+            [[ -n "$row" ]] || continue
+            IFS='|' read -r module _ _ app_name <<< "$row"
             asset="$RUNNER_TEMP/$module-$ANDROID_VERSION_NAME"
-            bash .github/scripts/publish-release.sh "$app_name" "$ANDROID_VERSION_NAME" \
+            bash .github/scripts/publish-release.sh --latest "$app_name" "$ANDROID_VERSION_NAME" \
               "$module-v$ANDROID_VERSION_NAME" \
               "$asset-preview.apk" "$asset-preview.aab" "$asset-play.apk" "$asset-play.aab"
           done <<< "$QUALIFICATION_APPS"
