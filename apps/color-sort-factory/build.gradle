@@ -47,6 +47,13 @@ android {
         }
         buildTypes.release.signingConfig = signingConfigs.release
     }
+
+    buildTypes {
+        preview {
+            initWith release
+            applicationIdSuffix '.preview'
+        }
+    }
 }
 
 dependencies {

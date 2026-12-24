@@ -2,6 +2,8 @@
 
 Google Play の掲載名は「Color Sort Factory 色分け出荷パズル」、端末のアプリ名は「Color Sort Factory」。アプリ ID は `jp.androidindielab.colorsortfactory`。初回は無料、広告なし、アプリ内課金なし。出荷順とコンベアを含む全60ステージを収録。[掲載文](store-listing.md)
 
+「CSF 試遊版」（`color-sort-factory-<version>-preview.apk`）は開発者の確認用です。Google Play には提出しません。
+
 ## 申告の根拠
 
 | 項目 | 回答の根拠と提出時の扱い |

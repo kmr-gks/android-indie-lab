@@ -49,7 +49,7 @@ class GameActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         preferences = progressPreferences()
-        progress = FactoryProgress(preferences.all)
+        progress = readProgress(preferences)
         val number = savedInstanceState?.getInt(STAGE_NUMBER) ?: intent.getIntExtra(STAGE_NUMBER, 1)
         if (!progress.isUnlocked(number)) {
             finish()
@@ -299,7 +299,7 @@ class GameActivity : Activity() {
         val suggested = hint
         val message = when {
             showingResult -> getString(
-                if (finalStage) R.string.final_clear else R.string.cleared,
+                if (finalStage && progress.clearedCount == Stages.all.size) R.string.final_clear else R.string.cleared,
                 game.moves, progress.bestMoves(game.stage.number) ?: game.moves,
             )
             nextShipment != null -> getString(R.string.shipping_rejected, getString(requireNotNull(nextShipment).description), game.moves)

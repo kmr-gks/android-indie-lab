@@ -17,6 +17,12 @@ import kotlin.math.roundToInt
 internal fun Activity.progressPreferences(): SharedPreferences =
     getSharedPreferences("factory.progress", Activity.MODE_PRIVATE)
 
+internal val Activity.isPreview: Boolean
+    get() = resources.getBoolean(R.bool.factory_preview)
+
+internal fun Activity.readProgress(preferences: SharedPreferences = progressPreferences()): FactoryProgress =
+    FactoryProgress(preferences.all, preview = isPreview)
+
 internal fun Activity.fitFactoryScreen(content: View) {
     content.setBackgroundColor(getColor(R.color.factory_background))
     val horizontal = dp(10)

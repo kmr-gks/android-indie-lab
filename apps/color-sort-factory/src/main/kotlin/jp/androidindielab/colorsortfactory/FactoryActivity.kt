@@ -68,19 +68,19 @@ class FactoryActivity : Activity() {
                 setOnClickListener { openPrivacyPolicy() }
             }, LinearLayout.LayoutParams(-1, -2))
         })
-        val progress = FactoryProgress(progressPreferences().all)
+        val resume = if (savedInstanceState == null) readProgress().resumeStage() else null
         val position = savedInstanceState?.takeIf { it.containsKey(SCROLL_Y) }?.getInt(SCROLL_Y)
         initialPosition = position == null
         beforeFirstDraw {
             if (position == null) {
-                val next = FactoryProgress(progressPreferences().all).nextUncleared
+                val next = if (isPreview) resume else readProgress().nextUncleared
                 if (next != null) revealStage(stages[next - 1])
                 initialPosition = false
             } else {
                 scroll.scrollTo(0, position)
             }
         }
-        if (savedInstanceState == null) progress.resumeStage()?.let(::play)
+        resume?.let(::play)
     }
 
     private fun openPrivacyPolicy() {
@@ -106,7 +106,7 @@ class FactoryActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        val progress = FactoryProgress(progressPreferences().all)
+        val progress = readProgress()
         stages.forEachIndexed { index, button ->
             val stage = Stages.all[index]
             val number = stage.number
@@ -136,7 +136,7 @@ class FactoryActivity : Activity() {
                 rules.joinToString(getString(R.string.ball_separator)),
             )
         }
-        val done = progress.nextUncleared?.minus(1) ?: Stages.all.size
+        val done = progress.clearedCount
         summary.text = if (done == Stages.all.size) getString(R.string.all_cleared)
         else getString(R.string.stage_summary, done, Stages.all.size)
     }
