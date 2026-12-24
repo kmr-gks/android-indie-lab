@@ -6,8 +6,12 @@ on:
     types: [closed]
     paths-ignore:
       - 'apps/color-sort-factory/**'
+      - 'apps/roll-escape/**'
+      - 'shared/game-ui/**'
       - 'site/**'
       - '.github/workflows/release-color-sort-factory.yml'
+      - '.github/workflows/release-roll-escape.yml'
+      - '.github/workflows/release-game.yml'
 
 permissions:
   contents: write

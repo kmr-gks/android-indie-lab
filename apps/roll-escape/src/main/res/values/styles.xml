@@ -1,0 +1,9 @@
+<resources>
+    <color name="roll_background">#141323</color>
+    <style name="RollTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/roll_background</item>
+        <item name="android:statusBarColor">@color/roll_background</item>
+        <item name="android:navigationBarColor">@color/roll_background</item>
+        <item name="android:colorAccent">#F5AD73</item>
+    </style>
+</resources>

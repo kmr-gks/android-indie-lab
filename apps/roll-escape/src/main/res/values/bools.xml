@@ -1,0 +1,3 @@
+<resources>
+    <bool name="roll_preview">false</bool>
+</resources>

@@ -11,6 +11,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import jp.androidindielab.gameui.dp
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 

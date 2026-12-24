@@ -1,0 +1,6 @@
+<resources>
+    <bool name="roll_preview">true</bool>
+    <string name="app_name">CSF 試遊版</string>
+    <string name="stage_open">ステージ %1$d　未クリア</string>
+    <string name="stage_tile_next">%1$d%2$s\n未クリア</string>
+</resources>
