@@ -24,7 +24,7 @@
 
 ## 提出前の共通確認
 
-- [ ] アプリ別の提出メモで指定した同一 Release の Play 用 APK と AAB を使用する。提出用 AAB のアプリ ID、`versionCode`、署名、統合済みマニフェスト、配布用依存を確認する。新規スマートフォン向けアプリの対象 API は 36 以上で、両アプリの `targetSdk` は 36。Play App Signing を設定し、アップロード鍵で署名した AAB を提出する。[対象 API レベルの要件](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja)・[Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ja)
+- [ ] アプリ別の提出メモで指定した同一 Release の Play 用 APK と AAB を使用する。提出用 AAB のアプリ ID、`versionCode`、署名、統合済みマニフェスト、配布用依存を確認する。新規スマートフォン向けアプリの対象 API は 36 以上で、両アプリの `targetSdk` は 37。Play App Signing を設定し、アップロード鍵で署名した AAB を提出する。[対象 API レベルの要件](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja)・[Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ja)
 - [ ] プライバシーポリシーが認証なしで読めることを確認し、Play Console に登録する。APK の科目一覧からポリシーを開き、最終ビルドでのデータの扱いと申告内容を照合する。
 - [ ] アプリ別の掲載文、スマートフォンのスクリーンショット、512×512 px の 32 ビット PNG アイコン（上限 1024 KB）、1024×500 px のアルファなし 24 ビット PNG フィーチャー グラフィックを登録する。[プレビュー素材の要件](https://support.google.com/googleplay/android-developer/answer/9866151?hl=ja)
 - [ ] 対象年齢・質問票・配信先を確定し、広告・課金・アプリアクセスを申告する。アカウントに適用されるテスト要件を満たし、Play Console の未対応項目を確認して審査に提出する。

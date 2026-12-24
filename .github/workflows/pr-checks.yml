@@ -21,5 +21,5 @@ jobs:
           cache: gradle
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platforms;android-36 build-tools;36.0.0'
+          packages: 'platforms;android-37.0 build-tools;36.0.0'
       - run: ./gradlew testDebugUnitTest assembleDebug

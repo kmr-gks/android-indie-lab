@@ -11,7 +11,7 @@
 
 ## ビルドと確認
 
-Android Studio でリポジトリのルートを開き、使用するアプリのモジュールを起動します。コマンドラインでは JDK 17 以上と Android SDK Platform 36、Build-Tools 36.0.0 を用意します。
+Android Studio でリポジトリのルートを開き、使用するアプリのモジュールを起動します。コマンドラインでのビルドには、JDK 17 以上、Android SDK Platform 37.0、Build-Tools 36.0.0 が必要です。
 
 ```sh
 ./gradlew :pollution-study:assembleDebug :energy-manager:assembleDebug
