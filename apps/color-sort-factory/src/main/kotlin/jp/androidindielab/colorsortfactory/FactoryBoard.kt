@@ -327,7 +327,7 @@ internal class BallPainter {
             Ball.ORANGE -> 0xFFF79B43.toInt()
             Ball.WHITE -> 0xFFF0F4F7.toInt()
         }
-        canvas.drawCircle(0f, 0f, 10.5f, paint)
+        canvas.drawCircle(0f, 0f, RADIUS, paint)
         paint.color = 0xFF101A24.toInt()
         when (ball) {
             Ball.RED -> canvas.drawCircle(0f, 0f, 4.2f, paint)
@@ -350,6 +350,10 @@ internal class BallPainter {
             }
         }
         canvas.restore()
+    }
+
+    companion object {
+        const val RADIUS = 10.5f
     }
 }
 

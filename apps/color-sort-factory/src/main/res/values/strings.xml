@@ -17,6 +17,8 @@
     <string name="final_clear">全ステージ完了！　手数 %1$d・自己最少 %2$d</string>
     <string name="all_cleared">全ステージ完了！</string>
     <string name="stage_select">ステージ選択</string>
+    <string name="privacy_policy">プライバシーポリシー</string>
+    <string name="privacy_policy_no_browser">ブラウザーで開けませんでした。\n\n%1$s</string>
     <string name="stage_title">ステージ %1$d</string>
     <string name="stage_open">ステージ %1$d　未クリア、次に遊ぶステージ</string>
     <string name="stage_locked">ステージ %1$d　未解放</string>

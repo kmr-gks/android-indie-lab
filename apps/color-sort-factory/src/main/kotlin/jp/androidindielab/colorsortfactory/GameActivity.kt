@@ -63,10 +63,13 @@ class GameActivity : Activity() {
         instructions = factoryLabel(13f, 0xFFB4CFDC.toInt())
         shipping = FactoryLane(this, isConveyor = false)
         conveyor = FactoryLane(this, isConveyor = true) { tap(game.conveyorSource) }
+        // Reserve board space on short screens and when larger text needs more lines.
+        val configuration = resources.configuration
+        val roomy = configuration.screenHeightDp >= 600 + 100 * (configuration.fontScale - 1f).coerceAtLeast(0f)
         playArea = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(shipping, LinearLayout.LayoutParams(-1, dp(32)))
-            addView(conveyor, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(2) })
+            addView(shipping, LinearLayout.LayoutParams(-1, dp(if (roomy) 58 else 32)))
+            addView(conveyor, LinearLayout.LayoutParams(-1, dp(if (roomy) 58 else 48)).apply { topMargin = dp(2) })
         }
         val feedback = createFeedback()
         val controls = createControls()

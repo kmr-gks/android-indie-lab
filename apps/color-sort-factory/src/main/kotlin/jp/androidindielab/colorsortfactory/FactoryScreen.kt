@@ -11,22 +11,11 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.math.roundToInt
 
 internal fun Activity.progressPreferences(): SharedPreferences =
     getSharedPreferences("factory.progress", Activity.MODE_PRIVATE)
-
-internal fun Activity.factoryScreen(content: LinearLayout): ScrollView {
-    val scroll = ScrollView(this).apply {
-        isFillViewport = true
-        addView(content)
-    }
-    fitFactoryScreen(scroll)
-    return scroll
-}
 
 internal fun Activity.fitFactoryScreen(content: View) {
     content.setBackgroundColor(getColor(R.color.factory_background))
