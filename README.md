@@ -25,7 +25,7 @@ GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行
 
 ## リリース
 
-`main` に PR がマージされると、そのマージコミットから `pollution-study` の署名済み APK と AAB をビルドし、両方を検証してから GitHub Releases の `v0.1.<実行番号>` で公開します。GitHub はフォークからの `pull_request` に署名用 Secrets を渡さないため、リリースには同じリポジトリ内のブランチからの PR を使います。
+`main` に PR がマージされると、そのマージコミットから `pollution-study` の署名済み APK と AAB を用途別にビルドし、4ファイルを検証してから GitHub Releases の `v0.1.<実行番号>` で公開します。GitHub はフォークからの `pull_request` に署名用 Secrets を渡さないため、リリースには同じリポジトリ内のブランチからの PR を使います。
 
 マージ前に、GitHub Actions に次の署名用 Secrets を登録してください。
 
@@ -36,18 +36,23 @@ GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行
 
 同じ署名鍵は再発行できないため、キーストアとパスワードを安全にバックアップしてください。
 
-通常のビルドと GitHub Releases の `-preview.apk`・`-preview.aab` は、未確認（`draft`）を含む全問を収録する動作確認用です。Google Play 提出用は、リリース署名とバージョンを設定した環境で次のコマンドを実行します。
+- `pollution-study-<version>-play.aab` を Google Play に提出します。同じ収録範囲の `pollution-study-<version>-play.apk` は提出前の端末確認に使います。CI は両ファイルの署名と、同梱される問題が1問以上あり、すべて `verified` であることを検証します。
+- `pollution-study-<version>-preview.apk` と `pollution-study-<version>-preview.aab` は全問を収録する動作確認用です。今後追加する未確認（`draft`）の問題も収録します。現在の27問はすべて確認済みです。
+
+手元で Play 用のビルドを作る場合は、リリース署名とバージョンを設定した環境で次のコマンドを実行します。
 
 ```sh
-./gradlew -PquestionScope=verified :pollution-study:bundleRelease
+./gradlew -PquestionScope=verified :pollution-study:bundleRelease :pollution-study:assembleRelease
 ```
 
-`verified` の問題と、その問題がある科目・資格だけが同梱されます。確認済みの問題が1問もない場合はビルドが失敗します。確認用の APK も作る場合は、同じ指定で `:pollution-study:assembleRelease` を実行します。
+`verified` の問題と、その問題がある科目・資格だけが同梱されます。確認済みの問題が1問もない場合はビルドが失敗します。
+
+プライバシーポリシーはアプリの科目一覧から開けます。公開 URL と提出手順は[提出メモ](docs/google-play/submission-notes.md)を、ストア掲載用の日本語画像は[スクリーンショット](docs/google-play/graphics/screenshots/)を参照してください。[公開プライバシーポリシー](https://github.com/kmr-gks/android-indie-lab/blob/main/docs/google-play/privacy-policy.md)
 
 ## 資格とアプリの追加
 
 - [共通の学習基盤](shared/qualification-learning)に出題・採点・履歴・画面を置きます。
-- [資格データ](content/qualifications)に資格ID、科目、問題と解説を置きます。ファイル名は資格IDに合わせ、五択の `correctAnswer` は0始まりで指定します。公開用の問題は人による確認後に `reviewStatus` を `verified` に更新します。現在の27問（公害防止管理者は五択6問、エネルギー管理士は五択14問と空欄大問7問）は独自作成のMVP検証用です。
+- [資格データ](content/qualifications)に資格ID、科目、問題と解説を置きます。ファイル名は資格IDに合わせ、五択の `correctAnswer` は0始まりで指定します。公開用の問題は人による確認後に `reviewStatus` を `verified` に更新します。現在の27問（公害防止管理者は五択6問、エネルギー管理士は五択14問と空欄大問7問）は本アプリ用に独自に作成した問題です。
 - [アプリ設定](apps/pollution-study)でアプリID、表示名、同梱する資格と利用する資格IDを指定します。資格を追加する場合は対象のデータフォルダをアプリのアセットに登録し、`study_app.json` に資格IDを追記します。別アプリは別のアプリIDを持つアプリモジュールとして同じ学習基盤に依存させます。
 
 科目名は各試験の実施団体の資料を参照しました。[産業環境管理協会の国家試験案内](https://www.jemai.or.jp/polconman/examination/past.html)・[省エネルギーセンターの受験の手引](https://www.eccj.or.jp/mgr1/test_guide/test_guide.pdf)
