@@ -76,7 +76,6 @@ internal class FactoryLane(
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.DEFAULT_BOLD
             textAlign = Paint.Align.CENTER
-            color = 0xFFEAF4F8.toInt()
         }
         private var balls = emptyList<Ball>()
         private var shipped = 0
@@ -88,28 +87,44 @@ internal class FactoryLane(
         }
 
         override fun onDraw(canvas: Canvas) {
+            paint.color = 0xFFEAF4F8.toInt()
             if (balls.isEmpty()) {
                 paint.textSize = activity.dp(15).toFloat()
                 canvas.drawText("—", width / 2f, height / 2f - (paint.ascent() + paint.descent()) / 2, paint)
                 return
             }
-            val slot = (width.toFloat() / balls.size).coerceAtMost(activity.dp(36).toFloat())
+            val expanded = height >= activity.dp(58)
+            val slot = (width.toFloat() / balls.size).coerceAtMost(activity.dp(if (expanded) 44 else 36).toFloat())
             val left = (width - slot * balls.size) / 2
-            val centerY = if (isConveyor) height / 2f else height * 0.37f
-            val radius = minOf(activity.dp(if (isConveyor) 10 else 7).toFloat(), slot * 0.34f)
-            paint.textSize = minOf(activity.dp(12).toFloat(), slot * 0.45f)
+            val centerY = if (isConveyor) height * 0.54f else height * 0.37f
+            val radiusDp = when {
+                expanded -> 12
+                isConveyor -> 10
+                else -> 7
+            }
+            val radius = minOf(activity.dp(radiusDp).toFloat(), slot * 0.34f)
+            paint.textSize = minOf(activity.dp(if (expanded) 16 else 12).toFloat(), slot * 0.45f)
             balls.forEachIndexed { index, ball ->
                 val x = left + (index + 0.5f) * slot
-                painter.draw(canvas, ball, x, centerY, radius / 10.5f)
+                val isNext = !isConveyor && index == shipped
+                if (isNext) {
+                    paint.color = 0xFFFFD479.toInt()
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = activity.dp(1).toFloat()
+                    canvas.drawCircle(x, centerY, radius + activity.dp(2), paint)
+                    paint.style = Paint.Style.FILL
+                }
+                val saved = if (!isConveyor && index < shipped) {
+                    canvas.saveLayerAlpha(x - radius, centerY - radius, x + radius, centerY + radius, 140)
+                } else null
+                painter.draw(canvas, ball, x, centerY, radius / BallPainter.RADIUS)
+                if (saved != null) canvas.restoreToCount(saved)
                 if (!isConveyor) {
-                    val mark = when {
-                        index < shipped -> "✓"
-                        index == shipped -> "▲"
-                        else -> (index + 1).toString()
-                    }
-                    canvas.drawText(mark, x, height * 0.94f, paint)
+                    val mark = if (index < shipped) "✓" else (index + 1).toString()
+                    if (!isNext) paint.color = if (index < shipped) 0xFFB4CFDC.toInt() else 0xFFEAF4F8.toInt()
+                    canvas.drawText(mark, x, height - activity.dp(if (expanded) 6 else 2).toFloat(), paint)
                 } else if (index == 0) {
-                    canvas.drawText("▼", x, height / 2f - radius - activity.dp(2), paint)
+                    canvas.drawText("▼", x, centerY - radius - activity.dp(2), paint)
                 }
             }
         }
