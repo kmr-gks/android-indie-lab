@@ -5,6 +5,7 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -14,11 +15,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
+import kotlin.math.ceil
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 @SuppressLint("ViewConstructor") // Built in code with its container click listener.
-internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(context) {
-    private val tubes = List(SortGame.TUBE_COUNT) { index ->
+internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Unit) : ViewGroup(context) {
+    private val tubes = List(tubeCount) { index ->
         TubeView(context, index).also { tube ->
             addView(tube)
             tube.setOnClickListener { onTap(index) }
@@ -34,9 +37,17 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
     private var animator: ValueAnimator? = null
     val moving: Boolean get() = flight != null
 
-    fun show(game: SortGame, rejected: Int? = null) {
+    fun show(game: SortGame, rejected: Int?, hint: SortGame.Move?) {
         tubes.forEachIndexed { index, tube ->
-            tube.show(game.contents(index), game.selected == index, rejected == index, flight?.move?.to == index)
+            val marker = when (index) {
+                hint?.from -> HintMarker.SOURCE
+                hint?.to -> HintMarker.DESTINATION
+                else -> null
+            }
+            tube.show(
+                game.contents(index), game.selected == index, rejected == index,
+                flight?.move?.to == index, marker,
+            )
         }
         invalidate()
     }
@@ -72,20 +83,23 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        val height = MeasureSpec.getSize(heightMeasureSpec)
         val density = resources.displayMetrics.density
-        columns = if (width >= 6 * 48 * density && width >= height * 1.35f) 6 else 3
-        cellWidth = min(width / columns, (146 * density).toInt())
-        cellHeight = min(height / (tubes.size / columns), (235 * density).toInt())
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val maximumColumns = (width / ceil(48 * density).toInt()).coerceAtLeast(1)
+        val preferredColumns = if (landscape) tubes.size else (tubes.size + 1) / 2
+        columns = min(preferredColumns, maximumColumns)
+        cellWidth = min(width / columns, (108 * density).roundToInt())
+        val preferredHeight = (cellWidth * ART_HEIGHT / ART_WIDTH).roundToInt()
+        cellHeight = min(preferredHeight, ((if (landscape) 116 else 184) * density).roundToInt())
         val childWidth = MeasureSpec.makeMeasureSpec(cellWidth, MeasureSpec.EXACTLY)
         val childHeight = MeasureSpec.makeMeasureSpec(cellHeight, MeasureSpec.EXACTLY)
         tubes.forEach { it.measure(childWidth, childHeight) }
-        setMeasuredDimension(width, height)
+        setMeasuredDimension(width, resolveSize(rowCount * cellHeight, heightMeasureSpec))
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         val startX = (width - columns * cellWidth) / 2
-        val startY = (height - tubes.size / columns * cellHeight) / 2
+        val startY = (height - rowCount * cellHeight) / 2
         tubes.forEachIndexed { index, tube ->
             val x = startX + index % columns * cellWidth
             val y = startY + index / columns * cellHeight
@@ -93,10 +107,13 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
         }
     }
 
+    private val rowCount: Int get() = (tubes.size + columns - 1) / columns
+
     override fun dispatchDraw(canvas: Canvas) {
         for (index in tubes.indices step columns) {
             val first = tubes[index]
-            val last = tubes[index + columns - 1]
+            val end = min(index + columns, tubes.size)
+            val last = tubes[end - 1]
             val scale = first.artScale
             val x = first.left.toFloat()
             val right = last.right.toFloat()
@@ -106,7 +123,7 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
             paint.color = 0xFF567080.toInt()
             canvas.drawRect(x + 5f * scale, y, right - 5f * scale, y + 2f * scale, paint)
             paint.color = 0xFF7896A3.toInt()
-            for (column in index until index + columns) {
+            for (column in index until end) {
                 val tube = tubes[column]
                 val center = tube.centerX
                 canvas.drawCircle(center - 27f * scale, y + 12f * scale, 3f * scale, paint)
@@ -129,6 +146,11 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
         }
     }
 
+    private enum class HintMarker(val spoken: Int, val color: Int, val arrow: Float) {
+        SOURCE(R.string.hint_source, 0xFFFFD479.toInt(), -1f),
+        DESTINATION(R.string.hint_destination, 0xFF83E4FA.toInt(), 1f),
+    }
+
     private class TubeView(context: Context, private val index: Int) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val crayons = BallPainter()
@@ -143,6 +165,7 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
         private val label = context.getString(R.string.container_number, index + 1)
         private var balls = emptyList<Ball>()
         private var rejected = false
+        private var marker: HintMarker? = null
         private var hideTop = false
         val ballCount: Int get() = balls.size
         val artScale: Float get() = min(width / ART_WIDTH, height / ART_HEIGHT)
@@ -158,8 +181,8 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
 
         override fun getAccessibilityClassName(): CharSequence = Button::class.java.name
 
-        fun show(contents: List<Ball>, selected: Boolean, rejected: Boolean, hideTop: Boolean) {
-            if (balls != contents || contentDescription == null) {
+        fun show(contents: List<Ball>, selected: Boolean, rejected: Boolean, hideTop: Boolean, hint: HintMarker?) {
+            if (balls != contents || marker != hint || contentDescription == null) {
                 val spoken = if (contents.isEmpty()) {
                     context.getString(R.string.container_empty)
                 } else {
@@ -168,8 +191,11 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
                     }
                     context.getString(R.string.container_contents, order)
                 }
-                contentDescription = context.getString(R.string.container, index + 1, spoken)
+                val description = context.getString(R.string.container, index + 1, spoken)
+                contentDescription = if (hint == null) description
+                else context.getString(R.string.hint_container, context.getString(hint.spoken), description)
             }
+            marker = hint
             balls = contents
             isSelected = selected
             this.rejected = rejected
@@ -197,11 +223,12 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
             canvas.drawPath(shell, paint)
             paint.color = when {
                 rejected -> 0xFFFF846E.toInt()
+                marker != null -> requireNotNull(marker).color
                 isSelected -> 0xFFFFD479.toInt()
                 else -> 0xFF7896A3.toInt()
             }
             paint.style = Paint.Style.STROKE
-            paint.strokeWidth = if (isSelected || rejected) 3.5f else 2.5f
+            paint.strokeWidth = if (isSelected || rejected || marker != null) 3.5f else 2.5f
             paint.strokeCap = Paint.Cap.ROUND
             canvas.drawPath(shell, paint)
             canvas.drawLine(19f, 51f, 28f, 51f, paint)
@@ -210,6 +237,16 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
                 paint.strokeWidth = 1.5f
                 canvas.drawLine(41f, 43f, 45f, 40f, paint)
                 canvas.drawLine(45f, 40f, 49f, 43f, paint)
+            }
+            marker?.let { cue ->
+                paint.color = cue.color
+                paint.strokeWidth = 3f
+                val tip = 27f + 8f * cue.arrow
+                val tail = 27f - 8f * cue.arrow
+                val wing = tip - 6f * cue.arrow
+                canvas.drawLine(68f, tail, 68f, tip, paint)
+                canvas.drawLine(62f, wing, 68f, tip, paint)
+                canvas.drawLine(74f, wing, 68f, tip, paint)
             }
             paint.style = Paint.Style.FILL
 
@@ -222,7 +259,7 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
             }
             paint.color = 0xFFE0EAF0.toInt()
             paint.typeface = Typeface.MONOSPACE
-            paint.textSize = 12f
+            paint.textSize = 12f * resources.configuration.fontScale.coerceAtMost(1.5f)
             paint.textAlign = Paint.Align.CENTER
             canvas.drawText(label, ART_WIDTH / 2, 174f, paint)
             canvas.restore()
@@ -238,6 +275,14 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
             close()
         }
 
+        private val diamond = Path().apply {
+            moveTo(0f, -6f)
+            lineTo(5f, 0f)
+            lineTo(0f, 6f)
+            lineTo(-5f, 0f)
+            close()
+        }
+
         fun draw(canvas: Canvas, ball: Ball, x: Float, y: Float, scale: Float) {
             canvas.save()
             canvas.translate(x, y)
@@ -247,6 +292,9 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
                 Ball.BLUE -> 0xFF7BD6FF.toInt()
                 Ball.YELLOW -> 0xFFFFD479.toInt()
                 Ball.GREEN -> 0xFF80E0AA.toInt()
+                Ball.PURPLE -> 0xFFCC9BF7.toInt()
+                Ball.ORANGE -> 0xFFF79B43.toInt()
+                Ball.WHITE -> 0xFFF0F4F7.toInt()
             }
             canvas.drawCircle(0f, 0f, 10.5f, paint)
             paint.color = 0xFF101A24.toInt()
@@ -254,6 +302,17 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
                 Ball.RED -> canvas.drawCircle(0f, 0f, 4.2f, paint)
                 Ball.BLUE -> canvas.drawPath(triangle, paint)
                 Ball.YELLOW -> canvas.drawRect(-3.8f, -3.8f, 3.8f, 3.8f, paint)
+                Ball.PURPLE -> canvas.drawPath(diamond, paint)
+                Ball.ORANGE -> {
+                    canvas.drawRect(-4.5f, -4f, 4.5f, -1.5f, paint)
+                    canvas.drawRect(-4.5f, 1.5f, 4.5f, 4f, paint)
+                }
+                Ball.WHITE -> {
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = 2.3f
+                    canvas.drawCircle(0f, 0f, 4.3f, paint)
+                    paint.style = Paint.Style.FILL
+                }
                 Ball.GREEN -> {
                     canvas.drawRect(-5f, -1.5f, 5f, 1.5f, paint)
                     canvas.drawRect(-1.5f, -5f, 1.5f, 5f, paint)
@@ -274,6 +333,9 @@ internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(
                 Ball.BLUE -> R.string.ball_blue
                 Ball.YELLOW -> R.string.ball_yellow
                 Ball.GREEN -> R.string.ball_green
+                Ball.PURPLE -> R.string.ball_purple
+                Ball.ORANGE -> R.string.ball_orange
+                Ball.WHITE -> R.string.ball_white
             }
     }
 }
