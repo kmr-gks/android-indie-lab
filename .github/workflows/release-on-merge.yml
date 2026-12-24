@@ -6,6 +6,7 @@ on:
     types: [closed]
     paths-ignore:
       - 'apps/color-sort-factory/**'
+      - 'site/color-sort-factory/**'
       - '.github/workflows/release-color-sort-factory.yml'
 
 permissions:
