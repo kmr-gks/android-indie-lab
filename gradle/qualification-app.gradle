@@ -108,6 +108,10 @@ android {
         buildTypes.release.signingConfig = signingConfigs.release
     }
 
+    def commonResources = rootProject.file('gradle/qualification-app')
+    sourceSets.main.manifest.srcFile(new File(commonResources, 'AndroidManifest.xml'))
+    sourceSets.main.res.srcDir(new File(commonResources, 'res'))
+
     if (questionScope == 'all') {
         qualificationDirs.each { sourceSets.main.assets.srcDir(it) }
     } else {

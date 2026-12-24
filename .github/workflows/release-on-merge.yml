@@ -22,6 +22,10 @@ jobs:
     env:
       ANDROID_VERSION_CODE: ${{ github.run_number }}
       ANDROID_VERSION_NAME: 0.1.${{ github.run_number }}
+      # module | application ID | qualification ID | display name
+      QUALIFICATION_APPS: |
+        pollution-study|jp.androidindielab.pollutionstudy|pollution_control|公害防止管理者 水質 問題演習
+        energy-manager|jp.androidindielab.energymanager|energy_manager|エネルギー管理士 問題演習
     steps:
       - uses: actions/checkout@v6
         with:
@@ -149,65 +153,30 @@ jobs:
 
           build_artifacts() {
             local scope=$1 variant=$2
-            ./gradlew --no-daemon --no-configuration-cache "-PquestionScope=$scope" \
-              :pollution-study:assembleRelease :pollution-study:bundleRelease \
-              :energy-manager:assembleRelease :energy-manager:bundleRelease
-            verify_artifacts pollution-study "$variant" jp.androidindielab.pollutionstudy pollution_control
-            verify_artifacts energy-manager "$variant" jp.androidindielab.energymanager energy_manager
+            local module app_id qualification_id
+            local tasks=()
+            while IFS='|' read -r module app_id qualification_id _; do
+              tasks+=(":$module:assembleRelease" ":$module:bundleRelease")
+            done <<< "$QUALIFICATION_APPS"
+
+            ./gradlew --no-daemon --no-configuration-cache "-PquestionScope=$scope" "${tasks[@]}"
+
+            while IFS='|' read -r module app_id qualification_id _; do
+              verify_artifacts "$module" "$variant" "$app_id" "$qualification_id"
+            done <<< "$QUALIFICATION_APPS"
           }
 
           build_artifacts all preview
           build_artifacts verified play
-      - name: Publish GitHub Release
+      - name: Publish app releases
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag="v$ANDROID_VERSION_NAME"
-          commit=$(git rev-parse HEAD)
-          assets=()
-          for module in pollution-study energy-manager; do
-            asset="$module-$ANDROID_VERSION_NAME"
-            assets+=("$asset-preview.apk" "$asset-preview.aab" "$asset-play.apk" "$asset-play.aab")
-          done
-          # A successful lookup can return no exact match. API failures stop the step.
-          tag_object=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/$tag" |
-            jq -s --arg ref "refs/tags/$tag" '.[][] | select(.ref == $ref) | .object')
-          tag_commit=
-          if [[ -n "$tag_object" ]]; then
-            # Follow annotated tags until the referenced Git object is reached.
-            while [[ $(jq -r '.type' <<< "$tag_object") == tag ]]; do
-              tag_sha=$(jq -er '.sha' <<< "$tag_object")
-              tag_object=$(gh api "repos/$GH_REPO/git/tags/$tag_sha" --jq '.object')
-            done
-            tag_commit=$(jq -er 'select(.type == "commit") | .sha' <<< "$tag_object")
-          fi
-          if [[ -n "$tag_commit" && "$tag_commit" != "$commit" ]]; then
-            echo "::error::Tag $tag already points to a different commit"
-            exit 1
-          fi
-
-          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
-            jq -s --arg tag "$tag" '[.[][] | select(.tag_name == $tag)]')
-          case "$(jq -r 'length' <<< "$releases")" in
-            0) gh release create "$tag" --target "$commit" --generate-notes --draft ;;
-            1)
-              if [[ $(jq -r '.[0].draft' <<< "$releases") == false ]]; then
-                if [[ "$tag_commit" == "$commit" ]] && jq -e '
-                  [.[0].assets[] | select(.state == "uploaded" and .size > 0) | .name]
-                  | . as $uploaded
-                  | all($ARGS.positional[]; . as $expected | $uploaded | index($expected) != null)
-                  ' --args "${assets[@]}" <<< "$releases" > /dev/null; then
-                  echo "Release $tag is already published with all eight assets"
-                  exit 0
-                fi
-                echo "::error::Published release $tag does not match the expected tag and assets"
-                exit 1
-              fi
-              ;;
-            *) echo "::error::Multiple releases found for $tag"; exit 1 ;;
-          esac
-
-          gh release upload "$tag" "${assets[@]/#/$RUNNER_TEMP/}" --clobber
-          gh release edit "$tag" --target "$commit" --draft=false
+          while IFS='|' read -r module _ _ app_name; do
+            asset="$RUNNER_TEMP/$module-$ANDROID_VERSION_NAME"
+            bash .github/scripts/publish-release.sh "$app_name" "$ANDROID_VERSION_NAME" \
+              "$module-v$ANDROID_VERSION_NAME" \
+              "$asset-preview.apk" "$asset-preview.aab" "$asset-play.apk" "$asset-play.aab"
+          done <<< "$QUALIFICATION_APPS"
