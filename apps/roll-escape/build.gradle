@@ -6,16 +6,12 @@ apply from: rootProject.file('gradle/android-release.gradle')
 
 android {
     namespace 'jp.androidindielab.rollescape'
-    // Use the SDK level shared by the repository’s Android builds.
-    //noinspection GradleDependency
-    compileSdk 36
+    compileSdk 37
 
     defaultConfig {
         applicationId 'jp.androidindielab.rollescape'
         minSdk 24
-        // Match Color Sort Factory’s target SDK.
-        //noinspection OldTargetApi
-        targetSdk 36
+        targetSdk 37
     }
 
     buildTypes {
