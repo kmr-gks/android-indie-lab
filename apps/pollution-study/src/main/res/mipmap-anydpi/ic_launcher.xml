@@ -1,15 +1,9 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="72"
-    android:viewportHeight="72">
-    <path
-        android:fillColor="@color/ic_launcher_background"
-        android:pathData="M36,2 A34,34 0,1 1,36 70 A34,34 0,1 1,36 2 Z" />
-    <group android:translateX="-18" android:translateY="-18">
-        <path
-            android:fillColor="#D6DFDA"
-            android:fillType="evenOdd"
-            android:pathData="M75,33 C53,33 34,40 33,58 C32,68 39,75 49,75 C66,75 75,57 75,33 Z M60,40 L44,57 L53,57 L49,69 L65,51 L56,51 Z" />
-    </group>
-</vector>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/ic_launcher_background" />
+            <size android:width="48dp" android:height="48dp" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>

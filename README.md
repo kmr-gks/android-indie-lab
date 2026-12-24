@@ -2,20 +2,25 @@
 
 ## 資格学習アプリ
 
-公害防止管理者（水質関係）とエネルギー管理士（必須基礎・熱分野・電気分野）を収録しています。資格と科目を選んで問題に回答し、採点・解説・資格別の学習履歴を確認できます。両資格に五択問題を、エネルギー管理士の必須基礎・熱分野・電気分野に空欄問題を収録しています。問題は端末に同梱し、履歴はアプリ内のSQLiteに保存します。学習時のネット接続は不要です。
+| アプリ | 収録内容 | Google Play | プライバシーポリシー |
+| --- | --- | --- | --- |
+| 公害防止管理者 水質 問題演習（`:pollution-study`） | 水質関係の五択6問 | [提出素材](apps/pollution-study/google-play/) | [公開ページ](https://kmr-gks.github.io/android-indie-lab/pollution-study/privacy/) |
+| エネルギー管理士 問題演習（`:energy-manager`） | 必須基礎・熱分野・電気分野の五択14問と空欄7問 | [提出素材](apps/energy-manager/google-play/) | [公開ページ](https://kmr-gks.github.io/android-indie-lab/energy-manager/privacy/) |
+
+どちらも科目一覧から出題・採点・解説・学習履歴を利用できます。問題は各アプリに同梱し、履歴はアプリごとの SQLite に保存します。学習時のネット接続は不要です。旧版から更新した公害防止管理者アプリでは水質関係の履歴を引き続き参照できます。旧版のエネルギー管理士の履歴は新アプリに引き継がれません。
 
 ## ビルドと確認
 
-Android Studioでリポジトリのルートを開き、`pollution-study` を起動します。コマンドラインではJDK 17以上とAndroid SDK Platform 36、Build-Tools 36.0.0を用意して実行します。
+Android Studio でリポジトリのルートを開き、使用するアプリのモジュールを起動します。コマンドラインでは JDK 17 以上と Android SDK Platform 36、Build-Tools 36.0.0 を用意します。
 
 ```sh
-./gradlew :pollution-study:assembleDebug
-./gradlew :pollution-study:installDebug
+./gradlew :pollution-study:assembleDebug :energy-manager:assembleDebug
+./gradlew :pollution-study:installDebug :energy-manager:installDebug
 ```
 
-1. 水質概論を選び、最初の問題で「3 kg/日」を選択して回答する。正解と計算の解説が表示される。
-2. 次の問題で「1 倍」を選択して回答する。不正解、正答の「10 倍」、解説が表示される。
-3. 科目一覧から学習履歴を開く。2件の提出と2設問中1問正解が表示され、アプリを終了して開き直しても履歴が残る。
+1. 公害防止管理者アプリで水質概論を選び、最初の問題で「3 kg/日」を選んで提出する。正解と計算の解説が表示される。
+2. 科目一覧から学習履歴を開き、1件の提出が表示されることを確認する。
+3. エネルギー管理士アプリに切り替え、必須基礎・熱分野・電気分野の科目が表示され、学習履歴が空であることを確認する。
 
 ## 自動テストと CI
 
@@ -27,7 +32,7 @@ GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行
 
 ## リリース
 
-ゲーム専用ファイルだけを変更した PR を除き、`main` に PR がマージされると、そのマージコミットから `pollution-study` の署名済み APK と AAB を用途別にビルドし、4ファイルを検証してから GitHub Releases の `v0.1.<実行番号>` で公開します。GitHub はフォークからの `pull_request` に署名用 Secrets を渡さないため、リリースには同じリポジトリ内のブランチからの PR を使います。
+ゲーム専用ファイルだけを変更した PR を除き、`main` に PR がマージされると、そのマージコミットから両資格学習アプリの署名済み APK と AAB を用途別にビルドし、8ファイルを検証してから GitHub Releases の `v0.1.<実行番号>` で公開します。GitHub はフォークからの `pull_request` に署名用 Secrets を渡さないため、リリースには同じリポジトリ内のブランチからの PR を使います。
 
 マージ前に、GitHub Actions に次の署名用 Secrets を登録してください。
 
@@ -38,24 +43,26 @@ GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行
 
 同じ署名鍵は再発行できないため、キーストアとパスワードを安全にバックアップしてください。
 
-- `pollution-study-<version>-play.aab` を Google Play に提出します。同じ収録範囲の `pollution-study-<version>-play.apk` は提出前の端末確認に使います。CI は両ファイルの署名と、同梱される問題が1問以上あり、すべて `verified` であることを検証します。
-- `pollution-study-<version>-preview.apk` と `pollution-study-<version>-preview.aab` は全問を収録する動作確認用です。今後追加する未確認（`draft`）の問題も収録します。現在の27問はすべて確認済みです。
+- 各アプリの `<module>-<version>-play.aab` を Google Play に提出します。同じ収録範囲の `<module>-<version>-play.apk` は提出前の端末確認に使います。CI は Play 成果物に確認済みの問題が1問以上あり、すべて `verified` であることを検証します。
+- `<module>-<version>-preview.apk` と `<module>-<version>-preview.aab` は全問を収録する動作確認用です。今後追加する未確認（`draft`）の問題も収録します。CI は全成果物の署名、アプリ ID、収録資格を検証します。
 
 手元で Play 用のビルドを作る場合は、リリース署名とバージョンを設定した環境で次のコマンドを実行します。
 
 ```sh
-./gradlew -PquestionScope=verified :pollution-study:bundleRelease :pollution-study:assembleRelease
+./gradlew -PquestionScope=verified \
+  :pollution-study:assembleRelease :pollution-study:bundleRelease \
+  :energy-manager:assembleRelease :energy-manager:bundleRelease
 ```
 
 `verified` の問題と、その問題がある科目・資格だけが同梱されます。確認済みの問題が1問もない場合はビルドが失敗します。
 
-プライバシーポリシーはアプリの科目一覧から開けます。公開 URL と提出手順は[提出メモ](docs/google-play/submission-notes.md)を、ストア掲載用の日本語画像は[スクリーンショット](docs/google-play/graphics/screenshots/)を参照してください。[公開プライバシーポリシー](https://kmr-gks.github.io/android-indie-lab/pollution-study/privacy/)
+各アプリの科目一覧から対応するプライバシーポリシーを開けます。Play Console の申告と手順は[共通の提出ガイド](docs/qualification-learning/google-play-submission.md)を参照してください。
 
 ## 資格とアプリの追加
 
 - [共通の学習基盤](shared/qualification-learning)に出題・採点・履歴・画面を置きます。
 - [資格データ](content/qualifications)に資格ID、科目、問題と解説を置きます。ファイル名は資格IDに合わせ、五択の `correctAnswer` は0始まりで指定します。公開用の問題は人による確認後に `reviewStatus` を `verified` に更新します。現在の27問（公害防止管理者は五択6問、エネルギー管理士は五択14問と空欄大問7問）は本アプリ用に独自に作成した問題です。
-- [アプリ設定](apps/pollution-study)でアプリID、表示名、同梱する資格と利用する資格IDを指定します。資格を追加する場合は対象のデータフォルダをアプリのアセットに登録し、`study_app.json` に資格IDを追記します。別の資格学習アプリは別のアプリIDを持つアプリモジュールとして同じ学習基盤に依存させます。
+- 各アプリの `build.gradle` にアプリ ID とデータフォルダを指定し、`study_app.json` に収録資格 ID とポリシー URL を指定します。別アプリも [Gradle 共通設定](gradle/qualification-app.gradle)と学習基盤を利用できます。共通基盤は複数資格の収録にも対応しています。
 
 科目名は各試験の実施団体の資料を参照しました。[産業環境管理協会の国家試験案内](https://www.jemai.or.jp/polconman/examination/past.html)・[省エネルギーセンターの受験の手引](https://www.eccj.or.jp/mgr1/test_guide/test_guide.pdf)
 

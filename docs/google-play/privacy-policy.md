@@ -1,5 +1,6 @@
-# 環境・エネルギー資格 プライバシーポリシー
+# 資格学習アプリのプライバシーポリシー
 
-プライバシーポリシーは GitHub Pages に移動しました。
+試験ごとのアプリに対応するプライバシーポリシーを GitHub Pages で公開しています。
 
-[プライバシーポリシーを開く](https://kmr-gks.github.io/android-indie-lab/pollution-study/privacy/)
+- [公害防止管理者 水質 問題演習](https://kmr-gks.github.io/android-indie-lab/pollution-study/privacy/)
+- [エネルギー管理士 問題演習](https://kmr-gks.github.io/android-indie-lab/energy-manager/privacy/)
