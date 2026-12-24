@@ -8,20 +8,27 @@ import org.junit.Test
 class StagesTest {
     @Test
     fun layoutsHaveFourOfEachColorTwoEmptyTubesAndNoSymmetricDuplicates() {
-        assertEquals((1..30).toList(), Stages.all.map { it.number })
+        assertEquals((1..60).toList(), Stages.all.map { it.number })
         val keys = mutableSetOf<String>()
         for (stage in Stages.all) {
             val tubes = stage.tubes.filter { it.isNotEmpty() }
             val colors = tubes.size
-            assertTrue(colors in 3..7)
+            assertTrue(colors in 2..7)
             assertEquals(colors + 2, stage.tubes.size)
-            assertTrue(tubes.all { it.size == 4 && it.distinct().size > 1 })
-            assertEquals(
-                Ball.entries.take(colors).associateWith { 4 },
-                tubes.flatten().groupingBy { it }.eachCount(),
-            )
+            assertTrue(tubes.all { it.size in 1..4 && !(it.size == 4 && it.distinct().size == 1) })
+            val palette = Ball.entries.take(colors)
+            assertEquals(palette.associateWith { 4 }, (tubes.flatten() + stage.conveyor).groupingBy { it }.eachCount())
+            if (stage.shipping.isNotEmpty()) {
+                assertEquals(colors, stage.shipping.size)
+                assertEquals(palette.toSet(), stage.shipping.toSet())
+            }
+            assertTrue(stage.conveyor.size <= 6)
+            if (stage.conveyor.isEmpty()) assertTrue(tubes.all { it.size == 4 })
             assertTrue("Duplicate stage ${stage.number}", keys.add(layoutKey(tubes)))
         }
+        assertEquals(Stages.firstShipping, Stages.all.first { it.shipping.isNotEmpty() }.number)
+        assertEquals(Stages.firstConveyor, Stages.all.first { it.conveyor.isNotEmpty() }.number)
+        assertEquals(Stages.firstCombined, Stages.all.first { it.shipping.isNotEmpty() && it.conveyor.isNotEmpty() }.number)
     }
 
     @Test(timeout = 8_000)
@@ -29,9 +36,7 @@ class StagesTest {
         for (stage in Stages.all) {
             val game = SortGame(stage)
             for (remaining in stage.minimumMoves downTo 1) {
-                val result = HintSolver.solve(game.snapshot())
-                assertTrue("Stage ${stage.number}, ${game.moves} moves: $result", result is HintSolver.Result.Solution)
-                val route = (result as HintSolver.Result.Solution).moves
+                val route = solution(game)
                 assertEquals("Stage ${stage.number}", remaining, route.size)
                 game.play(route.first())
             }
@@ -40,43 +45,60 @@ class StagesTest {
     }
 
     @Test(timeout = 5_000)
-    fun solvesAlternativeMidgamePositionsAcrossAllStages() {
+    fun solvesAlternativeMidgamePositions() {
+        var alternatives = 0
         for (stage in Stages.all) {
             val game = SortGame(stage)
-            val route = (HintSolver.solve(game.snapshot()) as HintSolver.Result.Solution).moves
+            val route = solution(game)
             route.take(route.size / 2).forEach(game::play)
-            // Move a ball that could immediately be moved back, so this alternate
-            // position is solvable even if it is outside the shortest route.
+            // A reversible move gives a solvable alternate position without assuming a specific route.
             val alternate = (0 until game.tubeCount).firstNotNullOfOrNull { from ->
                 val source = game.contents(from)
                 if (source.size >= 2 && source[source.lastIndex - 1] != source.last()) {
                     return@firstNotNullOfOrNull null
                 }
                 (0 until game.tubeCount).firstOrNull { to ->
-                    game.canMove(from, to) && game.contents(to).isNotEmpty() &&
+                    game.canMove(from, to) && game.contents(to).size in 1..2 &&
                         SortGame.Move(from, to) != route[game.moves]
                 }?.let { to -> SortGame.Move(from, to) }
             }
-            if (alternate != null) game.play(alternate)
-            val result = HintSolver.solve(game.snapshot())
-            assertTrue("Stage ${stage.number}, alternate $alternate: $result", result is HintSolver.Result.Solution)
-            (result as HintSolver.Result.Solution).moves.forEach(game::play)
-            assertTrue(game.cleared)
+            if (alternate != null) {
+                game.play(alternate)
+                alternatives++
+            }
+            solution(game).forEach(game::play)
+            assertTrue("Stage ${stage.number}", game.cleared)
         }
+        assertTrue(alternatives >= 10)
     }
 
     @Test
     fun deadEndAndSearchLimitHaveDifferentResults() {
-        val game = SortGame(Stages[8])
-        assertEquals(HintSolver.Result.Limited, HintSolver.solve(game.snapshot(), nodeLimit = 1))
-        listOf(SortGame.Move(1, 5), SortGame.Move(5, 4), SortGame.Move(1, 5)).forEach(game::play)
-        assertFalse(game.cleared)
-        assertEquals(HintSolver.Result.Unsolvable, HintSolver.solve(game.snapshot()))
-        game.undo()
-        // Undo two more moves to return to the original solvable position.
-        game.undo()
-        game.undo()
-        assertTrue(HintSolver.solve(game.snapshot()) is HintSolver.Result.Solution)
+        val stage = Stage(
+            0, 3, listOf(List(3) { Ball.RED }, List(3) { Ball.BLUE }, emptyList()),
+            shipping = listOf(Ball.BLUE, Ball.RED),
+            conveyor = listOf(Ball.RED, Ball.BLUE),
+        )
+        val game = SortGame(stage)
+        assertEquals(HintSolver.Result.Limited, HintSolver.solve(game.position(), nodeLimit = 1))
+        // Filling the sole empty tube from the conveyor leaves no room to uncover the last blue.
+        val blocked = SortGame(stage.copy(
+            tubes = listOf(listOf(Ball.BLUE, Ball.RED, Ball.RED), List(3) { Ball.BLUE }, emptyList()),
+            conveyor = listOf(Ball.RED, Ball.RED),
+        ))
+        blocked.play(SortGame.Move(blocked.conveyorSource, 0))
+        blocked.play(SortGame.Move(blocked.conveyorSource, 2))
+        assertFalse(blocked.cleared)
+        assertEquals(HintSolver.Result.Unsolvable, HintSolver.solve(blocked.position()))
+        blocked.undo()
+        blocked.undo()
+        assertTrue(HintSolver.solve(blocked.position()) is HintSolver.Result.Solution)
+    }
+
+    private fun solution(game: SortGame): List<SortGame.Move> {
+        val result = HintSolver.solve(game.position())
+        assertTrue("Stage ${game.stage.number}, ${game.moves} moves: $result", result is HintSolver.Result.Solution)
+        return (result as HintSolver.Result.Solution).moves
     }
 
     private fun layoutKey(tubes: List<List<Ball>>): String {
@@ -103,6 +125,6 @@ class StagesTest {
 }
 
 internal fun SortGame.play(move: SortGame.Move) {
-    tap(move.from)
-    assertTrue("Illegal move $move on ${snapshot()}", tap(move.to) is SortGame.Tap.Moved)
+    if (selected != move.from) tap(move.from)
+    assertTrue("Illegal move $move on ${position()}", tap(move.to) is SortGame.Tap.Moved)
 }

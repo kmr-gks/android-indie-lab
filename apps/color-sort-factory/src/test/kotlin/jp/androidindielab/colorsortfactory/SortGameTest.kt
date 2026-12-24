@@ -145,6 +145,82 @@ class SortGameTest {
         assertEquals(board(SortGame(originalStage)), board(restored))
     }
 
+    @Test
+    fun shippingRejectsAnEarlyCompletionAndLocksOnlyTheShippedTube() {
+        val stage = Stage(
+            0, 0, listOf(List(3) { Ball.RED }, List(3) { Ball.BLUE },
+                listOf(Ball.RED), listOf(Ball.BLUE), emptyList()),
+            shipping = listOf(Ball.BLUE, Ball.RED),
+        )
+        val game = SortGame(stage)
+        game.tap(2)
+        assertEquals(SortGame.Tap.Rejected(0, Ball.BLUE), game.tap(0))
+        assertEquals(stage.tubes, game.snapshot())
+        assertEquals(0, game.moves)
+        assertEquals(2, game.selected)
+        assertTrue(game.canMove(2, 4))
+        game.clearSelection()
+        game.play(SortGame.Move(3, 1))
+        assertTrue(game.isShipped(1))
+        assertEquals(1, game.shipped)
+        assertFalse(game.canMove(1, 4))
+        game.tap(1)
+        assertNull(game.selected)
+        assertTrue(game.canMove(2, 0))
+        game.undo()
+        assertFalse(game.isShipped(1))
+        assertEquals(0, game.shipped)
+        assertFalse(game.canMove(2, 0))
+
+        val basic = SortGame(stage.copy(shipping = emptyList()))
+        basic.play(SortGame.Move(3, 1))
+        assertTrue(basic.canMove(1, 4))
+    }
+
+    @Test
+    fun conveyorIsOneWayAndUndoRestoresTheHeadAndTheShipment() {
+        val stage = Stage(
+            0, 3, listOf(List(3) { Ball.RED }, List(3) { Ball.BLUE }, emptyList(), emptyList()),
+            shipping = listOf(Ball.BLUE, Ball.RED), conveyor = listOf(Ball.RED, Ball.BLUE),
+        )
+        val game = SortGame(stage)
+        val feed = game.conveyorSource
+        assertFalse(game.canMove(1, feed))
+        assertFalse(game.canMove(feed, 1))
+        game.tap(feed)
+        assertEquals(SortGame.Tap.Rejected(0, Ball.BLUE), game.tap(0))
+        assertEquals(stage.conveyor, game.conveyor)
+        assertEquals(0, game.moves)
+        game.clearSelection()
+        game.play(SortGame.Move(feed, 2))
+        assertEquals(listOf(Ball.BLUE), game.conveyor)
+        assertFalse(game.cleared)
+        game.play(SortGame.Move(feed, 1))
+        assertTrue(game.conveyor.isEmpty())
+        assertFalse(game.cleared)
+        assertFalse(game.canMove(feed, 3))
+        game.play(SortGame.Move(2, 0))
+        assertTrue(game.cleared)
+        assertEquals(2, game.shipped)
+
+        val restored = SortGame.restore(stage, game.save())
+        assertEquals(game.position(), restored.position())
+        restored.undo()
+        assertEquals(1, restored.shipped)
+        restored.undo()
+        assertEquals(listOf(Ball.BLUE), restored.conveyor)
+        assertEquals(0, restored.shipped)
+        assertEquals(listOf(Ball.RED), restored.contents(2))
+        restored.undo()
+        assertEquals(stage.conveyor, restored.conveyor)
+        assertEquals(stage.tubes, restored.snapshot())
+        restored.play(SortGame.Move(feed, 2))
+        restored.reset()
+        assertEquals(SortGame(stage).position(), restored.position())
+        assertEquals(0, restored.moves)
+        assertNull(SortGame.replay(stage, intArrayOf(-1, feed * game.tubeCount)))
+    }
+
     private fun board(game: SortGame) = List(game.tubeCount, game::contents)
 
     private fun boardKey(game: SortGame) =

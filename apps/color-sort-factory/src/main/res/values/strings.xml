@@ -1,6 +1,17 @@
 <resources>
     <string name="app_name">Color Sort Factory</string>
     <string name="instructions">同じ色のボールを容器に4個ずつそろえよう</string>
+    <string name="shipping_instructions">表示の順に4個そろえよう。出荷済みの球は取り出せません。</string>
+    <string name="conveyor_instructions">コンベアをタップして先頭の球を容器へ。列を空にして全色そろえよう。</string>
+    <string name="combined_instructions">コンベアの先頭からボールを取り、表示の順に出荷しよう。</string>
+    <string name="shipping_order">出荷順</string>
+    <string name="shipping_progress">出荷順、%1$s。出荷済み %2$d / %3$d</string>
+    <string name="shipping_next">%1$s。次は%2$s</string>
+    <string name="conveyor">コンベア</string>
+    <string name="conveyor_contents">コンベア、先頭から%1$s</string>
+    <string name="conveyor_empty">コンベアは空</string>
+    <string name="shipping_rejected">先に%1$sを出荷　手数 %2$d</string>
+    <string name="hint_conveyor">コンベアから容器%1$dへ　手数 %2$d</string>
     <string name="moves">手数 %1$d</string>
     <string name="cleared">出荷完了！　手数 %1$d・自己最少 %2$d</string>
     <string name="final_clear">全ステージ完了！　手数 %1$d・自己最少 %2$d</string>
@@ -10,9 +21,13 @@
     <string name="stage_open">ステージ %1$d　未クリア、次に遊ぶステージ</string>
     <string name="stage_locked">ステージ %1$d　未解放</string>
     <string name="stage_cleared">ステージ %1$d　クリア済み・最少 %2$d手</string>
-    <string name="stage_tile_cleared">%1$d\n✓ %2$d手</string>
-    <string name="stage_tile_next">%1$d\n▶ 次</string>
-    <string name="stage_tile_locked">%1$d\n未解放</string>
+    <string name="stage_tile_cleared">%1$d%2$s\n✓ %3$d手</string>
+    <string name="stage_tile_next">%1$d%2$s\n▶ 次</string>
+    <string name="stage_tile_locked">%1$d%2$s\n未解放</string>
+    <string name="stage_rule_legend">順：出荷順　帯：コンベア</string>
+    <string name="stage_mark_shipping">順</string>
+    <string name="stage_mark_conveyor">帯</string>
+    <string name="stage_description_rules">%1$s、%2$s</string>
     <string name="stage_summary">クリア %1$d / %2$d</string>
     <string name="next_stage">次のステージ</string>
     <string name="hint">ヒント</string>
@@ -21,7 +36,7 @@
     <string name="hint_source">ヒントの移動元</string>
     <string name="hint_destination">ヒントの移動先</string>
     <string name="hint_container">%1$s、%2$s</string>
-    <string name="hint_unsolvable">この盤面からはクリアできません。「元に戻す」で戻ってください。手数 %1$d</string>
+    <string name="hint_unsolvable">行き止まりです。元に戻してください。手数 %1$d</string>
     <string name="hint_limited">探索の上限に達しました。手数 %1$d</string>
     <string name="save_failed">進捗を保存できませんでした</string>
     <string name="feedback_with_warning">%1$s\n%2$s</string>
@@ -31,6 +46,7 @@
     <string name="again">もう一度</string>
     <string name="container_number">%1$02d</string>
     <string name="container">容器%1$d、%2$s</string>
+    <string name="container_shipped">容器%1$d、出荷済み、%2$s</string>
     <string name="container_contents">上から、%1$s</string>
     <string name="container_empty">空</string>
     <string name="ball_separator">、</string>

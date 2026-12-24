@@ -27,6 +27,7 @@ class FactoryActivity : Activity() {
         content.addView(factoryLabel(16f).apply { setText(R.string.stage_select) })
         summary = factoryLabel(16f, 0xFFFFD479.toInt())
         content.addView(summary)
+        content.addView(factoryLabel(12f).apply { setText(R.string.stage_rule_legend) })
         stages = Stages.all.map { stage ->
             factoryControl(0) { play(stage.number) }.apply {
                 isAllCaps = false
@@ -76,19 +77,33 @@ class FactoryActivity : Activity() {
         super.onResume()
         val progress = FactoryProgress(progressPreferences().all)
         stages.forEachIndexed { index, button ->
-            val number = index + 1
+            val stage = Stages.all[index]
+            val number = stage.number
+            val marks = buildString {
+                if (stage.shipping.isNotEmpty()) append(getString(R.string.stage_mark_shipping))
+                if (stage.conveyor.isNotEmpty()) append(getString(R.string.stage_mark_conveyor))
+            }
+            val suffix = if (marks.isEmpty()) "" else " $marks"
+            val rules = buildList {
+                if (stage.shipping.isNotEmpty()) add(getString(R.string.shipping_order))
+                if (stage.conveyor.isNotEmpty()) add(getString(R.string.conveyor))
+            }
             val best = progress.bestMoves(number)
             button.isEnabled = progress.isUnlocked(number)
             button.text = when {
-                best != null -> getString(R.string.stage_tile_cleared, number, best)
-                button.isEnabled -> getString(R.string.stage_tile_next, number)
-                else -> getString(R.string.stage_tile_locked, number)
+                best != null -> getString(R.string.stage_tile_cleared, number, suffix, best)
+                button.isEnabled -> getString(R.string.stage_tile_next, number, suffix)
+                else -> getString(R.string.stage_tile_locked, number, suffix)
             }
-            button.contentDescription = when {
+            val description = when {
                 best != null -> getString(R.string.stage_cleared, number, best)
                 button.isEnabled -> getString(R.string.stage_open, number)
                 else -> getString(R.string.stage_locked, number)
             }
+            button.contentDescription = if (rules.isEmpty()) description else getString(
+                R.string.stage_description_rules, description,
+                rules.joinToString(getString(R.string.ball_separator)),
+            )
         }
         val done = progress.nextUncleared?.minus(1) ?: Stages.all.size
         summary.text = if (done == Stages.all.size) getString(R.string.all_cleared)

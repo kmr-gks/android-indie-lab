@@ -54,7 +54,7 @@ class FactoryProgressTest {
             assertFalse(progress.isUnlocked(stage.number + 2))
         }
         assertNull(progress.nextUncleared)
-        assertFalse(progress.isUnlocked(31))
+        assertFalse(progress.isUnlocked(61))
 
         val replay = progress.open(1)
         assertFalse(replay.cleared)
@@ -77,11 +77,11 @@ class FactoryProgressTest {
     @Test
     fun invalidRecordsFallBackAndCannotUnlockStages() {
         val disk = mutableMapOf<String, Any?>(
-            "active" to "2",
-            "best.1" to "2",
-            "best.2" to "20",
-            "board.1" to "-1,0",
-            "board.2" to true,
+            "campaign2.active" to "2",
+            "campaign2.best.1" to "2",
+            "campaign2.best.2" to "20",
+            "campaign2.board.1" to "-1,0",
+            "campaign2.board.2" to true,
         )
         val progress = FactoryProgress(disk)
         assertEquals(1, progress.resumeStage())
@@ -96,9 +96,56 @@ class FactoryProgressTest {
         assertEquals(2, FactoryProgress(disk).resumeStage())
         assertFalse(FactoryProgress(disk).isUnlocked(3))
         assertEquals(Stages[2].tubes, FactoryProgress(disk).open(2).snapshot())
-        disk["board.1"] = game.save().joinToString(",") + ",3"
+        disk["campaign2.board.1"] = game.save().joinToString(",") + ",3"
         assertFalse(FactoryProgress(disk).open(1, keepClearedBoard = true).cleared)
     }
 
-    private fun solution(game: SortGame) = (HintSolver.solve(game.snapshot()) as HintSolver.Result.Solution).moves
+    @Test
+    fun legacyRecordsCannotUnlockOrRestoreIntoTheNewCampaign() {
+        val legacy = mutableMapOf<String, Any?>(
+            "active" to "2", "best.1" to "4", "board.1" to "-1,3",
+            "board.2" to "-1,3",
+        )
+        val progress = FactoryProgress(legacy)
+        assertEquals(1, progress.resumeStage())
+        assertEquals(0, progress.open(1).moves)
+        assertNull(progress.bestMoves(1))
+        assertFalse(progress.isUnlocked(2))
+        val game = progress.open(1)
+        game.play(solution(game).first())
+        legacy.putAll(progress.record(game))
+        assertEquals(game.position(), FactoryProgress(legacy).open(1).position())
+        assertEquals("4", legacy["best.1"])
+    }
+
+    @Test
+    fun persistsCombinedStageSelectionAndUndoHistory() {
+        val disk = mutableMapOf<String, String?>()
+        for (number in 1 until Stages.firstCombined) {
+            disk["campaign2.best.$number"] = Stages[number].minimumMoves.toString()
+        }
+        val progress = FactoryProgress(disk)
+        val game = progress.open(Stages.firstCombined)
+        val route = solution(game)
+        val sourceMove = route.indexOfFirst { it.from == game.conveyorSource }
+        route.take(sourceMove + 1).forEach(game::play)
+        game.tap(game.conveyorSource)
+        disk.putAll(progress.record(game))
+
+        val restored = FactoryProgress(disk).open(Stages.firstCombined)
+        assertEquals(game.position(), restored.position())
+        assertEquals(game.conveyorSource, restored.selected)
+        assertEquals(sourceMove + 1, restored.moves)
+        restored.undo()
+        assertEquals(game.conveyor.size + 1, restored.conveyor.size)
+
+        for (bad in listOf("99", "0,999", "-1,broken", "-1,-1")) {
+            disk["campaign2.board.${Stages.firstCombined}"] = bad
+            val clean = FactoryProgress(disk).open(Stages.firstCombined)
+            assertEquals(0, clean.moves)
+            assertEquals(clean.stage.conveyor, clean.conveyor)
+        }
+    }
+
+    private fun solution(game: SortGame) = (HintSolver.solve(game.position()) as HintSolver.Result.Solution).moves
 }
