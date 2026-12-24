@@ -8,6 +8,8 @@ internal const val BALL_RADIUS = 0.23
 private const val STEP_SECONDS = 1.0 / TICKS_PER_SECOND
 private const val MAX_SPEED = 4.8
 private const val REBOUND = 0.32
+internal const val SPRING_GLIDE_TICKS = TICKS_PER_SECOND * 2 / 5
+private const val SPRING_RESET_CLEARANCE = BALL_RADIUS + 0.04
 private const val CONTACT_EPSILON = 1e-8
 private const val RESPAWN_TICKS = TICKS_PER_SECOND / 2
 
@@ -34,11 +36,26 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
         private set
     var falls = 0
         private set
+    var lastSpring = -1
+        private set
+    var springTick = -TICKS_PER_SECOND
+        private set
+
+    var springGlideTicks = 0
+        private set
 
     private var lastImpact = -TICKS_PER_SECOND
+    private var springContact = -1
+    private var gateHold = false
+    private val springArmed = BooleanArray(course.springs.size) { true }
     private val shuttleOffsets = DoubleArray(course.shuttles.size) { course.shuttles[it].offset(0.0) }
 
     fun tilt(horizontal: Double, vertical: Double) {
+        if (!horizontal.isFinite() || !vertical.isFinite()) {
+            tiltX = 0.0
+            tiltY = 0.0
+            return
+        }
         val length = hypot(horizontal, vertical).coerceAtLeast(1.0)
         tiltX = horizontal / length
         tiltY = vertical / length
@@ -61,13 +78,44 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
             return
         }
 
+        for ((index, spring) in course.springs.withIndex()) {
+            if (springArmed[index]) continue
+            val wall = spring.wall
+            val dx = x - x.coerceIn(wall.left, wall.right)
+            val dy = y - y.coerceIn(wall.top, wall.bottom)
+            if (dx * dx + dy * dy > SPRING_RESET_CLEARANCE * SPRING_RESET_CLEARANCE) springArmed[index] = true
+        }
+
+        if (springGlideTicks > 0) {
+            springGlideTicks--
+        } else {
+            applyAcceleration()
+        }
+
+        move(horizontal = true)
+        move(horizontal = false)
+
+        for (index in course.holes.indices) {
+            val (center, radius) = course.holes[index]
+            if (inside(center, radius)) {
+                fall()
+                return
+            }
+        }
+        if (inside(course.exit, EXIT_RADIUS)) {
+            cleared = true
+            onEvent(RollEvent.CLEAR)
+        }
+    }
+
+    private fun applyAcceleration() {
         var accelerationX = tiltX * 5.5
         var accelerationY = tiltY * 5.5
         for (index in course.boosts.indices) {
-            val (area, boostX, boostY) = course.boosts[index]
+            val (area, boostX, boostY, strength) = course.boosts[index]
             if (x in area.left..area.right && y in area.top..area.bottom) {
-                accelerationX += boostX * 4.8
-                accelerationY += boostY * 4.8
+                accelerationX += boostX * 4.8 * strength
+                accelerationY += boostY * 4.8 * strength
             }
         }
         velocityX = (velocityX + accelerationX * STEP_SECONDS) * (1.0 - 2.6 * STEP_SECONDS)
@@ -80,30 +128,34 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
             velocityX = 0.0
             velocityY = 0.0
         }
+    }
 
-        val targetX = x + velocityX * STEP_SECONDS
-        x = sweep(x, y, targetX, horizontal = true)
-        if (x != targetX) {
-            impact(velocityX)
-            velocityX *= -REBOUND
-        }
-        val targetY = y + velocityY * STEP_SECONDS
-        y = sweep(y, x, targetY, horizontal = false)
-        if (y != targetY) {
-            impact(velocityY)
-            velocityY *= -REBOUND
-        }
-
-        for (index in course.holes.indices) {
-            val (center, radius) = course.holes[index]
-            if (inside(center, radius)) {
-                fall()
-                return
-            }
-        }
-        if (inside(course.exit, EXIT_RADIUS)) {
-            cleared = true
-            onEvent(RollEvent.CLEAR)
+    private fun move(horizontal: Boolean) {
+        val from = if (horizontal) x else y
+        val across = if (horizontal) y else x
+        val speed = if (horizontal) velocityX else velocityY
+        val target = from + speed * STEP_SECONDS
+        springContact = -1
+        gateHold = false
+        val end = sweep(from, across, target, horizontal)
+        if (horizontal) x = end else y = end
+        if (end == target) return
+        // The glide preserves launch velocity, but a solid contact ends it before applying the response.
+        springGlideTicks = 0
+        if (springContact >= 0) {
+            // Replace both components. The launch uses the same speed cap as the rest of the run.
+            val direction = course.springs[springContact].direction
+            velocityX = direction.x * MAX_SPEED
+            velocityY = direction.y * MAX_SPEED
+            springArmed[springContact] = false
+            lastSpring = springContact
+            springTick = ticks
+            springGlideTicks = SPRING_GLIDE_TICKS
+            impact(MAX_SPEED)
+        } else {
+            impact(speed)
+            val rebound = if (gateHold) 0.0 else -REBOUND
+            if (horizontal) velocityX *= rebound else velocityY *= rebound
         }
     }
 
@@ -123,6 +175,7 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
     private fun fall() {
         falls++
         respawnTicks = RESPAWN_TICKS
+        springGlideTicks = 0
         x = course.start.x
         y = course.start.y
         velocityX = 0.0
@@ -157,6 +210,7 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
                 position <= before + CONTACT_EPSILON && position > after
             }
             if (!hit) continue
+            springGlideTicks = 0
 
             // Move with the leading face. If a second surface blocks the push, restart at the safe spawn.
             val pushed = sweep(position, across, after, horizontal, ignoredShuttle = index)
@@ -199,7 +253,39 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
             val dy = if (shuttle.horizontal) 0.0 else offset
             end = stopAt(shuttle.wall, dx, dy, from, across, end, horizontal)
         }
+        for (gate in course.gates) {
+            val stop = stopAtGate(gate, from, across, end, horizontal)
+            if (stop == from && stop != end) gateHold = true
+            end = stop
+        }
+        for ((index, spring) in course.springs.withIndex()) {
+            val stop = stopAt(spring.wall, 0.0, 0.0, from, across, end, horizontal)
+            if (stop == end) continue
+            val direction = spring.direction
+            // A ball held against the spring by another surface must separate before it can fire again.
+            val launch = springGlideTicks == 0 && springArmed[index] &&
+                direction.horizontal == horizontal && direction.positive == (target < from)
+            // Shuttles treat springs as solid. A blocked push restarts the run at the spawn.
+            if (ignoredShuttle < 0) springContact = if (launch) index else -1
+            end = stop
+        }
         return end
+    }
+
+    private fun stopAtGate(gate: Gate, from: Double, across: Double, end: Double, horizontal: Boolean): Double {
+        if (end == from) return end
+        val wall = gate.wall
+        val alongArrow = horizontal == gate.direction.horizontal
+        if (alongArrow && (end > from) == gate.direction.positive) return end
+        val padding = if (horizontal) clearance(across, wall.top, wall.bottom)
+        else clearance(across, wall.left, wall.right)
+        val near = if (horizontal) wall.left else wall.top
+        val far = if (horizontal) wall.right else wall.bottom
+        if (padding > 0.0 && from > near - padding + CONTACT_EPSILON && from < far + padding - CONTACT_EPSILON) {
+            // After entering in the permitted direction, the ball can stop or leave sideways.
+            return if (alongArrow) from else end
+        }
+        return stopAt(wall, 0.0, 0.0, from, across, end, horizontal)
     }
 
     private fun stopAt(

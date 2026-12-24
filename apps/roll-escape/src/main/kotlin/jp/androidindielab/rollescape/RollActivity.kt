@@ -60,6 +60,11 @@ class RollActivity : Activity() {
     private var soundEnabled = true
     private var resultTicks = 0
     private var shownTenths = -1
+    private lateinit var selection: ScrollView
+    private lateinit var stageButtons: List<Button>
+    private var selectionStage = -1
+    private var selectionOffset = 0
+    private var selectionFocus = -1
     private val frame = Runnable {
         framePosted = false
         if (canAnimate()) {
@@ -84,6 +89,9 @@ class RollActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::backFromGame)
         }
+        selectionStage = savedInstanceState?.getInt("selectionStage", -1) ?: -1
+        selectionOffset = savedInstanceState?.getInt("selectionOffset") ?: 0
+        selectionFocus = savedInstanceState?.getInt("selectionFocus", -1) ?: -1
         val stage = savedInstanceState?.getInt("stage", -1) ?: -1
         if (!progress.unlocked(stage)) {
             showSelection()
@@ -94,6 +102,10 @@ class RollActivity : Activity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        if (screen == Screen.SELECT) rememberSelection()
+        outState.putInt("selectionStage", selectionStage)
+        outState.putInt("selectionOffset", selectionOffset)
+        outState.putInt("selectionFocus", selectionFocus)
         if (screen != Screen.SELECT) {
             outState.putInt("stage", index)
             outState.putInt("result", resultTicks)
@@ -128,6 +140,7 @@ class RollActivity : Activity() {
     }
 
     private fun showSelection() {
+        val returning = screen != Screen.SELECT
         stopFrames()
         screen = Screen.SELECT
         val content = column()
@@ -136,37 +149,40 @@ class RollActivity : Activity() {
             setText(R.string.choose_stage)
             setPadding(0, dp(4), 0, dp(12))
         })
-        val columns = if (resources.configuration.screenWidthDp >= 620) 3 else 2
-        for (first in courses.indices step columns) {
-            val row = LinearLayout(this).apply { isBaselineAligned = false }
-            content.addView(row)
-            for (stage in first until first + columns) {
-                val params = LinearLayout.LayoutParams(0, MATCH, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
-                if (stage >= courses.size) {
-                    row.addView(Space(this), params)
-                    continue
+        val findNext = nextUnclearedStage()
+        val reveal = when {
+            returning && resultTicks > 0 && findNext == index + 1 -> findNext
+            returning -> index
+            selectionStage < 0 -> findNext
+            else -> selectionFocus
+        }
+        stageButtons = courses.indices.map { stage ->
+            val number = stage + 1
+            val stars = progress.stars(stage)
+            val unlocked = progress.unlocked(stage)
+            val label = getString(R.string.stage_number, number)
+            control(0) {
+                rememberSelection()
+                openStage(stage)
+            }.apply {
+                val detail = when {
+                    !unlocked -> getString(R.string.locked)
+                    stars > 0 -> starLabel(stars)
+                    else -> ""
                 }
-                val number = stage + 1
-                val stars = progress.stars(stage)
-                val unlocked = progress.unlocked(stage)
-                val label = getString(R.string.stage_number, number)
-                val button = control(0) { openStage(stage) }.apply {
-                    text = when {
-                        !unlocked -> "$label\n${getString(R.string.locked)}"
-                        stars > 0 -> "$label\n${starLabel(stars)}"
-                        else -> label
-                    }
-                    isEnabled = unlocked
-                    contentDescription = when {
-                        !unlocked -> getString(R.string.stage_locked_description, number)
-                        stars == 0 -> getString(R.string.stage_new_description, number)
-                        else -> getString(R.string.stage_record_description, number, stars, elapsed(progress.best(stage)))
-                    }
-                    minHeight = dp(64)
+                text = if (detail.isEmpty()) label else "$label\n$detail"
+                isEnabled = unlocked
+                contentDescription = when {
+                    !unlocked -> getString(R.string.stage_locked_description, number)
+                    stars == 0 -> getString(R.string.stage_new_description, number)
+                    else -> getString(R.string.stage_record_description, number, stars, elapsed(progress.best(stage)))
                 }
-                row.addView(button, params)
+                minWidth = dp(48)
+                minHeight = dp(56)
+                maxLines = 2
             }
         }
+        content.addView(StageGrid(stageButtons))
         lateinit var sound: Button
         sound = control(soundLabel()) {
             soundEnabled = !soundEnabled
@@ -177,7 +193,87 @@ class RollActivity : Activity() {
         }
         content.addView(sound, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(12) })
         content.addView(privacyPolicyButton(PRIVACY_POLICY_URL, SECONDARY), LinearLayout.LayoutParams(MATCH, WRAP))
-        installScreen(content)
+        selection = scrolling(content)
+        val scroll = selection
+        scroll.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(view: View, left: Int, top: Int, right: Int, bottom: Int,
+                oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int) {
+                view.removeOnLayoutChangeListener(this)
+                val anchor = stageButtons.getOrNull(selectionStage)
+                if (anchor != null) scroll.scrollTo(0, rowTop(anchor) + selectionOffset.coerceAtMost(anchor.height - 1))
+                val button = stageButtons.getOrNull(reveal) ?: return
+                val rowTop = rowTop(button)
+                val viewport = scroll.height - scroll.paddingTop - scroll.paddingBottom
+                when {
+                    rowTop < scroll.scrollY -> scroll.scrollTo(0, rowTop)
+                    rowTop + button.height > scroll.scrollY + viewport ->
+                        scroll.scrollTo(0, rowTop + button.height - viewport)
+                }
+            }
+        })
+        fitGameScreen(scroll, getColor(R.color.roll_background))
+    }
+
+    private fun rowTop(button: Button): Int {
+        val row = button.parent as View
+        val grid = row.parent as View
+        return button.top + row.top + grid.top
+    }
+
+    private fun nextUnclearedStage(): Int =
+        courses.indices.firstOrNull { progress.unlocked(it) && progress.best(it) == 0 } ?: courses.lastIndex
+
+    private fun rememberSelection() {
+        val scrollY = selection.scrollY
+        val first = stageButtons.indexOfFirst { rowTop(it) + it.height > scrollY }
+        if (first < 0) return
+        selectionStage = first
+        selectionOffset = scrollY - rowTop(stageButtons[first])
+        val next = nextUnclearedStage()
+        val button = stageButtons[next]
+        val viewport = selection.height - selection.paddingTop - selection.paddingBottom
+        selectionFocus = if (rowTop(button) >= scrollY && rowTop(button) + button.height <= scrollY + viewport) next else -1
+    }
+
+    @SuppressLint("ViewConstructor")
+    private inner class StageGrid(private val buttons: List<Button>) : LinearLayout(this@RollActivity) {
+        private var columns = 0
+
+        init {
+            orientation = VERTICAL
+        }
+
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            val margin = dp(3)
+            val button = buttons.first()
+            val textWidth = listOf(getString(R.string.locked), starLabel(3), starLabel(2), starLabel(1))
+                .maxOf(button.paint::measureText)
+            val cellWidth = maxOf(dp(82), kotlin.math.ceil(textWidth).toInt() +
+                button.paddingLeft + button.paddingRight + 2 * margin + dp(2))
+            val count = (MeasureSpec.getSize(widthSpec) / cellWidth).coerceIn(1, 6)
+            if (count != columns) {
+                for (buttonInGrid in buttons) (buttonInGrid.parent as? ViewGroup)?.removeView(buttonInGrid)
+                removeAllViews()
+                columns = count
+                val lineHeight = button.paint.fontMetricsInt.run { bottom - top }
+                val height = maxOf(dp(56), 2 * lineHeight + button.paddingTop + button.paddingBottom)
+                for (group in buttons.chunked(columns)) {
+                    val row = LinearLayout(this@RollActivity).apply {
+                        isBaselineAligned = false
+                        weightSum = columns.toFloat()
+                    }
+                    addView(row, LayoutParams(MATCH, WRAP))
+                    repeat(columns) { index ->
+                        val cell = group.getOrNull(index) ?: Space(this@RollActivity)
+                        row.addView(cell, LayoutParams(0, height, 1f).apply {
+                            setMargins(margin, margin, margin, margin)
+                        })
+                    }
+                }
+            }
+            super.onMeasure(widthSpec, heightSpec)
+        }
+
     }
 
     private fun openStage(stage: Int, initial: Screen = Screen.PLAY, restoredResult: Int = 0) {
@@ -240,6 +336,8 @@ class RollActivity : Activity() {
                 2 -> R.string.hole_hint
                 3 -> R.string.shuttle_hint
                 4 -> R.string.boost_hint
+                13 -> R.string.spring_hint
+                17 -> R.string.gate_hint
                 else -> R.string.course_hint
             })
             setPadding(0, dp(5), 0, dp(5))
@@ -257,9 +355,6 @@ class RollActivity : Activity() {
         updateScreenState()
         fitGameScreen(content, getColor(R.color.roll_background))
     }
-
-    private fun installScreen(content: LinearLayout) =
-        fitGameScreen(scrolling(content), getColor(R.color.roll_background))
 
     private fun scrolling(content: LinearLayout, shareHeight: Boolean = false): ScrollView =
         object : ScrollView(this) {

@@ -22,6 +22,18 @@ class RollProgressTest {
         assertFalse(progress.unlocked(2))
     }
 
+    @Test fun tenStageSaveRetainsTimesAndStarsAndUnlocksEleven() {
+        val times = listOf(1200, 3000, 3700, 1100, 2100, 6600, 3000, 3800, 5500, 4200)
+        val originalStars = listOf(3, 2, 1, 3, 2, 1, 3, 2, 1, 3)
+        val saved = times.mapIndexed { index, ticks -> "stage_${index + 1}_ticks" to ticks }.toMap()
+        val progress = RollProgress(saved, preview = false)
+        assertEquals(times, (0..9).map(progress::best))
+        assertEquals(originalStars, (0..9).map(progress::stars))
+        assertTrue((0..10).all(progress::unlocked))
+        assertEquals(0, progress.best(10))
+        assertTrue((11..29).none(progress::unlocked))
+    }
+
     @Test fun starsHaveInclusiveDeadlines() {
         val course = courses.first()
         assertEquals(3, course.stars(course.goldSeconds * TICKS_PER_SECOND))

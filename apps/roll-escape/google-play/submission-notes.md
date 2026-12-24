@@ -1,15 +1,15 @@
 # Roll & Escape の Google Play 提出メモ
 
-掲載名は「Roll & Escape ボール転がしパズル」、端末での表示名は「Roll & Escape」です。日本語の[掲載文](store-listing.md)を使用します。通常版のアプリ ID は `jp.androidindielab.rollescape` です。全ステージ解放済みの「R&E 試遊版」（`jp.androidindielab.rollescape.preview`）は確認用です。Google Play には通常版の AAB を提出します。
+全30ステージです。掲載名は「Roll & Escape ボール転がしパズル」、端末での表示名は「Roll & Escape」です。日本語の[掲載文](store-listing.md)を使用します。通常版のアプリ ID は `jp.androidindielab.rollescape` です。全ステージ解放済みの「R&E 試遊版」（`jp.androidindielab.rollescape.preview`）は確認用です。Google Play には通常版の AAB を提出します。
 
 ## 申告の根拠
 
 | 項目 | 現行ビルドの実装と申告 |
 | --- | --- |
 | データセーフティ | 収集なし、共有なし。通常版のマニフェストにはインターネット通信権限がなく、Gradle の実行時依存はリポジトリ内の `:game-ui` のみ。JUnit はテスト専用。広告、アクセス解析、クラッシュ報告の SDK は含まれない。収集がない場合もフォームとプライバシーポリシーを登録する。[データセーフティ](https://support.google.com/googleplay/android-developer/answer/10787469?hl=ja) |
-| 端末内のデータ | `RollActivity.kt` と `RollProgress.kt` は端末内の `roll.progress` に各ステージの最短タイム（計時の刻み数）と効果音のオン・オフを保存する。星と解放状況はタイムから算出する。Android の画面復元用の状態にはステージ番号とクリア結果を一時的に保持する。アプリのストレージ消去またはアンインストールで端末内の記録を削除できる。 |
+| 端末内のデータ | `RollActivity.kt` と `RollProgress.kt` は端末内の `roll.progress` に各ステージの最短タイム（計時の刻み数）と効果音のオン・オフを保存する。星と解放状況はタイムから算出する。Android の画面復元用の状態には選択画面のスクロール位置、ステージ番号とクリア結果を一時的に保持する。アプリのストレージ消去またはアンインストールで端末内の記録を削除できる。 |
 | バックアップ | `AndroidManifest.xml` で `android:allowBackup="false"` を指定している。Android 12 以降の一部端末では、OS の端末間移行の対象になる場合がある。[Android のバックアップ](https://developer.android.com/identity/data/autobackup) |
-| 広告・効果音 | 広告を含まない。`RollSounds.kt` は壁との衝突、落下、クリアで、端末内で合成した短い効果音を `AudioTrack` で再生する。マイクや外部音源は使わない。 |
+| 広告・効果音 | 広告を含まない。`RollSounds.kt` は壁との衝突、落下、クリアで、端末内で合成した短い効果音を `AudioTrack` で再生する。バネは衝突音を共用する。マイクや外部音源は使わない。 |
 | アプリへのアクセス | ログイン、アカウント登録、会員制限なし。後続ステージはゲーム内のクリアで順に解放する。確認手順は下記を使用する。[アプリの審査の準備](https://support.google.com/googleplay/android-developer/answer/9859455?hl=ja) |
 | プライバシーポリシー | ステージ選択の「プライバシーポリシー」から公開ページを外部ブラウザーで開く。対応アプリがない端末ではダイアログに URL を表示する。Play Console にも同じ URL を登録する。[公開ポリシー](https://kmr-gks.github.io/android-indie-lab/roll-escape/privacy/) |
 
@@ -18,7 +18,8 @@
 1. 初回起動時のステージ選択で「1」を押します。盤面の中央付近に触れ、そのまま右上へドラッグします。右より上への移動量を少し大きくし、指を止めて傾きを保つと、左下のスタートから右上の出口へボールが転がります。指を離すと傾きが戻ります。
 2. 出口に着くとクリア結果と星が表示されます。「次のステージ」でステージ2を開きます。左下のスタートから右へ転がし、横壁の右端を越えてから上へ傾けると、右上の出口に着きます。「ステージ選択」で戻るとステージ1の星とステージ2の解放を確認できます。
 3. 続けてクリアすると、ステージ3に穴、ステージ4に縞模様の往復する壁、ステージ5に矢印の加速床が登場します。穴に落ちるとスタートに戻り、加速床に乗ると矢印の向きに加速します。プレイ中の「一時停止」で計時が止まり、「再開」で続けられます。
-4. ステージ選択で「効果音 オン／オフ」を切り替えられます。同じ画面の「プライバシーポリシー」は外部ブラウザーで開きます。
+4. ステージ14では3連の矢印がある坂に進むと押し戻されます。右側のバネに当てて左に弾かれた勢いで坂を越えます。ステージ18では扉を矢印の向きに通過できます。
+5. ステージ選択で「効果音 オン／オフ」を切り替えられます。同じ画面の「プライバシーポリシー」は外部ブラウザーで開きます。
 
 ## 開発者が決める項目
 
@@ -40,9 +41,9 @@
 | 掲載順 | 画面 |
 | --- | --- |
 | 1 | [穴](graphics/screenshots/01-holes.png)（ステージ3） |
-| 2 | [往復する壁](graphics/screenshots/02-shuttle.png)（ステージ4） |
-| 3 | [加速床](graphics/screenshots/03-boost.png)（ステージ5） |
-| 4 | [仕掛けの組み合わせ](graphics/screenshots/04-combined.png)（ステージ10） |
+| 2 | [バネと坂](graphics/screenshots/02-spring.png)（ステージ14） |
+| 3 | [一方通行の扉](graphics/screenshots/03-gate.png)（ステージ18） |
+| 4 | [仕掛けの組み合わせ](graphics/screenshots/04-combined.png)（ステージ30。往復する壁、扉、バネと坂） |
 | 5 | [ステージ選択](graphics/screenshots/05-stage-select.png)（クリア記録あり） |
 
 ## 提出前の確認

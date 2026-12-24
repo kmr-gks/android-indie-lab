@@ -78,6 +78,12 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
                 if (shuttle.horizontal) 0f else offset, moving = true)
         }
 
+        for (gate in course.gates) drawGate(canvas, gate)
+        for ((index, spring) in course.springs.withIndex()) {
+            val glide = if (run.lastSpring == index) run.springGlideTicks.toFloat() / SPRING_GLIDE_TICKS else 0f
+            drawSpring(canvas, spring, glide)
+        }
+
         val ballX = if (showExit) course.exit.x.toFloat() else run.x.toFloat()
         val ballY = if (showExit) course.exit.y.toFloat() else run.y.toFloat()
         val radius = BALL_RADIUS.toFloat()
@@ -117,6 +123,10 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
     }
 
     private fun drawBoost(canvas: Canvas, boost: Boost) {
+        if (boost.strength > 1.0) {
+            drawRamp(canvas, boost)
+            return
+        }
         val area = boost.area
         val left = area.left.toFloat()
         val top = area.top.toFloat()
@@ -133,6 +143,89 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
             line(canvas, x - dx * 0.21f - dy * 0.24f, y - dy * 0.21f + dx * 0.24f, x, y, color, 0.06f)
             line(canvas, x - dx * 0.21f + dy * 0.24f, y - dy * 0.21f - dx * 0.24f, x, y, color, 0.06f)
             if (horizontal) x += 0.72f else y += 0.72f
+        }
+    }
+
+    private fun drawRamp(canvas: Canvas, boost: Boost) {
+        val area = boost.area
+        val x = ((area.left + area.right) / 2).toFloat()
+        val y = ((area.top + area.bottom) / 2).toFloat()
+        val dx = boost.x.toFloat()
+        val dy = boost.y.toFloat()
+        rectangle(canvas, area.left.toFloat(), area.top.toFloat(), area.right.toFloat(), area.bottom.toFloat(),
+            0xFF624069.toInt())
+        val span = (if (dx != 0f) area.bottom - area.top else area.right - area.left).toFloat()
+        val groups = (span / 0.85f).toInt().coerceAtLeast(1)
+        for (group in 0 until groups) {
+            val across = span * ((group + 0.5f) / groups - 0.5f)
+            for (chevron in -1..1) {
+                val tipX = x - dy * across + dx * (chevron * 0.2f + 0.08f)
+                val tipY = y + dx * across + dy * (chevron * 0.2f + 0.08f)
+                for (side in -1..1 step 2) {
+                    line(canvas, tipX - dx * 0.13f - dy * side * 0.23f, tipY - dy * 0.13f + dx * side * 0.23f,
+                        tipX, tipY, 0xFFFFD1E8.toInt(), 0.045f)
+                }
+            }
+        }
+    }
+
+    private fun drawGate(canvas: Canvas, gate: Gate) {
+        val area = gate.wall
+        val horizontal = gate.direction.horizontal
+        val color = 0xFF94E9D2.toInt()
+        val length = if (horizontal) area.bottom - area.top else area.right - area.left
+        val count = (length / 0.65).toInt().coerceAtLeast(1)
+        val depth = if (horizontal) area.right - area.left else area.bottom - area.top
+        val size = (depth * 0.32).toFloat()
+        for (i in 0 until count) {
+            val across = ((i + 0.5) * length / count).toFloat()
+            val x = if (horizontal) ((area.left + area.right) / 2).toFloat() else area.left.toFloat() + across
+            val y = if (horizontal) area.top.toFloat() + across else ((area.top + area.bottom) / 2).toFloat()
+            val dx = gate.direction.x * size
+            val dy = gate.direction.y * size
+            line(canvas, x - dx, y - dy, x + dx, y + dy, color, 0.055f)
+            line(canvas, x - dy * 0.64f, y + dx * 0.64f, x + dx, y + dy, color, 0.055f)
+            line(canvas, x + dy * 0.64f, y - dx * 0.64f, x + dx, y + dy, color, 0.055f)
+            // A short bar on the blocked side distinguishes the gate from floor chevrons.
+            line(canvas, x - dx - dy * 0.65f, y - dy + dx * 0.65f,
+                x - dx + dy * 0.65f, y - dy - dx * 0.65f, color, 0.065f)
+        }
+    }
+
+    private fun drawSpring(canvas: Canvas, spring: Spring, flash: Float) {
+        val wall = spring.wall
+        val left = wall.left.toFloat()
+        val top = wall.top.toFloat()
+        val right = wall.right.toFloat()
+        val bottom = wall.bottom.toFloat()
+        val horizontal = spring.direction.horizontal
+        val dx = spring.direction.x.toFloat()
+        val dy = spring.direction.y.toFloat()
+        val color = if (flash > 0f) 0xFFFFF0CC.toInt() else 0xFFF5AD73.toInt()
+        val length = if (horizontal) bottom - top else right - left
+        val depth = if (horizontal) (right - left) / 2 else (bottom - top) / 2
+        val cx = (left + right) / 2
+        val cy = (top + bottom) / 2
+        rectangle(canvas, left, top, right, bottom, 0xFF654058.toInt())
+        var u = -length / 2
+        var v = -depth * 0.55f
+        val segments = (length * 3.6f).toInt().coerceAtLeast(2)
+        for (i in 1..segments) {
+            val nextU = -length / 2 + length * i / segments
+            val nextV = -v
+            line(canvas, cx - dy * u + dx * v, cy + dx * u + dy * v,
+                cx - dy * nextU + dx * nextV, cy + dx * nextU + dy * nextV, color, 0.065f)
+            u = nextU
+            v = nextV
+        }
+        for (i in -1..1) {
+            val across = length * i / 3
+            val baseX = cx - dy * across + dx * (depth + (1f - flash) * 0.28f)
+            val baseY = cy + dx * across + dy * (depth + (1f - flash) * 0.28f)
+            val tipX = baseX + dx * (0.28f + flash * 0.55f)
+            val tipY = baseY + dy * (0.28f + flash * 0.55f)
+            line(canvas, baseX - dy * 0.15f, baseY + dx * 0.15f, tipX, tipY, color, 0.075f)
+            line(canvas, baseX + dy * 0.15f, baseY - dx * 0.15f, tipX, tipY, color, 0.075f)
         }
     }
 
