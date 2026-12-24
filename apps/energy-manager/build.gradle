@@ -1,0 +1,8 @@
+plugins {
+    id 'com.android.application'
+}
+
+ext.qualificationApplicationId = 'jp.androidindielab.energymanager'
+ext.qualificationDataFolders = ['energy-manager']
+
+apply from: rootProject.file('gradle/qualification-app.gradle')

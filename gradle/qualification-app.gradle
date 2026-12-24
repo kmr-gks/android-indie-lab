@@ -1,0 +1,134 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import org.gradle.api.file.FileSystemOperations
+
+import javax.inject.Inject
+
+abstract class GenerateVerifiedStudyAssets extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getStudyConfig()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getQualificationFiles()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @Inject
+    abstract FileSystemOperations getFileSystemOperations()
+
+    @TaskAction
+    void generate() {
+        def parser = new JsonSlurper()
+        def config = parser.parse(studyConfig.get().asFile, 'UTF-8')
+        def filesByName = qualificationFiles.files.collectEntries { [(it.name): it] }
+        def qualifications = [:]
+        config.qualificationIds.each { id ->
+            def source = filesByName["${id}.json".toString()]
+            if (source == null) {
+                throw new GradleException("Missing study content for qualification: ${id}")
+            }
+            def data = parser.parse(source, 'UTF-8')
+            data.questions = data.questions.findAll { it.reviewStatus == 'verified' }
+            if (data.questions) {
+                def subjectIds = data.questions.collect { it.subjectId }.toSet()
+                data.subjects = data.subjects.findAll { it.id in subjectIds }
+                qualifications[id] = data
+            }
+        }
+        if (qualifications.isEmpty()) {
+            throw new GradleException('No verified questions are available for this app. Review questions and set reviewStatus to verified before building with -PquestionScope=verified.')
+        }
+
+        def output = outputDirectory.get().asFile
+        fileSystemOperations.delete { delete(output) }
+        output.mkdirs()
+        config.qualificationIds = qualifications.keySet().toList()
+        new File(output, 'study_app.json').setText(JsonOutput.toJson(config), 'UTF-8')
+        qualifications.each { id, data ->
+            new File(output, "${id}.json").setText(JsonOutput.toJson(data), 'UTF-8')
+        }
+    }
+}
+
+def questionScope = providers.gradleProperty('questionScope').getOrElse('all')
+if (!(questionScope in ['all', 'verified'])) {
+    throw new GradleException("Invalid questionScope '${questionScope}'. Use all or verified.")
+}
+
+def qualificationDirs = qualificationDataFolders.collect {
+    rootProject.file("content/qualifications/${it}")
+}
+
+def releaseKeystore = providers.gradleProperty('releaseKeystore')
+        .orElse(providers.environmentVariable('ANDROID_KEYSTORE_PATH')).getOrNull()
+def releasePassword = providers.gradleProperty('releaseKeystorePassword')
+        .orElse(providers.environmentVariable('ANDROID_KEYSTORE_PASSWORD')).getOrNull()
+def releaseKeyAlias = providers.gradleProperty('releaseKeyAlias')
+        .orElse(providers.environmentVariable('ANDROID_KEY_ALIAS')).getOrNull()
+def releaseKeyPassword = providers.gradleProperty('releaseKeyPassword')
+        .orElse(providers.environmentVariable('ANDROID_KEY_PASSWORD')).getOrNull()
+def requiredSigningValues = [
+        ANDROID_KEYSTORE_PATH: releaseKeystore?.trim(),
+        ANDROID_KEYSTORE_PASSWORD: releasePassword,
+        ANDROID_KEY_ALIAS: releaseKeyAlias,
+]
+if (requiredSigningValues.values().any { it != null } || releaseKeyPassword != null) {
+    def missing = requiredSigningValues.findAll { name, value -> !value }.keySet()
+    if (missing) {
+        throw new GradleException("Missing required release signing settings: ${missing.join(', ')}")
+    }
+}
+
+android {
+    namespace qualificationApplicationId
+    compileSdk 36
+
+    defaultConfig {
+        applicationId qualificationApplicationId
+        minSdk 24
+        targetSdk 36
+        versionCode providers.gradleProperty('releaseVersionCode')
+                .orElse(providers.environmentVariable('ANDROID_VERSION_CODE')).getOrElse('1').toInteger()
+        versionName providers.gradleProperty('releaseVersionName')
+                .orElse(providers.environmentVariable('ANDROID_VERSION_NAME')).getOrElse('0.1.0')
+    }
+
+    if (releaseKeystore != null) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(releaseKeystore)
+                storePassword releasePassword
+                keyAlias releaseKeyAlias
+                keyPassword(releaseKeyPassword ?: releasePassword)
+            }
+        }
+        buildTypes.release.signingConfig = signingConfigs.release
+    }
+
+    def commonResources = rootProject.file('gradle/qualification-app')
+    sourceSets.main.manifest.srcFile(new File(commonResources, 'AndroidManifest.xml'))
+    sourceSets.main.res.srcDir(new File(commonResources, 'res'))
+
+    if (questionScope == 'all') {
+        qualificationDirs.each { sourceSets.main.assets.srcDir(it) }
+    } else {
+        sourceSets.main.assets.setSrcDirs([])
+    }
+}
+
+if (questionScope == 'verified') {
+    androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+        def verifiedAssets = tasks.register("generate${variant.name.capitalize()}VerifiedStudyAssets", GenerateVerifiedStudyAssets) {
+            studyConfig.set(layout.projectDirectory.file('src/main/assets/study_app.json'))
+            qualificationFiles.from(qualificationDirs.collect { fileTree(it) { include '*.json' } })
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(verifiedAssets, { it.outputDirectory })
+    }
+}
+
+dependencies {
+    implementation project(':qualification-learning')
+}

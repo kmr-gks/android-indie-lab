@@ -15,7 +15,8 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = 'android-indie-lab'
-include ':pollution-study', ':qualification-learning', ':color-sort-factory'
+include ':pollution-study', ':energy-manager', ':qualification-learning', ':color-sort-factory'
 project(':pollution-study').projectDir = file('apps/pollution-study')
+project(':energy-manager').projectDir = file('apps/energy-manager')
 project(':qualification-learning').projectDir = file('shared/qualification-learning')
 project(':color-sort-factory').projectDir = file('apps/color-sort-factory')

@@ -5,14 +5,14 @@ import json
 import re
 from pathlib import Path
 
-DOCS = Path(__file__).resolve().parent
-CONTENT = DOCS.parents[1] / "content" / "qualifications"
-OUTPUT = DOCS / "question-review.md"
+ROOT = Path(__file__).resolve().parents[2]
+CONTENT = ROOT / "content" / "qualifications"
+APPS = ("pollution-study", "energy-manager")
 
 INTRO = """# 公開前の問題確認一覧
 
 この一覧は資格データの JSON から生成しています。確認結果は一覧のコピーに記録してください。
-リポジトリのルートで `python3 docs/google-play/generate_question_review.py` を実行すると一覧を作り直せます。
+リポジトリのルートで `python3 tools/qualification-play/generate_question_review.py` を実行すると一覧を作り直せます。
 `--check` を付けると、再生成した内容と現在の一覧を比較できます。
 
 ## 確認と verified への更新
@@ -85,21 +85,21 @@ def append_question(lines, question):
     ])
 
 
-def generate():
-    sources = sorted(CONTENT.glob("*/*.json"), reverse=True)
-    if not sources:
-        raise ValueError("No qualification JSON files found")
+def generate(app, sources):
+    config_path = app / "src/main/assets/study_app.json"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
     lines = [INTRO.rstrip(), ""]
     seen_ids = set()
-    for path in sources:
+    for qualification_id in config["qualificationIds"]:
+        path = sources[qualification_id]
         qualification = json.loads(path.read_text(encoding="utf-8"))
         questions = qualification["questions"]
         category = qualification["examCategory"]
-        source_link = path.relative_to(DOCS.parent.parent).as_posix()
+        source_link = path.relative_to(ROOT).as_posix()
         lines.extend([
             f"## {qualification['name']}（{category}）", "",
             f"問題数：{len(questions)}問（空欄問題は大問単位）", "",
-            f"元データ：[{path.name}](../../{source_link})", "",
+            f"元データ：[{path.name}](../../../{source_link})", "",
         ])
         remaining = {question["id"] for question in questions}
         if len(remaining) != len(questions) or seen_ids.intersection(remaining):
@@ -124,12 +124,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Check the sheet without writing it")
     args = parser.parse_args()
-    generated = generate()
-    if args.check:
-        if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != generated:
-            parser.exit(1, "question-review.md differs from the qualification JSON output\n")
-    else:
-        OUTPUT.write_text(generated, encoding="utf-8")
+    sources = {}
+    for path in sorted(CONTENT.glob("*/*.json")):
+        if path.stem in sources:
+            raise ValueError(f"Duplicate qualification file: {path.name}")
+        sources[path.stem] = path
+    for module in APPS:
+        app = ROOT / "apps" / module
+        output = app / "google-play/question-review.md"
+        generated = generate(app, sources)
+        if args.check:
+            if not output.exists() or output.read_text(encoding="utf-8") != generated:
+                parser.exit(1, f"{module}/google-play/question-review.md differs from the qualification JSON output\n")
+        else:
+            output.write_text(generated, encoding="utf-8")
 
 
 if __name__ == "__main__":
