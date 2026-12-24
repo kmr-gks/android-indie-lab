@@ -74,7 +74,7 @@ func launcherMark(_ context: CGContext) {
     polygon(context, 0x393054, [(23, 39), (60, 23), (86, 60), (49, 83)])
     polygon(context, peach, [(25, 40), (60, 25), (67, 35), (63, 38), (58, 31), (32, 42),
                              (50, 74), (77, 57), (72, 50), (76, 47), (85, 59), (48, 82)])
-    polygon(context, mint, [(58, 45), (68, 41), (67, 46), (73, 49), (71, 53), (65, 50), (63, 55)])
+    polygon(context, mint, [(58, 48), (72, 38), (70, 35), (80, 35), (77, 44), (75, 41), (61, 52)])
     circle(context, 46, 48, 8, 0xFFD6AD)
     circle(context, 43.5, 46, 2.5, paper)
 }
