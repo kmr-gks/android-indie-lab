@@ -47,7 +47,7 @@
 
 ## 提出前の確認
 
-- [ ] GitHub Releases の配布用 APK を実機で確認し、同じリリースの `roll-escape-<version>.aab` を提出する。アプリ ID、versionCode、アップロード鍵での署名、統合済みマニフェスト、実行時依存を照合する。現行の targetSdk は 36。[対象 API レベル](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja)・[Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ja)
+- [ ] GitHub Releases の配布用 APK を実機で確認し、同じリリースの `roll-escape-<version>.aab` を提出する。アプリ ID、versionCode、アップロード鍵での署名、統合済みマニフェスト、実行時依存を照合する。現行の targetSdk は 37。[対象 API レベル](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja)・[Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ja)
 - [ ] アカウントなしで遊べること、進捗と効果音の設定が再起動後も残ること、効果音とオフラインでのプレイを実機で確認する。
 - [ ] 公開後にアプリ内リンクからポリシー本文が開くことを確認し、Play Console に URL を登録する。
 - [ ] 掲載文と画像を登録し、広告・アクセス・データセーフティを申告する。対象年齢、レーティング、配信先と価格を確定し、該当するテストを完了してから審査に提出する。

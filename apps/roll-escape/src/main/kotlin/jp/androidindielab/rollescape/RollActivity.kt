@@ -14,6 +14,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Space
 import android.widget.TextView
 import android.window.OnBackInvokedDispatcher
 import jp.androidindielab.gameui.ControlColors
@@ -142,7 +143,7 @@ class RollActivity : Activity() {
             for (stage in first until first + columns) {
                 val params = LinearLayout.LayoutParams(0, MATCH, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
                 if (stage >= courses.size) {
-                    row.addView(View(this), params)
+                    row.addView(Space(this), params)
                     continue
                 }
                 val number = stage + 1
