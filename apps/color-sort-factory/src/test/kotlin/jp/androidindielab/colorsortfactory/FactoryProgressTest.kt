@@ -101,6 +101,49 @@ class FactoryProgressTest {
     }
 
     @Test
+    fun previewUnlocksEveryStageAndRestoresClearsAndDraftsAcrossGaps() {
+        val disk = mutableMapOf<String, String?>()
+        var progress = FactoryProgress(disk, preview = true)
+        assertTrue((1..60).all(progress::isUnlocked))
+        assertFalse(progress.isUnlocked(0))
+        assertFalse(progress.isUnlocked(61))
+        assertNull(progress.resumeStage())
+
+        val cleared = listOf(60, Stages.firstCombined).map { number ->
+            val game = progress.open(number)
+            solution(game).forEach(game::play)
+            assertTrue(game.cleared)
+            disk.putAll(progress.record(game))
+            progress = FactoryProgress(disk, preview = true)
+            game
+        }
+        assertNull(progress.resumeStage())
+
+        val draft = progress.open(51)
+        solution(draft).take(2).forEach(draft::play)
+        disk.putAll(progress.record(draft))
+
+        val restored = FactoryProgress(disk, preview = true)
+        assertEquals(2, restored.clearedCount)
+        assertNull(restored.bestMoves(1))
+        assertNull(restored.bestMoves(51))
+        for (game in cleared) {
+            assertEquals(game.moves, restored.bestMoves(game.stage.number))
+            assertTrue(restored.open(game.stage.number, keepClearedBoard = true).cleared)
+        }
+        assertEquals(51, restored.resumeStage())
+        assertEquals(draft.position(), restored.open(51).position())
+        assertEquals(draft.moves, restored.open(51).moves)
+
+        val normal = FactoryProgress(disk)
+        assertEquals(0, normal.clearedCount)
+        assertEquals(1, normal.resumeStage())
+        assertFalse(normal.isUnlocked(2))
+        assertFalse(normal.isUnlocked(51))
+        assertNull(normal.bestMoves(60))
+    }
+
+    @Test
     fun legacyRecordsCannotUnlockOrRestoreIntoTheNewCampaign() {
         val legacy = mutableMapOf<String, Any?>(
             "active" to "2", "best.1" to "4", "board.1" to "-1,3",

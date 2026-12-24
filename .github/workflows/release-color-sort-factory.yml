@@ -40,7 +40,7 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platforms;android-36 build-tools;36.0.0'
-      - name: Build and verify signed APK and AAB
+      - name: Build and verify signed APKs and AAB
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -87,19 +87,31 @@ jobs:
             -keystore "$signing_dir/verification.p12" -storepass verification-only
 
           ./gradlew --no-daemon --no-configuration-cache \
-            :color-sort-factory:assembleRelease :color-sort-factory:bundleRelease
+            :color-sort-factory:assembleRelease :color-sort-factory:bundleRelease :color-sort-factory:assemblePreview
 
           outputs=apps/color-sort-factory/build/outputs
           asset="$RUNNER_TEMP/color-sort-factory-$ANDROID_VERSION_NAME"
           cp "$outputs/apk/release/color-sort-factory-release.apk" "$asset.apk"
           cp "$outputs/bundle/release/color-sort-factory-release.aab" "$asset.aab"
+          cp "$outputs/apk/preview/color-sort-factory-preview.apk" "$asset-preview.apk"
 
-          apk_digest=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$asset.apk" |
-            awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
-          if [[ "$apk_digest" != "$upload_digest" ]]; then
-            echo "::error::The APK must be signed by the upload certificate"
-            exit 1
-          fi
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          verify_apk() {
+            local apk=$1 expected_id=$2 apk_digest application_id
+            apk_digest=$("$build_tools/apksigner" verify --print-certs "$apk" |
+              awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
+            if [[ "$apk_digest" != "$upload_digest" ]]; then
+              echo "::error::${apk##*/} must be signed by the upload certificate"
+              exit 1
+            fi
+            application_id=$("$build_tools/aapt2" dump packagename "$apk")
+            if [[ "$application_id" != "$expected_id" ]]; then
+              echo "::error::${apk##*/} has application ID $application_id, expected $expected_id"
+              exit 1
+            fi
+          }
+          verify_apk "$asset.apk" jp.androidindielab.colorsortfactory
+          verify_apk "$asset-preview.apk" jp.androidindielab.colorsortfactory.preview
           jarsigner -verify -strict -keystore "$signing_dir/verification.p12" \
             -storepass verification-only "$asset.aab" expected-signer
       - name: Publish GitHub Release
@@ -111,7 +123,7 @@ jobs:
           tag="color-sort-factory-v$ANDROID_VERSION_NAME"
           commit=$(git rev-parse HEAD)
           asset="color-sort-factory-$ANDROID_VERSION_NAME"
-          assets=("$asset.apk" "$asset.aab")
+          assets=("$asset.apk" "$asset.aab" "$asset-preview.apk")
           # A successful lookup can return no exact match. API failures stop the step.
           tag_object=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/$tag" |
             jq -s --arg ref "refs/tags/$tag" '.[][] | select(.ref == $ref) | .object')
@@ -137,11 +149,12 @@ jobs:
             1)
               if [[ $(jq -r '.[0].draft' <<< "$releases") == false ]]; then
                 if [[ "$tag_commit" == "$commit" ]] && jq -e '
-                  [.[0].assets[] | select(.state == "uploaded" and .size > 0) | .name]
-                  | . as $uploaded
-                  | all($ARGS.positional[]; . as $expected | $uploaded | index($expected) != null)
+                  .[0].assets
+                  | length == ($ARGS.positional | length)
+                    and all(.[]; .state == "uploaded" and .size > 0)
+                    and (map(.name) | sort) == ($ARGS.positional | sort)
                   ' --args "${assets[@]}" <<< "$releases" > /dev/null; then
-                  echo "Release $tag is already published with both assets"
+                  echo "Release $tag is already published with all three assets"
                   exit 0
                 fi
                 echo "::error::Published release $tag does not match the expected tag and assets"

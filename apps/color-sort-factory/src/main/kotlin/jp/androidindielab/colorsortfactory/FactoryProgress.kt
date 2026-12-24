@@ -1,25 +1,29 @@
 package jp.androidindielab.colorsortfactory
 
-internal class FactoryProgress(private val records: Map<String, *>) {
+internal class FactoryProgress(private val records: Map<String, *>, private val preview: Boolean = false) {
     private val best = mutableMapOf<Int, Int>()
     private val invalidBestKeys: List<String>
-    val nextUncleared: Int? get() = (best.size + 1).takeIf { it <= Stages.all.size }
+    val clearedCount: Int get() = best.size
+    val nextUncleared: Int? get() = Stages.all.firstOrNull { it.number !in best }?.number
 
     init {
-        // A record beyond a missing or invalid clear cannot unlock further stages.
         for (stage in Stages.all) {
             val record = string(bestKey(stage.number))?.toIntOrNull()
-            if (record == null || record < stage.minimumMoves) break
+            if (record == null || record < stage.minimumMoves) {
+                // In the campaign, a gap ends the chain of valid clears.
+                if (!preview) break
+                continue
+            }
             best[stage.number] = record
         }
-        invalidBestKeys = Stages.all.drop(best.size).map { bestKey(it.number) }
+        invalidBestKeys = Stages.all.filter { it.number !in best }.map { bestKey(it.number) }
             .filter(records::containsKey)
     }
 
     fun bestMoves(number: Int): Int? = best[number]
 
     fun isUnlocked(number: Int): Boolean =
-        number in 1..minOf(best.size + 1, Stages.all.size)
+        number in 1..Stages.all.size && (preview || number <= clearedCount + 1)
 
     fun resumeStage(): Int? {
         val active = string(ACTIVE)?.toIntOrNull()
@@ -27,7 +31,7 @@ internal class FactoryProgress(private val records: Map<String, *>) {
             val game = savedGame(active)
             if (game != null && game.moves > 0 && !game.cleared) return active
         }
-        return nextUncleared
+        return if (preview) null else nextUncleared
     }
 
     fun open(number: Int, keepClearedBoard: Boolean = false): SortGame {
