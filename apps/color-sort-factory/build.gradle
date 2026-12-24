@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+def releaseKeystore = providers.gradleProperty('releaseKeystore')
+        .orElse(providers.environmentVariable('ANDROID_KEYSTORE_PATH')).getOrNull()
+def releasePassword = providers.gradleProperty('releaseKeystorePassword')
+        .orElse(providers.environmentVariable('ANDROID_KEYSTORE_PASSWORD')).getOrNull()
+def releaseKeyAlias = providers.gradleProperty('releaseKeyAlias')
+        .orElse(providers.environmentVariable('ANDROID_KEY_ALIAS')).getOrNull()
+def releaseKeyPassword = providers.gradleProperty('releaseKeyPassword')
+        .orElse(providers.environmentVariable('ANDROID_KEY_PASSWORD')).getOrNull()
+def requiredSigningValues = [
+        ANDROID_KEYSTORE_PATH: releaseKeystore?.trim(),
+        ANDROID_KEYSTORE_PASSWORD: releasePassword,
+        ANDROID_KEY_ALIAS: releaseKeyAlias,
+]
+if (requiredSigningValues.values().any { it != null } || releaseKeyPassword != null) {
+    def missing = requiredSigningValues.findAll { name, value -> !value }.keySet()
+    if (missing) {
+        throw new GradleException("Missing required release signing settings: ${missing.join(', ')}")
+    }
+}
+
+android {
+    namespace 'jp.androidindielab.colorsortfactory'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'jp.androidindielab.colorsortfactory'
+        minSdk 24
+        targetSdk 36
+        versionCode providers.gradleProperty('releaseVersionCode')
+                .orElse(providers.environmentVariable('ANDROID_VERSION_CODE')).getOrElse('1').toInteger()
+        versionName providers.gradleProperty('releaseVersionName')
+                .orElse(providers.environmentVariable('ANDROID_VERSION_NAME')).getOrElse('0.1.0')
+    }
+
+    if (releaseKeystore != null) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(releaseKeystore)
+                storePassword releasePassword
+                keyAlias releaseKeyAlias
+                keyPassword(releaseKeyPassword ?: releasePassword)
+            }
+        }
+        buildTypes.release.signingConfig = signingConfigs.release
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

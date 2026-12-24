@@ -4,6 +4,9 @@ on:
   pull_request:
     branches: [main]
     types: [closed]
+    paths-ignore:
+      - 'apps/color-sort-factory/**'
+      - '.github/workflows/release-color-sort-factory.yml'
 
 permissions:
   contents: write
