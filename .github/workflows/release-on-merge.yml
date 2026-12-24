@@ -31,7 +31,7 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platforms;android-36 build-tools;36.0.0'
-      - name: Build and verify signed APK and AAB
+      - name: Build and verify signed preview and Play artifacts
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -73,26 +73,65 @@ jobs:
           fi
           upload_digest=$(openssl dgst -sha256 -r "$signing_dir/upload.der" | cut -d ' ' -f 1)
 
-          ./gradlew --no-daemon --no-configuration-cache -PquestionScope=all :pollution-study:assembleRelease :pollution-study:bundleRelease
-
-          outputs=apps/pollution-study/build/outputs
-          apk="$outputs/apk/release/pollution-study-release.apk"
-          aab="$outputs/bundle/release/pollution-study-release.aab"
-          apk_digest=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" |
-            awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
-          if [[ "$apk_digest" != "$upload_digest" ]]; then
-            echo "::error::APK must be signed by the upload certificate"
-            exit 1
-          fi
           # Use the exported certificate under a known alias. jarsigner treats a leading dash as an option.
           keytool -importcert -noprompt -alias expected-signer -file "$signing_dir/upload.der" \
             -keystore "$signing_dir/verification.p12" -storepass verification-only
-          jarsigner -verify -strict -keystore "$signing_dir/verification.p12" \
-            -storepass verification-only "$aab" expected-signer
 
-          asset="$RUNNER_TEMP/pollution-study-$ANDROID_VERSION_NAME-preview"
-          cp "$apk" "$asset.apk"
-          cp "$aab" "$asset.aab"
+          build_artifacts() {
+            local scope=$1 variant=$2
+            local outputs=apps/pollution-study/build/outputs
+            local asset="$RUNNER_TEMP/pollution-study-$ANDROID_VERSION_NAME-$variant"
+            local apk_digest
+
+            ./gradlew --no-daemon --no-configuration-cache "-PquestionScope=$scope" \
+              :pollution-study:assembleRelease :pollution-study:bundleRelease
+
+            # Stage this pair before the next build can replace Gradle's outputs.
+            cp "$outputs/apk/release/pollution-study-release.apk" "$asset.apk"
+            cp "$outputs/bundle/release/pollution-study-release.aab" "$asset.aab"
+
+            apk_digest=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$asset.apk" |
+              awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
+            if [[ "$apk_digest" != "$upload_digest" ]]; then
+              echo "::error::$variant APK must be signed by the upload certificate"
+              exit 1
+            fi
+            jarsigner -verify -strict -keystore "$signing_dir/verification.p12" \
+              -storepass verification-only "$asset.aab" expected-signer
+          }
+
+          build_artifacts all preview
+          build_artifacts verified play
+
+          play="$RUNNER_TEMP/pollution-study-$ANDROID_VERSION_NAME-play"
+          python3 - "$play.apk" "$play.aab" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          for path, prefix in zip(sys.argv[1:], ("assets/", "base/assets/"), strict=True):
+              name = Path(path).name
+              with ZipFile(path) as archive:
+                  config = json.loads(archive.read(prefix + "study_app.json"))
+                  question_files = [prefix + qid + ".json" for qid in config["qualificationIds"]]
+                  packaged_files = [
+                      entry for entry in archive.namelist()
+                      if entry.startswith(prefix) and entry.endswith(".json")
+                  ]
+                  if sorted(packaged_files) != sorted([prefix + "study_app.json", *question_files]):
+                      sys.exit(f"::error::{name} question assets do not match study_app.json")
+
+                  question_count = 0
+                  for entry in question_files:
+                      questions = json.loads(archive.read(entry))["questions"]
+                      if any(question.get("reviewStatus") != "verified" for question in questions):
+                          sys.exit(f"::error::{name} includes unverified questions")
+                      question_count += len(questions)
+                  if question_count == 0:
+                      sys.exit(f"::error::{name} contains no questions")
+                  print(f"{name} contains {question_count} verified questions")
+          PY
       - name: Publish GitHub Release
         shell: bash
         env:
@@ -101,7 +140,8 @@ jobs:
         run: |
           tag="v$ANDROID_VERSION_NAME"
           commit=$(git rev-parse HEAD)
-          asset="pollution-study-$ANDROID_VERSION_NAME-preview"
+          asset="pollution-study-$ANDROID_VERSION_NAME"
+          assets=("$asset-preview.apk" "$asset-preview.aab" "$asset-play.apk" "$asset-play.aab")
           # A successful lookup can return no exact match. API failures stop the step.
           tag_object=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/$tag" |
             jq -s --arg ref "refs/tags/$tag" '.[][] | select(.ref == $ref) | .object')
@@ -125,10 +165,12 @@ jobs:
             0) gh release create "$tag" --target "$commit" --generate-notes --draft ;;
             1)
               if [[ $(jq -r '.[0].draft' <<< "$releases") == false ]]; then
-                if [[ "$tag_commit" == "$commit" ]] && jq -e --arg asset "$asset" '
+                if [[ "$tag_commit" == "$commit" ]] && jq -e '
                   [.[0].assets[] | select(.state == "uploaded" and .size > 0) | .name]
-                  | index($asset + ".apk") != null and index($asset + ".aab") != null' <<< "$releases" > /dev/null; then
-                  echo "Release $tag is already published with both assets"
+                  | . as $uploaded
+                  | all($ARGS.positional[]; . as $expected | $uploaded | index($expected) != null)
+                  ' --args "${assets[@]}" <<< "$releases" > /dev/null; then
+                  echo "Release $tag is already published with all four assets"
                   exit 0
                 fi
                 echo "::error::Published release $tag does not match the expected tag and assets"
@@ -138,5 +180,5 @@ jobs:
             *) echo "::error::Multiple releases found for $tag"; exit 1 ;;
           esac
 
-          gh release upload "$tag" "$RUNNER_TEMP/$asset.apk" "$RUNNER_TEMP/$asset.aab" --clobber
+          gh release upload "$tag" "${assets[@]/#/$RUNNER_TEMP/}" --clobber
           gh release edit "$tag" --target "$commit" --draft=false

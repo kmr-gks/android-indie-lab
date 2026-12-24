@@ -27,7 +27,7 @@
       "correctAnswer": 2,
       "explanation": "200 m³/日は 200,000 L/日。15 mg/L を掛けると 3,000,000 mg/日となる。1 kg は 1,000,000 mg なので、排出量は 3 kg/日である。",
       "sourceType": "original",
-      "reviewStatus": "draft"
+      "reviewStatus": "verified"
     },
     {
       "id": "PC-WB-002",
@@ -43,7 +43,7 @@
       "correctAnswer": 3,
       "explanation": "pH は水素イオン活量の常用対数に負号を付けた値である。pH が1小さくなると、水素イオン活量は10倍になる。",
       "sourceType": "original",
-      "reviewStatus": "draft"
+      "reviewStatus": "verified"
     },
     {
       "id": "PC-WB-003",
@@ -59,7 +59,7 @@
       "correctAnswer": 1,
       "explanation": "混合前の物質量は 20 × 100 ＋ 5 × 300 ＝ 3,500 mg。全体積 400 L で割ると 8.75 mg/L となる。",
       "sourceType": "original",
-      "reviewStatus": "draft"
+      "reviewStatus": "verified"
     },
     {
       "id": "PC-WT-001",
@@ -75,7 +75,7 @@
       "correctAnswer": 3,
       "explanation": "除去率は流入した物質量のうち、処理で除去された割合。流量が前後で等しいので、濃度を用いて (120 − 30) ÷ 120 × 100 ＝ 75% と計算できる。",
       "sourceType": "original",
-      "reviewStatus": "draft"
+      "reviewStatus": "verified"
     },
     {
       "id": "PC-WT-002",
@@ -91,7 +91,7 @@
       "correctAnswer": 4,
       "explanation": "水理学的滞留時間は有効容積を流量で割る。60 m³ ÷ 15 m³/h ＝ 4 h となる。",
       "sourceType": "original",
-      "reviewStatus": "draft"
+      "reviewStatus": "verified"
     },
     {
       "id": "PC-WT-003",
@@ -107,7 +107,7 @@
       "correctAnswer": 0,
       "explanation": "同じ時間であれば、沈降速度が大きい粒子ほど長い距離を下向きに移動するため、槽の底に到達しやすい。",
       "sourceType": "original",
-      "reviewStatus": "draft"
+      "reviewStatus": "verified"
     }
   ]
 }
