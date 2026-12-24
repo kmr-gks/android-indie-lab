@@ -81,4 +81,4 @@ GitHub はフォークからの `pull_request` に署名用 Secrets を渡さな
 
 ## Roll & Escape
 
-盤面を指で傾け、穴や動く壁を避けながらボールを出口へ運ぶ全10ステージのパズルです。遊び方、ビルド、ステージ追加、リリース手順は [Roll & Escape の README](apps/roll-escape/README.md) を参照してください。
+盤面を指で傾け、ボールを出口へ運ぶ全30ステージのパズルです。穴、往復する壁、加速床、バネ、一方通行の扉が登場します。遊び方、ビルド、ステージ追加、リリース手順は [Roll & Escape の README](apps/roll-escape/README.md) を参照してください。

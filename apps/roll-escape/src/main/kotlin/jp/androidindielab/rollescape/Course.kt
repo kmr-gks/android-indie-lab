@@ -10,6 +10,17 @@ internal data class Hole(val center: Point, val radius: Double = 0.66)
 
 internal data class Boost(val area: Wall, val x: Double, val y: Double)
 
+internal enum class Direction(val x: Int, val y: Int) {
+    RIGHT(1, 0), LEFT(-1, 0), DOWN(0, 1), UP(0, -1);
+
+    val horizontal get() = x != 0
+    val positive get() = x + y > 0
+}
+
+internal data class Spring(val wall: Wall, val direction: Direction)
+
+internal data class Gate(val wall: Wall, val direction: Direction)
+
 internal data class Shuttle(
     val wall: Wall,
     val travel: Double,
@@ -32,6 +43,8 @@ internal data class Course(
     val holes: List<Hole> = emptyList(),
     val shuttles: List<Shuttle> = emptyList(),
     val boosts: List<Boost> = emptyList(),
+    val springs: List<Spring> = emptyList(),
+    val gates: List<Gate> = emptyList(),
 ) {
     fun stars(ticks: Int): Int = when {
         ticks <= goldSeconds * TICKS_PER_SECOND -> 3
@@ -134,4 +147,4 @@ internal val courses = listOf(
             Boost(Wall(3.4, 4.7, 5.5, 6.2), 1.0, 0.0),
         ),
     ),
-)
+) + advancedCourses
