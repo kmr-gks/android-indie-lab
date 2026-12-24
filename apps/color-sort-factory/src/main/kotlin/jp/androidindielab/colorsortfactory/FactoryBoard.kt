@@ -1,0 +1,279 @@
+package jp.androidindielab.colorsortfactory
+
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.widget.Button
+import kotlin.math.min
+
+@SuppressLint("ViewConstructor") // Built in code with its container click listener.
+internal class FactoryBoard(context: Context, onTap: (Int) -> Unit) : ViewGroup(context) {
+    private val tubes = List(SortGame.TUBE_COUNT) { index ->
+        TubeView(context, index).also { tube ->
+            addView(tube)
+            tube.setOnClickListener { onTap(index) }
+        }
+    }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val crayons = BallPainter()
+    private var columns = 3
+    private var cellWidth = 0
+    private var cellHeight = 0
+    private var flight: SortGame.Tap.Moved? = null
+    private var fraction = 0f
+    private var animator: ValueAnimator? = null
+    val moving: Boolean get() = flight != null
+
+    fun show(game: SortGame, rejected: Int? = null) {
+        tubes.forEachIndexed { index, tube ->
+            tube.show(game.contents(index), game.selected == index, rejected == index, flight?.move?.to == index)
+        }
+        invalidate()
+    }
+
+    fun animateMove(move: SortGame.Tap.Moved, complete: () -> Unit) {
+        if (!isLaidOut || (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled())) {
+            complete()
+            return
+        }
+        flight = move
+        fraction = 0f
+        animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 230L
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener {
+                fraction = it.animatedFraction
+                invalidate()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    flight = null
+                    animator = null
+                    complete()
+                }
+            })
+        }
+        animator?.start()
+    }
+
+    fun finishAnimation() {
+        animator?.end()
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val height = MeasureSpec.getSize(heightMeasureSpec)
+        val density = resources.displayMetrics.density
+        columns = if (width >= 6 * 48 * density && width >= height * 1.35f) 6 else 3
+        cellWidth = min(width / columns, (146 * density).toInt())
+        cellHeight = min(height / (tubes.size / columns), (235 * density).toInt())
+        val childWidth = MeasureSpec.makeMeasureSpec(cellWidth, MeasureSpec.EXACTLY)
+        val childHeight = MeasureSpec.makeMeasureSpec(cellHeight, MeasureSpec.EXACTLY)
+        tubes.forEach { it.measure(childWidth, childHeight) }
+        setMeasuredDimension(width, height)
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        val startX = (width - columns * cellWidth) / 2
+        val startY = (height - tubes.size / columns * cellHeight) / 2
+        tubes.forEachIndexed { index, tube ->
+            val x = startX + index % columns * cellWidth
+            val y = startY + index / columns * cellHeight
+            tube.layout(x, y, x + cellWidth, y + cellHeight)
+        }
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        for (index in tubes.indices step columns) {
+            val first = tubes[index]
+            val last = tubes[index + columns - 1]
+            val scale = first.artScale
+            val x = first.left.toFloat()
+            val right = last.right.toFloat()
+            val y = first.boardY(158f)
+            paint.color = 0xFF273D50.toInt()
+            canvas.drawRoundRect(x, y, right, y + 24f * scale, 6f * scale, 6f * scale, paint)
+            paint.color = 0xFF567080.toInt()
+            canvas.drawRect(x + 5f * scale, y, right - 5f * scale, y + 2f * scale, paint)
+            paint.color = 0xFF7896A3.toInt()
+            for (column in index until index + columns) {
+                val tube = tubes[column]
+                val center = tube.centerX
+                canvas.drawCircle(center - 27f * scale, y + 12f * scale, 3f * scale, paint)
+                canvas.drawCircle(center + 27f * scale, y + 12f * scale, 3f * scale, paint)
+            }
+        }
+        super.dispatchDraw(canvas)
+        flight?.let { move ->
+            val from = tubes[move.move.from]
+            val to = tubes[move.move.to]
+            val startY = from.boardY(LIFTED_Y)
+            val endY = to.boardY(ballY(to.ballCount - 1))
+            val arc = 44f * from.artScale * fraction * (1f - fraction)
+            crayons.draw(
+                canvas, move.ball,
+                from.centerX + (to.centerX - from.centerX) * fraction,
+                startY + (endY - startY) * fraction - arc,
+                from.artScale,
+            )
+        }
+    }
+
+    private class TubeView(context: Context, private val index: Int) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val crayons = BallPainter()
+        private val shell = Path().apply {
+            moveTo(23f, 51f)
+            lineTo(23f, 139f)
+            quadTo(23f, 153f, 37f, 153f)
+            lineTo(53f, 153f)
+            quadTo(67f, 153f, 67f, 139f)
+            lineTo(67f, 51f)
+        }
+        private val label = context.getString(R.string.container_number, index + 1)
+        private var balls = emptyList<Ball>()
+        private var rejected = false
+        private var hideTop = false
+        val ballCount: Int get() = balls.size
+        val artScale: Float get() = min(width / ART_WIDTH, height / ART_HEIGHT)
+        val centerX: Float get() = left + width / 2f
+        fun boardY(y: Float): Float = top + (height - ART_HEIGHT * artScale) / 2f + y * artScale
+
+        init {
+            isFocusable = true
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+
+            if (Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false
+        }
+
+        override fun getAccessibilityClassName(): CharSequence = Button::class.java.name
+
+        fun show(contents: List<Ball>, selected: Boolean, rejected: Boolean, hideTop: Boolean) {
+            if (balls != contents || contentDescription == null) {
+                val spoken = if (contents.isEmpty()) {
+                    context.getString(R.string.container_empty)
+                } else {
+                    val order = contents.asReversed().joinToString(context.getString(R.string.ball_separator)) {
+                        context.getString(it.description)
+                    }
+                    context.getString(R.string.container_contents, order)
+                }
+                contentDescription = context.getString(R.string.container, index + 1, spoken)
+            }
+            balls = contents
+            isSelected = selected
+            this.rejected = rejected
+            this.hideTop = hideTop
+            invalidate()
+        }
+
+        override fun drawableStateChanged() {
+            super.drawableStateChanged()
+            invalidate()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val scale = artScale
+            if (scale <= 0f) return
+            canvas.save()
+            canvas.translate((width - ART_WIDTH * scale) / 2f, (height - ART_HEIGHT * scale) / 2f)
+            canvas.scale(scale, scale)
+
+            if (isFocused || isPressed) {
+                paint.color = 0xFF223547.toInt()
+                canvas.drawRoundRect(5f, 5f, 85f, 156f, 10f, 10f, paint)
+            }
+            paint.color = 0xFF0C1520.toInt()
+            canvas.drawPath(shell, paint)
+            paint.color = when {
+                rejected -> 0xFFFF846E.toInt()
+                isSelected -> 0xFFFFD479.toInt()
+                else -> 0xFF7896A3.toInt()
+            }
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = if (isSelected || rejected) 3.5f else 2.5f
+            paint.strokeCap = Paint.Cap.ROUND
+            canvas.drawPath(shell, paint)
+            canvas.drawLine(19f, 51f, 28f, 51f, paint)
+            canvas.drawLine(62f, 51f, 71f, 51f, paint)
+            if (isSelected && !rejected) {
+                paint.strokeWidth = 1.5f
+                canvas.drawLine(41f, 43f, 45f, 40f, paint)
+                canvas.drawLine(45f, 40f, 49f, 43f, paint)
+            }
+            paint.style = Paint.Style.FILL
+
+            balls.forEachIndexed { index, ball ->
+                val atTop = index == balls.lastIndex
+                if (!atTop || !hideTop) {
+                    val y = if (isSelected && atTop) LIFTED_Y else ballY(index)
+                    crayons.draw(canvas, ball, ART_WIDTH / 2, y, 1f)
+                }
+            }
+            paint.color = 0xFFE0EAF0.toInt()
+            paint.typeface = Typeface.MONOSPACE
+            paint.textSize = 12f
+            paint.textAlign = Paint.Align.CENTER
+            canvas.drawText(label, ART_WIDTH / 2, 174f, paint)
+            canvas.restore()
+        }
+    }
+
+    private class BallPainter {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val triangle = Path().apply {
+            moveTo(0f, -5f)
+            lineTo(5f, 4f)
+            lineTo(-5f, 4f)
+            close()
+        }
+
+        fun draw(canvas: Canvas, ball: Ball, x: Float, y: Float, scale: Float) {
+            canvas.save()
+            canvas.translate(x, y)
+            canvas.scale(scale, scale)
+            paint.color = when (ball) {
+                Ball.RED -> 0xFFFF8A80.toInt()
+                Ball.BLUE -> 0xFF7BD6FF.toInt()
+                Ball.YELLOW -> 0xFFFFD479.toInt()
+                Ball.GREEN -> 0xFF80E0AA.toInt()
+            }
+            canvas.drawCircle(0f, 0f, 10.5f, paint)
+            paint.color = 0xFF101A24.toInt()
+            when (ball) {
+                Ball.RED -> canvas.drawCircle(0f, 0f, 4.2f, paint)
+                Ball.BLUE -> canvas.drawPath(triangle, paint)
+                Ball.YELLOW -> canvas.drawRect(-3.8f, -3.8f, 3.8f, 3.8f, paint)
+                Ball.GREEN -> {
+                    canvas.drawRect(-5f, -1.5f, 5f, 1.5f, paint)
+                    canvas.drawRect(-1.5f, -5f, 1.5f, 5f, paint)
+                }
+            }
+            canvas.restore()
+        }
+    }
+
+    companion object {
+        private const val ART_WIDTH = 90f
+        private const val ART_HEIGHT = 184f
+        private const val LIFTED_Y = 25f
+        private fun ballY(index: Int): Float = 136f - 23f * index
+        private val Ball.description: Int
+            get() = when (this) {
+                Ball.RED -> R.string.ball_red
+                Ball.BLUE -> R.string.ball_blue
+                Ball.YELLOW -> R.string.ball_yellow
+                Ball.GREEN -> R.string.ball_green
+            }
+    }
+}

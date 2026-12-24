@@ -1,0 +1,155 @@
+name: Publish color-sort-factory release
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+    paths:
+      - 'apps/color-sort-factory/**'
+      - '.github/workflows/release-color-sort-factory.yml'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: color-sort-factory-release-${{ github.run_number }}
+      cancel-in-progress: false
+    env:
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      ANDROID_VERSION_NAME: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0'
+      - name: Build and verify signed APK and AAB
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for secret in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS; do
+            if [[ -z "${!secret-}" ]]; then
+              echo "::error::Missing required secret $secret"
+              missing=1
+            fi
+          done
+          if (( missing )); then
+            exit 1
+          fi
+
+          umask 077
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/color-sort-factory-signing.XXXXXX")
+          trap 'rm -rf -- "$signing_dir"' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          export ANDROID_KEYSTORE_PATH="$signing_dir/upload.keystore"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          unset ANDROID_KEYSTORE_BASE64
+
+          # JDK 17's default keystore type can read both PKCS12 and JKS.
+          if ! keytool -exportcert -alias "$ANDROID_KEY_ALIAS" \
+            -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD \
+            -file "$signing_dir/upload.der" > /dev/null 2>&1; then
+            echo "::error::Cannot export the upload certificate. Check ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS."
+            exit 1
+          fi
+          upload_subject=$(openssl x509 -inform DER -in "$signing_dir/upload.der" -noout -subject -nameopt RFC2253)
+          if [[ "$upload_subject" =~ (^subject=[[:space:]]*|,)CN=Android\ Debug(,|$) ]]; then
+            echo "::error::The upload certificate is an Android debug certificate"
+            exit 1
+          fi
+          upload_digest=$(openssl dgst -sha256 -r "$signing_dir/upload.der" | cut -d ' ' -f 1)
+
+          # Use the exported certificate under a known alias. jarsigner treats a leading dash as an option.
+          keytool -importcert -noprompt -alias expected-signer -file "$signing_dir/upload.der" \
+            -keystore "$signing_dir/verification.p12" -storepass verification-only
+
+          ./gradlew --no-daemon --no-configuration-cache \
+            :color-sort-factory:assembleRelease :color-sort-factory:bundleRelease
+
+          outputs=apps/color-sort-factory/build/outputs
+          asset="$RUNNER_TEMP/color-sort-factory-$ANDROID_VERSION_NAME"
+          cp "$outputs/apk/release/color-sort-factory-release.apk" "$asset.apk"
+          cp "$outputs/bundle/release/color-sort-factory-release.aab" "$asset.aab"
+
+          apk_digest=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$asset.apk" |
+            awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')
+          if [[ "$apk_digest" != "$upload_digest" ]]; then
+            echo "::error::The APK must be signed by the upload certificate"
+            exit 1
+          fi
+          jarsigner -verify -strict -keystore "$signing_dir/verification.p12" \
+            -storepass verification-only "$asset.aab" expected-signer
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="color-sort-factory-v$ANDROID_VERSION_NAME"
+          commit=$(git rev-parse HEAD)
+          asset="color-sort-factory-$ANDROID_VERSION_NAME"
+          assets=("$asset.apk" "$asset.aab")
+          # A successful lookup can return no exact match. API failures stop the step.
+          tag_object=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/$tag" |
+            jq -s --arg ref "refs/tags/$tag" '.[][] | select(.ref == $ref) | .object')
+          tag_commit=
+          if [[ -n "$tag_object" ]]; then
+            # Follow annotated tags until the referenced Git object is reached.
+            while [[ $(jq -r '.type' <<< "$tag_object") == tag ]]; do
+              tag_sha=$(jq -er '.sha' <<< "$tag_object")
+              tag_object=$(gh api "repos/$GH_REPO/git/tags/$tag_sha" --jq '.object')
+            done
+            tag_commit=$(jq -er 'select(.type == "commit") | .sha' <<< "$tag_object")
+          fi
+          if [[ -n "$tag_commit" && "$tag_commit" != "$commit" ]]; then
+            echo "::error::Tag $tag already points to a different commit"
+            exit 1
+          fi
+
+          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
+            jq -s --arg tag "$tag" '[.[][] | select(.tag_name == $tag)]')
+          case "$(jq -r 'length' <<< "$releases")" in
+            0) gh release create "$tag" --target "$commit" --title "Color Sort Factory $ANDROID_VERSION_NAME" \
+              --generate-notes --draft --latest=false ;;
+            1)
+              if [[ $(jq -r '.[0].draft' <<< "$releases") == false ]]; then
+                if [[ "$tag_commit" == "$commit" ]] && jq -e '
+                  [.[0].assets[] | select(.state == "uploaded" and .size > 0) | .name]
+                  | . as $uploaded
+                  | all($ARGS.positional[]; . as $expected | $uploaded | index($expected) != null)
+                  ' --args "${assets[@]}" <<< "$releases" > /dev/null; then
+                  echo "Release $tag is already published with both assets"
+                  exit 0
+                fi
+                echo "::error::Published release $tag does not match the expected tag and assets"
+                exit 1
+              fi
+              ;;
+            *) echo "::error::Multiple releases found for $tag"; exit 1 ;;
+          esac
+
+          gh release upload "$tag" "${assets[@]/#/$RUNNER_TEMP/}" --clobber
+          gh release edit "$tag" --target "$commit" --draft=false --latest=false

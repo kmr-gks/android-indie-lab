@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Color Sort Factory</string>
+    <string name="instructions">同じ色のボールを容器に4個ずつそろえよう</string>
+    <string name="moves">手数 %1$d</string>
+    <string name="cleared">出荷完了！　手数 %1$d</string>
+    <string name="rejected">ここには置けません　手数 %1$d</string>
+    <string name="undo">元に戻す</string>
+    <string name="reset">やり直し</string>
+    <string name="again">もう一度</string>
+    <string name="container_number">%1$02d</string>
+    <string name="container">容器%1$d、%2$s</string>
+    <string name="container_contents">上から、%1$s</string>
+    <string name="container_empty">空</string>
+    <string name="ball_separator">、</string>
+    <string name="ball_red">赤の丸</string>
+    <string name="ball_blue">青の三角</string>
+    <string name="ball_yellow">黄の四角</string>
+    <string name="ball_green">緑の十字</string>
+</resources>
