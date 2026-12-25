@@ -18,7 +18,7 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
-internal enum class Screen { HOME, SETTINGS, PROOF }
+internal enum class Screen { HOME, ORDER, SETTINGS, PROOF }
 
 internal class BookletSession(private val context: Context) {
     private val worker = Executors.newSingleThreadExecutor()
@@ -30,6 +30,7 @@ internal class BookletSession(private val context: Context) {
     private val working = File(processDirectory, UUID.randomUUID().toString())
     private val shared = File(context.cacheDir, "shared-pdf")
     private val pdf = PdfFiles(working)
+    private val imageFiles = ImageFiles(working)
     private var current: Future<*>? = null
     private var generation = 0
     private var closed = false
@@ -41,6 +42,11 @@ internal class BookletSession(private val context: Context) {
         private set
     var options = restore()
         private set
+    var images: List<ImagePage> = emptyList()
+        private set
+    var imageIssues: List<String> = emptyList()
+        private set
+    var pickingImages = false
     var manuscript: Manuscript? = null
         private set
     var proof: Proof? = null
@@ -89,11 +95,7 @@ internal class BookletSession(private val context: Context) {
                     pdf.sample(file, binding)
                     "8ページの見本"
                 } else {
-                    val name = runCatching {
-                        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                            if (it.moveToFirst()) it.getString(0) else null
-                        }
-                    }.getOrNull()
+                    val name = displayName(uri)
                     resolver.openInputStream(uri)?.use { input ->
                         file.outputStream().use { copyPdf(input, it) }
                     } ?: throw IOException()
@@ -105,6 +107,99 @@ internal class BookletSession(private val context: Context) {
                 throw failure
             }
         }) {
+            manuscript = it
+            screen = Screen.SETTINGS
+        }
+    }
+
+    private fun displayName(uri: Uri): String? = runCatching {
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0)?.takeIf(String::isNotBlank) else null
+        }
+    }.getOrNull()
+
+    fun openImages(uris: List<Uri>) {
+        screen = Screen.ORDER
+        val available = MAX_IMAGE_PAGES - images.size
+        val previousIssues = imageIssues
+        run("画像を読み込んでいます…", discard = { it.first.forEach(ImagePage::delete) }, work = { update ->
+            val added = mutableListOf<ImagePage>()
+            val issues = mutableListOf<String>()
+            try {
+                val named = uris.mapIndexed { index, uri ->
+                    checkpoint()
+                    uri to (displayName(uri) ?: "画像 ${index + 1}")
+                }.sortedWith(compareBy(naturalFileOrder) { it.second })
+                for ((index, entry) in named.withIndex()) {
+                    checkpoint()
+                    if (added.size >= available) {
+                        issues += "上限は200ページです。残りの${named.size - index}枚は追加できませんでした。"
+                        break
+                    }
+                    val (uri, name) = entry
+                    update("画像を読み込み中　${index + 1} / ${named.size}")
+                    try {
+                        val page = resolver.openInputStream(uri)?.use { imageFiles.import(name, it) }
+                            ?: throw ImageProblem("ファイルを開けませんでした。")
+                        added += page
+                    } catch (failure: CancellationException) {
+                        throw failure
+                    } catch (failure: Exception) {
+                        val reason = when {
+                            failure is ImageProblem -> failure.message
+                            outOfSpace(failure) -> "端末の空き容量が足りません。"
+                            failure is SecurityException -> "ファイルを開く権限を取得できませんでした。"
+                            else -> "データが壊れているか、読み込めません。書き出し直してください。"
+                        }
+                        issues += "$name：$reason"
+                    }
+                }
+                added to issues
+            } catch (failure: Throwable) {
+                added.forEach(ImagePage::delete)
+                throw failure
+            }
+        }) { (added, issues) ->
+            images = images + added
+            imageIssues = issues.ifEmpty { previousIssues }
+        }
+    }
+
+    fun moveImage(from: Int, to: Int) {
+        images = images.movePage(from, to)
+        changed()
+    }
+
+    fun removeImage(index: Int) {
+        val page = images.getOrNull(index) ?: return
+        images = images.removePage(index)
+        worker.execute { page.delete() }
+        changed()
+    }
+
+    fun order() {
+        clearManuscript()
+        screen = Screen.ORDER
+        error = null
+        status = null
+        changed()
+    }
+
+    fun useImages() {
+        if (images.isEmpty()) return
+        val pages = images
+        val base = pages.first().name.replace(Regex("(?i)\\.(png|jpe?g)$"), "").ifBlank { "画像原稿" }
+        val name = if (pages.size > 1) "$base ほか" else base
+        run("画像から原稿PDFを作っています…", ioError = "画像から原稿PDFを作れませんでした。",
+            discard = { it.file.delete() }, work = {
+                val file = File.createTempFile("original-", ".pdf", working)
+                try {
+                    pdf.imageManuscript(file, pages, name)
+                } catch (failure: Throwable) {
+                    file.delete()
+                    throw failure
+                }
+            }) {
             manuscript = it
             screen = Screen.SETTINGS
         }
@@ -249,6 +344,14 @@ internal class BookletSession(private val context: Context) {
     }
 
     private fun clearFiles() {
+        clearManuscript()
+        val old = images
+        images = emptyList()
+        imageIssues = emptyList()
+        if (old.isNotEmpty()) worker.execute { old.forEach(ImagePage::delete) }
+    }
+
+    private fun clearManuscript() {
         stop()
         deleteProof()
         manuscript?.let { old -> worker.execute { old.file.delete() } }

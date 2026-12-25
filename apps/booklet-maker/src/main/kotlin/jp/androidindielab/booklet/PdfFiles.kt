@@ -95,12 +95,24 @@ internal class PdfFiles(private val scratch: File) {
         Manuscript(file, name, sizes, annotations)
     }
 
+    fun imageManuscript(file: File, images: List<ImagePage>, name: String): Manuscript =
+        PDDocument(memory()).use { document ->
+            document.version = 1.5f // 16-bit image samples are supported from PDF 1.5.
+            val sizes = images.map {
+                checkpoint()
+                addImagePage(document, it)
+            }
+            save(document, file)
+            Manuscript(file, name, sizes, annotations = false)
+        }
+
     fun write(manuscript: Manuscript, layout: Layout, progress: (Int, Int) -> Unit): Proof {
         val full = File.createTempFile("proof-", ".pdf", scratch)
         var export = full
         try {
             read(manuscript.file).use { input ->
                 PDDocument(memory()).use { output ->
+                    if (input.version > output.version) output.version = input.version
                     val cloner = PDFCloneUtility(output)
                     val pages = input.pages.toList()
                     layout.faces.forEachIndexed { index, face ->
