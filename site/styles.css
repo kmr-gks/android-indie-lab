@@ -467,3 +467,7 @@ a:focus-visible {
     justify-self: end;
   }
 }
+
+.water-calculator .hero-visual {
+  block-size: auto;
+}

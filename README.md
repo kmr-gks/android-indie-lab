@@ -88,3 +88,6 @@ GitHub はフォークからの `pull_request` に署名用 Secrets を渡さな
 ## 水質・排水計算
 
 排水処理で使う汚濁負荷量、SVI、薬品注入量など8種類の計算を扱うアプリ（`:water-calculator`）です。8種類の計算を一覧から選べます。結果と途中式を表示し、テキストで共有できます。計算の根拠と注意もアプリ内で確認できます。計算仕様とリリース手順は[設計書](docs/water-calculator/design.md)を参照してください。
+
+- [アプリ紹介](https://kmr-gks.github.io/android-indie-lab/water-calculator/)と[プライバシーポリシー](https://kmr-gks.github.io/android-indie-lab/water-calculator/privacy/)
+- [Google Play 提出素材](apps/water-calculator/google-play/)
