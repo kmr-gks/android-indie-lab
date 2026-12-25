@@ -62,8 +62,8 @@ func icon(_ context: CGContext, in rect: CGRect) {
     // Reproduce the launcher vector in ic_calculator.xml.
     let mark = CGMutablePath()
     mark.addRoundedRect(in: CGRect(x: 33, y: 29, width: 42, height: 50), cornerWidth: 5, cornerHeight: 5)
-    mark.addRect(CGRect(x: 39, y: 35, width: 30, height: 14))
-    for y in [56, 67] {
+    mark.addRect(CGRect(x: 39, y: 34, width: 30, height: 21))
+    for y in [60, 70] {
         for x in [40, 51, 62] {
             mark.addRect(CGRect(x: x, y: y, width: 7, height: 5))
         }
@@ -71,6 +71,14 @@ func icon(_ context: CGContext, in rect: CGRect) {
     context.setFillColor(color(0xFFFFFF))
     context.addPath(mark)
     context.fillPath(using: .evenOdd)
+
+    context.move(to: CGPoint(x: 54, y: 36))
+    context.addCurve(to: CGPoint(x: 61, y: 47), control1: CGPoint(x: 56, y: 40), control2: CGPoint(x: 61, y: 44))
+    context.addCurve(to: CGPoint(x: 54, y: 53), control1: CGPoint(x: 61, y: 50.5), control2: CGPoint(x: 58, y: 53))
+    context.addCurve(to: CGPoint(x: 47, y: 47), control1: CGPoint(x: 50, y: 53), control2: CGPoint(x: 47, y: 50.5))
+    context.addCurve(to: CGPoint(x: 54, y: 36), control1: CGPoint(x: 47, y: 44), control2: CGPoint(x: 52, y: 40))
+    context.closePath()
+    context.fillPath()
     context.restoreGState()
 }
 
@@ -80,11 +88,10 @@ func screenshot(_ name: String) -> URL {
 
 func drawScreen(_ context: CGContext, _ image: CGImage, x: CGFloat, y: CGFloat, width: CGFloat) {
     let height = width * CGFloat(image.height) / CGFloat(image.width)
-    fill(context, CGRect(x: x - 8, y: y - 8, width: width + 16, height: height + 16), ink, radius: 19)
-    context.saveGState()
     let screen = CGRect(x: x, y: y, width: width, height: height)
-    context.addPath(CGPath(roundedRect: screen, cornerWidth: 12, cornerHeight: 12, transform: nil))
-    context.clip()
+    fill(context, screen.insetBy(dx: -12, dy: -12), ink, radius: 19)
+    fill(context, screen.insetBy(dx: -6, dy: -6), 0xFFFFFF, radius: 12)
+    context.saveGState()
     context.translateBy(x: x, y: y + height)
     context.scaleBy(x: 1, y: -1)
     context.interpolationQuality = .high

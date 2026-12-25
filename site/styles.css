@@ -471,3 +471,9 @@ a:focus-visible {
 .water-calculator .hero-visual {
   block-size: auto;
 }
+
+.water-calculator .device-screen {
+  padding: 0.375rem;
+  border-radius: 0.75rem;
+  background: #fff;
+}
