@@ -34,7 +34,7 @@ object Calculators {
         "pollutant_load", listOf(field("concentration", MG_PER_L, G_PER_L, allowZero = true)) + dailyFields,
     ) {
         notices += Notice.TOTAL_LOAD_REPORTING_METHOD
-        val concentration = concentration("concentration")
+        val concentration = wastewaterConcentration("concentration")
         val flow = dailyFlow()
         finish(load(POLLUTANT_LOAD, concentration, flow))
     }
@@ -43,7 +43,7 @@ object Calculators {
 
     val bodVolumeLoad: Calculator = Definition("bod_volume_load", bodFields) {
         notices += Notice.INFLUENT_BOD_AND_EXCLUDE_RETURN_SLUDGE
-        val concentration = concentration("bod")
+        val concentration = wastewaterConcentration("bod")
         val flow = dailyFlow()
         val capacity = capacityInM3()
         val load = load(BOD_LOAD, concentration, flow)
@@ -52,7 +52,7 @@ object Calculators {
 
     val bodMlssLoad: Calculator = Definition("bod_mlss_load", bodFields + mlss) {
         notices += Notice.INFLUENT_BOD_AND_EXCLUDE_RETURN_SLUDGE
-        val concentration = concentration("bod")
+        val concentration = wastewaterConcentration("bod")
         val flow = dailyFlow()
         val capacity = capacityInM3()
         val solids = mlss()
@@ -125,9 +125,8 @@ object Calculators {
         val stock = values.getValue(STOCK)
         val stockMg = if (stock.unit == MASS_PERCENT) {
             step(STOCK_IN_MG_PER_L, MG_PER_L, listOf(stock, Amount(tenThousand), density()))
-                .also { warnConcentration(STOCK, it) }
-        } else concentration(STOCK)
-        val target = concentration(TARGET)
+        } else inMgPerL(stock)
+        val target = values.getValue(TARGET)
         if (stockMg.ratio.compareTo(target.quantity().value) <= 0) {
             CalculationResult.Invalid(
                 mapOf(TARGET to InputError(InputErrorKind.TARGET_NOT_BELOW_STOCK, stockMg.ratio.decimal())),
@@ -163,8 +162,6 @@ object Calculators {
             CalculationResult.Invalid(mapOf("value" to InputError(InputErrorKind.MASS_PERCENT_ABOVE_MAXIMUM, hundred)))
         } else {
             val mgFactors = if (volumeBased) ppmFactors else ppmFactors + density
-            val mg = quotient(mgFactors, emptyList(), MG_PER_L)
-            warnConcentration("value", mg)
             val conversions = listOf(PPM, MASS_PERCENT, MG_PER_L, G_PER_L).filterNot { it == input.unit }
             // Add the primary conversion last while retaining the specified output order.
             val outputs = (conversions.drop(1) + conversions.first()).map { unit ->
@@ -255,17 +252,12 @@ private class Trace(val state: InputState, val values: Map<String, Amount>) {
         return result
     }
 
-    fun concentration(key: String): Amount {
-        val input = values.getValue(key)
-        val concentration = inMgPerL(input)
-        warnConcentration(key, concentration)
-        return concentration
-    }
-
-    fun warnConcentration(key: String, concentration: Amount) {
+    fun wastewaterConcentration(key: String): Amount {
+        val concentration = inMgPerL(values.getValue(key))
         if (concentration.ratio.compareTo(BigDecimal("50000")) > 0) {
             warnings += InputWarning(WarningKind.CONCENTRATION_ABOVE_RANGE, key, concentration.quantity())
         }
+        return concentration
     }
 
     fun mlss(): Amount {
@@ -276,7 +268,7 @@ private class Trace(val state: InputState, val values: Map<String, Amount>) {
         return mlss
     }
 
-    private fun inMgPerL(input: Amount): Amount =
+    fun inMgPerL(input: Amount): Amount =
         if (input.unit == G_PER_L) step(CONCENTRATION_IN_MG_PER_L, MG_PER_L, listOf(input, Amount(thousand)))
         else input
 

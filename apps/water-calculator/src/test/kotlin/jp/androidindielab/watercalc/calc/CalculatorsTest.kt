@@ -204,6 +204,9 @@ class CalculatorsTest {
         for ((input, warn) in mapOf("50" to false, "50.00001" to true)) {
             val state = load(input, "1").let { it.copy(units = it.units + ("concentration" to G_PER_L)) }
             assertWarning(pollutantLoad, state, WarningKind.CONCENTRATION_ABOVE_RANGE, warn)
+            val bodState = bod(input, "1", "1", "2,000").copy(units = mapOf("bod" to G_PER_L))
+            assertWarning(bodVolumeLoad, bodState, WarningKind.CONCENTRATION_ABOVE_RANGE, warn)
+            assertWarning(bodMlssLoad, bodState, WarningKind.CONCENTRATION_ABOVE_RANGE, warn)
         }
         for ((input, warn) in mapOf("0.79999" to true, "0.8" to false, "2.0" to false, "2.00001" to true)) {
             assertWarning(concentrationConversion, conversion("50", MG_PER_L, input), WarningKind.DENSITY_OUTSIDE_RANGE, warn)
@@ -212,6 +215,21 @@ class CalculatorsTest {
         val dailyDose = dose("1", "1").copy(units = mapOf("flow" to M3_PER_DAY))
         assertTrue(Notice.DOSE_USE_OPERATING_FLOW in success(chemicalDose, dailyDose).notices)
         assertFalse(Notice.DAILY_FLOW_AVERAGE in success(pollutantLoad, load("200", "100")).notices)
+    }
+
+    @Test fun dilutionDoesNotWarnAboutStockOrTargetConcentration() {
+        for ((stock, unit) in listOf("6" to MASS_PERCENT, "66000" to MG_PER_L, "66" to G_PER_L)) {
+            val state = dilutionInput(stock, "60000", "10", unit)
+            assertWarning(dilution, state, WarningKind.CONCENTRATION_ABOVE_RANGE, false)
+        }
+    }
+
+    @Test fun concentrationConversionDoesNotWarnAboutHighConcentration() {
+        val equivalentInputs = listOf("12" to MASS_PERCENT, "120000" to PPM, "139200" to MG_PER_L, "139.2" to G_PER_L)
+        for ((input, unit) in equivalentInputs) {
+            val state = conversion(input, unit, "1.16")
+            assertWarning(concentrationConversion, state, WarningKind.CONCENTRATION_ABOVE_RANGE, false)
+        }
     }
 
     @Test fun intermediateRoundingIsOnlyForDisplay() {
