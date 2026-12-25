@@ -8,12 +8,14 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import jp.androidindielab.gameui.dp
 import jp.androidindielab.gameui.fitGameScreen
+import java.util.Locale
 
 internal const val INK = 0xFF182830.toInt()
 internal const val MUTED_INK = 0xFF40535C.toInt()
@@ -76,4 +78,12 @@ internal fun LinearLayout.append(view: View, top: Int = 0) {
     addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
         topMargin = activity.dp(top)
     })
+}
+
+// Set the rendering locale on the view so it also applies when its text changes.
+internal fun View.useJapaneseGlyphs() {
+    when (this) {
+        is TextView -> textLocale = Locale.JAPAN
+        is ViewGroup -> for (index in 0 until childCount) getChildAt(index).useJapaneseGlyphs()
+    }
 }

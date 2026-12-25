@@ -1,5 +1,6 @@
 package jp.androidindielab.watercalc
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -9,7 +10,7 @@ import android.view.Gravity
 import jp.androidindielab.gameui.dp
 import jp.androidindielab.watercalc.calc.Notice
 
-class ReferenceActivity : WaterCalculatorActivity() {
+class ReferenceActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = getString(R.string.reference_title)
@@ -46,7 +47,12 @@ class ReferenceActivity : WaterCalculatorActivity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
         } catch (_: ActivityNotFoundException) {
-            AlertDialog.Builder(this).setTitle(label).setMessage(url).setPositiveButton(android.R.string.ok, null).show()
+            AlertDialog.Builder(this)
+                .setTitle(label)
+                .setMessage(url)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+                .window?.decorView?.useJapaneseGlyphs()
         }
     }.apply {
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
