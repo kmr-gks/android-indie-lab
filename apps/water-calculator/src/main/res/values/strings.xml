@@ -1,3 +1,169 @@
 <resources>
     <string name="app_name">水質・排水計算</string>
+    <string name="group_load">負荷</string>
+    <string name="group_sludge">活性汚泥</string>
+    <string name="group_chemistry">薬品と濃度</string>
+    <string name="name_pollutant_load">汚濁負荷量</string>
+    <string name="name_bod_volume_load">BOD容積負荷</string>
+    <string name="name_bod_mlss_load">BOD-MLSS負荷</string>
+    <string name="name_svi">SVI</string>
+    <string name="name_retention_time">滞留時間</string>
+    <string name="name_chemical_dose">薬品注入量</string>
+    <string name="name_dilution">希釈</string>
+    <string name="name_concentration_conversion">濃度の換算</string>
+    <string name="description_pollutant_load">BOD、COD、SS、窒素、りんなどの1日あたりの負荷量を求めます。</string>
+    <string name="description_bod_volume_load">ばっ気槽の容量あたりのBOD負荷量を求めます。</string>
+    <string name="description_bod_mlss_load">ばっ気槽内のMLSSの質量あたりのBOD負荷量を求めます。</string>
+    <string name="description_svi">活性汚泥1 gあたりの沈降後の容積を求めます。</string>
+    <string name="description_retention_time">槽の容量と流量から滞留時間を求めます。</string>
+    <string name="description_chemical_dose">流量と注入率から、注入する薬液の体積を求めます。</string>
+    <string name="description_dilution">目標の濃度と量に必要な原液の量を求めます。</string>
+    <string name="description_concentration_conversion" formatted="false">質量%、ppm、mg/L、g/Lを相互に換算します。</string>
+    <string name="reference_title">計算の根拠と注意</string>
+    <string name="navigate_up">一覧に戻る</string>
+    <string name="calculate">計算する</string>
+    <string name="result">結果</string>
+    <string name="steps">途中式</string>
+    <string name="reference_ranges">参考範囲</string>
+    <string name="notice">注意</string>
+    <string name="warning">入力値と単位を確認してください</string>
+    <string name="warning_scope">この範囲はアプリの入力確認用です。水質や運転の基準ではありません。</string>
+    <string name="warning_mlss">%1$s %2$s（入力確認の目安は500〜20,000 mg/L）</string>
+    <string name="warning_concentration">%1$s %2$s（入力確認の上限は50,000 mg/L）</string>
+    <string name="warning_density">%1$s %2$s（入力確認の目安は0.8〜2.0）</string>
+    <string name="share">結果を共有</string>
+    <string name="clear">入力を消す</string>
+    <string name="inputs">入力値</string>
+    <string name="calculated_at">計算日時 %1$s</string>
+    <string name="date_pattern" translatable="false">yyyy/MM/dd HH:mm:ss z</string>
+    <string name="field_concentration">濃度</string>
+    <string name="field_flow">流量</string>
+    <string name="field_daily_flow">1日の水量</string>
+    <string name="field_bod_flow">1日の流入水量</string>
+    <string name="field_operating_hours">1日の運転時間</string>
+    <string name="field_bod">流入BOD</string>
+    <string name="field_volume">容量</string>
+    <string name="field_aeration_volume">ばっ気槽の容量</string>
+    <string name="field_final_volume">作る量</string>
+    <string name="field_mlss">MLSS</string>
+    <string name="field_sv30">SV30</string>
+    <string name="field_dose_rate">注入率</string>
+    <string name="field_dose_basis">注入率の基準</string>
+    <string name="field_strength">薬液の濃度</string>
+    <string name="field_density">密度</string>
+    <string name="field_specific_gravity">比重</string>
+    <string name="field_stock">原液の濃度</string>
+    <string name="field_target">目標濃度</string>
+    <string name="field_value">換算する値</string>
+    <string name="basis_prompt">基準を選択</string>
+    <string name="basis_active_ingredient">有効成分として</string>
+    <string name="basis_product">製品（薬液）として</string>
+    <string name="basis_help">有効塩素など成分の量で決める場合は「有効成分として」、薬液そのものの質量で決める場合は「製品（薬液）として」を選びます。</string>
+    <string name="strength_help" formatted="false">注入率と同じ有効成分の質量%を入力してください。12%なら12を入力します。</string>
+    <string name="stock_strength_help" formatted="false">原液の質量%を入力してください。6%なら6を入力します。</string>
+    <string name="gravity_help">比重の数値を密度（g/mL）の近似値として使います。使用する製品の表示やSDSで確認してください。</string>
+    <string name="hours_help">この流量で運転する1日の時間を入力してください（0より大きく24以下）。</string>
+    <string name="unit_mg_per_l">mg/L</string>
+    <string name="unit_g_per_l">g/L</string>
+    <string name="unit_mass_percent" formatted="false">質量%</string>
+    <string name="unit_ppm">ppm</string>
+    <string name="unit_g_per_ml">g/mL</string>
+    <string name="unit_m3_per_day">m³/日</string>
+    <string name="unit_m3_per_hour">m³/h</string>
+    <string name="unit_l_per_minute">L/min</string>
+    <string name="unit_hour_per_day">h/日</string>
+    <string name="unit_m3">m³</string>
+    <string name="unit_l">L</string>
+    <string name="unit_ml">mL</string>
+    <string name="unit_ml_per_l">mL/L</string>
+    <string name="unit_volume_percent" formatted="false">%</string>
+    <string name="unit_kg_per_day">kg/日</string>
+    <string name="unit_kg_bod_per_m3_day">kg-BOD/(m³・日)</string>
+    <string name="unit_kg_bod_per_kg_mlss_day">kg-BOD/(kg-MLSS・日)</string>
+    <string name="unit_ml_per_g">mL/g</string>
+    <string name="unit_hour">h</string>
+    <string name="unit_day">日</string>
+    <string name="unit_ml_per_hour">mL/h</string>
+    <string name="unit_l_per_hour">L/h</string>
+    <string name="unit_ml_per_minute">mL/min</string>
+    <string name="unit_l_per_m3">L/m³</string>
+    <string name="unit_mg_per_kg">mg/kg</string>
+    <string name="unit_minute_per_hour">min/h</string>
+    <string name="label_with_unit">%1$s（%2$s）</string>
+    <string name="unit_picker">%1$sの単位（%2$s）</string>
+    <string name="label_value">%1$s %2$s</string>
+    <string name="input_line">%1$s %2$s</string>
+    <string name="error_required">値を入力してください。</string>
+    <string name="error_invalid_number">数字と小数点で入力してください。カンマは正しい3桁区切りで使えます。指数表記は使えません。</string>
+    <string name="error_negative">負の数は入力できません。</string>
+    <string name="error_too_many_digits">小数点とカンマを除いて12桁以内で入力してください。</string>
+    <string name="error_zero">0より大きい値を入力してください。</string>
+    <string name="error_above_maximum">%1$s以下で入力してください。</string>
+    <string name="error_invalid_unit">使える単位を選んでください。</string>
+    <string name="error_dose_basis_required">注入率の基準を選んでください。</string>
+    <string name="error_target_not_below_stock">目標濃度は原液をmg/Lに換算した濃度より小さい値を入力してください。</string>
+    <string name="error_mass_percent_above_maximum" formatted="false">入力または換算した質量%が100以下になる値を入力してください。</string>
+    <string name="notice_reference_values">結果は参考値です。現場の管理基準、製品の表示とSDSを優先してください。</string>
+    <string name="notice_total_load_reporting_method">水質総量規制の報告では、測定方法と算定方法を都府県の案内で確認してください。</string>
+    <string name="notice_influent_bod_and_exclude_return_sludge">BODは槽に入る水の濃度を入力します。BODの除去量は使いません。水量に返送汚泥は含めません。</string>
+    <string name="notice_sv30_definition" formatted="false">SV30は30分静置後の汚泥容積です。1,000 mL/L（100%）以下で入力してください。</string>
+    <string name="notice_apparent_retention_time">流量に返送汚泥を含めない見かけの滞留時間です。汚泥滞留時間（SRT）とは異なります。</string>
+    <string name="notice_daily_flow_average">m³/日は24時間の平均流量として計算します。</string>
+    <string name="notice_dose_use_operating_flow">運転中の注入量を求める場合は、運転中の流量をm³/hまたはL/minで入力してください。</string>
+    <string name="notice_active_dose_excludes_existing_and_consumed">原水量に対する有効成分の添加量を求めます。原水中の既存濃度と薬品の消費は計算に含めません。</string>
+    <string name="notice_use_diluted_strength_and_density">薄めた薬液を注入するときは、薄めた後の濃度と比重を使ってください。</string>
+    <string name="notice_check_actual_strength_and_residual">薬品は保管中に濃度が下がることがあります。実際の濃度を使い、注入後に残留塩素などを測って確かめてください。</string>
+    <string name="notice_dilute_to_final_volume">原液を量り取り、全体が作る量になるまで水を加える計算です。混合で体積が変わることがあるため、水の量は表示しません。</string>
+    <string name="notice_dilution_target_example" formatted="false">薄い水溶液では0.02%が約200 mg/Lです。</string>
+    <string name="notice_ppm_is_mass_ratio">ppmは質量の比（mg/kg）として扱います。</string>
+    <string name="notice_use_actual_density_for_concentrated_solutions">密度1 g/mLは薄い水溶液の目安です。濃い薬液では製品の値に変えてください。</string>
+    <string name="notice_check_mixing_safety">この計算は、混ぜても安全なことを示すものではありません。混合の順序、発熱、有毒ガスの危険をSDSで確認してください。</string>
+    <string name="range_volume">標準活性汚泥法 0.3〜0.8 kg-BOD/(m³・日)\n長時間ばっき法 0.15〜0.25 kg-BOD/(m³・日)\n回分式活性汚泥法 0.1〜1.3 kg-BOD/(m³・日)\n循環式硝化脱窒法 記載なし</string>
+    <string name="range_mlss">標準活性汚泥法 0.2〜0.4 kg-BOD/(kg-MLSS・日)\n長時間ばっき法 0.05〜0.10 kg-BOD/(kg-MLSS・日)\n回分式活性汚泥法 0.03〜0.4 kg-BOD/(kg-MLSS・日)\n循環式硝化脱窒法 0.05〜0.1 kg-BOD/(kg-MLSS・日)</string>
+    <string name="range_svi">活性汚泥の参考値は50〜150 mL/gです。200 mL/gを超えると沈殿池から汚泥が流出するおそれがあります。</string>
+    <string name="range_retention">ばっ気時間\n標準活性汚泥法 6〜8時間\n長時間ばっき法 16〜24時間\n回分式活性汚泥法 記載なし\n循環式硝化脱窒法 14〜18時間（都市下水、脱窒槽とばっ気槽の合計滞留時間）</string>
+    <string name="range_source">埼玉県の資料にある設計条件です。施設ごとの管理値を優先してください。</string>
+    <string name="range_retention_scope">ばっ気時間は処理方法ごとの設計上の参考です。計算した滞留時間と対応するのは、対象の槽と流量の条件が同じ場合です。</string>
+    <string name="formula_pollutant_load">汚濁負荷量 ＝ 濃度 × 水量 ÷ 1000</string>
+    <string name="formula_bod_volume_load">BOD容積負荷 ＝ BOD × 水量 ÷ 1000 ÷ 容量</string>
+    <string name="formula_bod_mlss_load">BOD-MLSS負荷 ＝ (BOD × 水量) ÷ (MLSS × 容量)</string>
+    <string name="formula_svi">SVI ＝ SV30 × 1000 ÷ MLSS</string>
+    <string name="formula_retention_time">滞留時間（h） ＝ 容量 ÷ 流量\n滞留時間（日） ＝ 滞留時間（h） ÷ 24</string>
+    <string name="formula_active_dose">注入量（mL/h） ＝ 流量 × 注入率 × 100 ÷ (薬液の濃度 × 比重)</string>
+    <string name="formula_product_dose">注入量（mL/h） ＝ 流量 × 注入率 ÷ 比重</string>
+    <string name="formula_dose_units">注入量（L/h） ＝ 注入量（mL/h） ÷ 1000\n注入量（mL/min） ＝ 注入量（mL/h） ÷ 60</string>
+    <string name="formula_dilution">原液の量（L） ＝ 作る量（L） × 目標濃度（mg/L） ÷ 原液の濃度（mg/L）</string>
+    <string name="formula_stock" formatted="false">原液の濃度（mg/L） ＝ 原液の質量% × 10000 × 比重</string>
+    <string name="formula_concentration_conversion" formatted="false">ppm ＝ 質量% × 10000\nmg/L ＝ ppm × 密度（g/mL）\ng/L ＝ mg/L ÷ 1000</string>
+    <string name="reference_formula">計算式</string>
+    <string name="reference_units" formatted="false">式の濃度とMLSSはmg/L、1日の水量はm³/日、容量はm³、SV30はmL/L、滞留時間と薬品注入量の流量はm³/hを使います。薬品注入量の注入率はmg/L、薬液の濃度は質量%を使います。途中式では%の前の数値を代入し、比重は密度（g/mL）の近似値として使います。希釈の単位は式に示します。</string>
+    <string name="reference_sources">資料</string>
+    <string name="reference_checked_date">資料の確認日 2026年12月25日</string>
+    <string name="reference_r1">埼玉県「汚水処理施設の設計にあたっての留意事項」\n42〜43ページの参考範囲とSVI、53〜54ページの計算例</string>
+    <string name="reference_r2">埼玉県「汚濁負荷量測定の概要」\n71ページの負荷量の式（L ＝ C × Q × 10⁻³）</string>
+    <string name="reference_r3">タクミナ「次亜注入量計算」\n有効成分を基準にした注入量の式と計算例</string>
+    <string name="reference_r4" formatted="false">トーケミ「次亜注入量計算」\n原水流量を基準にした式。次亜濃度は質量分率（12%なら0.12）として使うとタクミナの式と一致します。</string>
+    <string name="reference_derived">製品基準の注入量、希釈、濃度の換算の式は質量と体積の関係から導いています。公的資料の計算例との照合は未実施です。</string>
+    <string name="reference_version">アプリのバージョン %1$s</string>
+    <string name="step_concentration_in_mg_per_l">濃度の換算</string>
+    <string name="step_daily_flow">水量</string>
+    <string name="step_hourly_flow">流量</string>
+    <string name="step_capacity_in_m3">容量</string>
+    <string name="step_capacity_in_l">作る量</string>
+    <string name="step_sv30_in_ml_per_l">SV30</string>
+    <string name="step_bod_load">BOD負荷</string>
+    <string name="step_active_dose">有効成分基準の注入量</string>
+    <string name="step_product_dose">製品基準の注入量</string>
+    <string name="step_stock_in_mg_per_l">原液の濃度</string>
+    <string name="step_equation">%1$s %2$s %3$s</string>
+    <string name="step_multiplication">" × "</string>
+    <string name="step_division">%1$s ÷ %2$s</string>
+    <string name="step_parentheses">(%1$s)</string>
+    <string name="step_equal">＝</string>
+    <string name="step_approximate">≒</string>
+    <string name="privacy_policy_url" translatable="false">https://kmr-gks.github.io/android-indie-lab/water-calculator/privacy/</string>
+    <string name="reference_r1_url" translatable="false">https://www.pref.saitama.lg.jp/documents/15289/todokedenotebiki03shisetsusekkei.pdf</string>
+    <string name="reference_r2_url" translatable="false">https://www.pref.saitama.lg.jp/documents/15289/todokedenotebiki04fukaryosokutei.pdf</string>
+    <string name="reference_r3_url" translatable="false">https://www.tacmina.co.jp/library/convert/ziaenso</string>
+    <string name="reference_r4_url" translatable="false">https://www.tohkemy.co.jp/technology/hypo/</string>
 </resources>
