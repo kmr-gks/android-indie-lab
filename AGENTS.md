@@ -21,7 +21,15 @@
   - エネルギー管理士: `jp.androidindielab.energymanager`
   - Color Sort Factory: `jp.androidindielab.colorsortfactory`
   - Roll & Escape: `jp.androidindielab.rollescape`
+
+## リリース
+
+- アプリに影響する PR を `main` にマージするたびに、対象アプリのバージョンを上げ、署名済みの APK と AAB を GitHub Release に公開する。この処理は GitHub Actions で自動化する。
 - GitHub Release の名前には、アプリ名とバージョンを含める。
+- 新しいアプリでは、モジュールを追加する最初の PR にリリース用のワークフローを含める。
+- 文書、掲載素材、公開サイトだけの変更ではリリースしない。
+- `shared/` や共通の Gradle 設定を変えたときは、影響するアプリをすべてリリースする。
+- Claude は、マージ後にリリース用のワークフローが成功し、対象アプリの Release に APK と AAB があることを確認する。
 
 ## 問題データ
 
