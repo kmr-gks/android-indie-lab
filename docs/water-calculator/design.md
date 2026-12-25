@@ -17,7 +17,7 @@
 | 技術 | 既存アプリと同じKotlinとAndroidのView。`minSdk` 24、`compileSdk` と `targetSdk` は37 |
 | 配信 | 日本のみ、日本語のみ |
 
-表示名とアプリIDは、Google Playに最初のAABを登録する前にユーザーの承認を得て確定する。公開後のアプリIDは変更できない。
+表示名とアプリIDは、Google Playに最初のAABを登録する前にユーザーの承認を得て確定する。Google Playで公開したアプリのIDは変更できない。
 
 ### 作らないもの
 
@@ -303,11 +303,15 @@ R3の計算例は水1 m³と10 m³に入れる量なので、1時間に同じ水
 
 ## 10. 実装の順番と完了条件
 
-各PRで `./gradlew testDebugUnitTest assembleDebug lintDebug` の成功を確認する。
+アプリに影響するPRでは `./gradlew testDebugUnitTest assembleDebug lintDebug` の成功を確認する。
 
-1. **計算**　モジュールと `calc`、単体テスト。`release-on-merge.yml` の除外もこのPRに含める。第7節の計算例がすべて合えば完了。
+1. **計算**　モジュールと `calc`、単体テスト、起動できる最小の画面、`preview` ビルド、`release-water-calculator.yml`、`release-on-merge.yml` の除外を含める。最初のマージから、GitHub Actionsでバージョンを上げ、アプリ名とバージョンを含むGitHub Releaseに署名済みの `release` APK・AABと `.preview` APKを公開する。第7節の計算例がすべて合い、マージ後にワークフローが成功して、GitHub Releaseに3つのファイルがそろったことを確認できれば完了。
 2. **画面**　一覧、計算、根拠と注意、共有、アイコン。第7節のエミュレーターでの確認が済めば完了。
-3. **公開の準備**　リリース用ワークフロー、紹介ページ、プライバシーポリシー、掲載文と画像、提出メモ。署名済みの `release` AAB・APKと `.preview` APKが検証を通れば完了。
+3. **公開の準備**　公開サイトに紹介ページとプライバシーポリシーを追加し、Google Play向けの掲載文と画像、提出メモを用意できれば完了。
+
+2番目以降も、アプリに影響するPRを `main` にマージするたびに、バージョンを上げて初回と同じ形式で公開する。
+
+初回のGitHub Releaseは仮のアプリIDで公開するため、IDを変えると、インストール済みのアプリとは別のアプリとして扱われ、上書き更新できない。
 
 Google Playへの提出前に、ユーザーが行うこと：
 
