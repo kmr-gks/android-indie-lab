@@ -526,7 +526,7 @@ class MainActivity : Activity() {
             text("1ページ目の印刷解像度 約${dpi.first().toInt()} dpi")
             val low = dpi.mapIndexedNotNull { i, value -> (i + 1).takeIf { value < 200 } }
             if (low.isNotEmpty()) {
-                text("印刷すると粗く見えることがあります（原稿の ${low.joinToString("、")} ページ目）。", color = WARNING)
+                text("印刷すると粗く見えることがあります（原稿の ${formatPageRanges(low)} ページ目）。", color = WARNING)
             }
             val first = pixels.first()
             if (pixels.any { it.width * first.height != first.width * it.height }) {

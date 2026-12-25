@@ -3,6 +3,7 @@ package jp.androidindielab.booklet
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -14,9 +15,11 @@ import java.awt.image.BufferedImage
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.IOException
+import java.nio.ByteBuffer
 import java.util.zip.CRC32
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.InflaterInputStream
@@ -31,6 +34,89 @@ class ImageDataTest {
         assertEquals(listOf("p02.png", "p2.png", "p10.png", "p100000000000000000000.png"),
             names.movePage(2, 0).removePage(1))
         assertEquals(names, names.movePage(0, -1).removePage(20))
+    }
+
+    @Test fun consecutivePagesAreGroupedIntoRanges() {
+        assertEquals("", formatPageRanges(emptyList()))
+        assertEquals("7", formatPageRanges(listOf(7)))
+        assertEquals("1〜3、7", formatPageRanges(listOf(1, 2, 3, 7)))
+        assertEquals("1、3〜4、6〜9", formatPageRanges(listOf(1, 3, 4, 6, 7, 8, 9)))
+        assertEquals("1〜200", formatPageRanges((1..200).toList()))
+    }
+
+    @Test fun pngStopsReadingAtIendAndDoesNotCopyTheTrailer() {
+        val output = temporary.newFile()
+        val rows = byteArrayOf(0, 42)
+        val valid = png(1, 1, 8, 0, rows)
+        val source = ByteArrayInputStream(valid + byteArrayOf(100, 101, 102))
+        val thumbnail = ByteArrayOutputStream()
+        readImage(source, output, thumbnail)
+        assertEquals(3, source.available())
+        assertArrayEquals(valid, thumbnail.toByteArray())
+        assertArrayEquals(zip(rows), output.readBytes())
+    }
+
+    @Test fun pngIgnoresUnusableIccButKeepsCompatibleProfiles() {
+        val output = temporary.newFile()
+        val rgb = ICC_Profile.getInstance(ColorSpace.CS_sRGB).data
+        val gray = ICC_Profile.getInstance(ColorSpace.CS_GRAY).data
+        val prefix = byteArrayOf(80, 0, 0)
+        val rows = byteArrayOf(0, 42)
+        val valid = png(1, 1, 8, 0, rows, "iCCP" to (prefix + zip(gray)))
+        assertArrayEquals(gray, readImage(valid.inputStream(), output).icc)
+        val oversized = ByteArray(MAX_ICC_BYTES + 1025)
+        val badChunks = listOf(
+            prefix + zip(rgb),
+            prefix + zip(gray.clone().apply { this[0] = 99 }),
+            prefix + zip(ByteArray(MAX_ICC_BYTES + 1)),
+            prefix + zip(gray).dropLast(2).toByteArray(),
+            prefix + byteArrayOf(1, 2, 3),
+            oversized,
+        )
+        for (payload in badChunks) {
+            val input = png(1, 1, 8, 0, rows, "iCCP" to payload)
+            val thumbnail = ByteArrayOutputStream()
+            val image = readImage(input.inputStream(), output, thumbnail)
+            assertEquals(1, image.components)
+            assertNull(image.icc)
+            assertArrayEquals(png(1, 1, 8, 0, rows), thumbnail.toByteArray())
+            assertArrayEquals(zip(rows), output.readBytes())
+        }
+        val badCrc = valid.clone().apply {
+            val chunkStart = pngSignature.size + 25 // First chunk after IHDR.
+            val crcStart = chunkStart + 8 + ByteBuffer.wrap(this).getInt(chunkStart)
+            this[crcStart] = (this[crcStart].toInt() xor 1).toByte()
+        }
+        assertNull(readImage(badCrc.inputStream(), output).icc)
+    }
+
+    @Test fun jpegIgnoresIncompatibleCorruptAndIncompleteIcc() {
+        val output = temporary.newFile()
+        val original = jpegStructure(1, metadata = false)
+        val rgb = ICC_Profile.getInstance(ColorSpace.CS_sRGB).data
+        val gray = ICC_Profile.getInstance(ColorSpace.CS_GRAY).data
+        val tag = "ICC_PROFILE\u0000".toByteArray()
+        fun jpegWithIcc(parts: List<ByteArray>) = bytes {
+            writeShort(0xffd8)
+            parts.forEach { segment(0xe2, tag + it) }
+            write(original, 2, original.size - 2)
+        }
+        val valid = jpegWithIcc(listOf(byteArrayOf(1, 1) + gray))
+        assertArrayEquals(gray, readImage(valid.inputStream(), output).icc)
+        val badProfiles = listOf(
+            listOf(byteArrayOf(1, 1) + rgb),
+            listOf(byteArrayOf(1, 1) + gray.clone().apply { this[0] = 99 }),
+            listOf(byteArrayOf(1, 2) + gray),
+            listOf(byteArrayOf(1, 2) + gray, byteArrayOf(1, 2) + gray),
+            listOf(byteArrayOf(1)),
+            (1..65).map { byteArrayOf(it.toByte(), 65) + ByteArray(65530 - tag.size) },
+        )
+        for (parts in badProfiles) {
+            val image = readImage(jpegWithIcc(parts).inputStream(), output)
+            assertEquals(1, image.components)
+            assertNull(image.icc)
+            assertArrayEquals(original, output.readBytes())
+        }
     }
 
     @Test fun dpiUsesTheSamePaperFitAndMarginsAsImposition() {

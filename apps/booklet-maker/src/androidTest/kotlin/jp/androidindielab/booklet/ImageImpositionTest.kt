@@ -133,6 +133,28 @@ class ImageImpositionTest {
         }
     }
 
+    @Test fun unusableProfilesFallBackToDeviceColorSpacesInExport() {
+        val jpeg = createJpeg(gray = true)
+        val brokenProfile = ByteArrayOutputStream().also { buffer ->
+            DataOutputStream(buffer).use { stream ->
+                val part = "ICC_PROFILE\u0000".toByteArray() + byteArrayOf(1, 2, 42)
+                stream.writeShort(0xffd8)
+                stream.writeShort(0xffe2)
+                stream.writeShort(part.size + 2)
+                stream.write(part)
+                stream.write(jpeg, 2, jpeg.size - 2)
+            }
+        }.toByteArray()
+        val png = png(1, 1, 2, byteArrayOf(0, 40, 80, 120),
+            extra = listOf("iCCP" to byteArrayOf(80, 0, 0, 1, 2, 3)))
+        val pages = listOf(files.import("gray.jpg", brokenProfile.inputStream()),
+            files.import("rgb.png", png.inputStream()))
+        PDDocument.load(write(pages).export).use { output ->
+            assertEquals(setOf(COSName.DEVICEGRAY, COSName.DEVICERGB),
+                embeddedImages(output).map { it.cosObject.getDictionaryObject(COSName.COLORSPACE) }.toSet())
+        }
+    }
+
     @Test fun palettedAndGrayAlphaPngRenderWithWhitePaper() {
         val palette = byteArrayOf(0, 0, -1, -1, 0, 0)
         val indexed = png(8, 8, 3, ByteArray(16) { if (it % 2 == 0) 0 else 15 }, bits = 1,

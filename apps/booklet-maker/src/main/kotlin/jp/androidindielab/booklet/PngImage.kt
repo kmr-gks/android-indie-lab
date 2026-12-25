@@ -1,6 +1,7 @@
 package jp.androidindielab.booklet
 
 import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -45,8 +46,10 @@ private fun pngHeader(bytes: ByteArray): PngHeader {
     return PngHeader(width, height, bits, type, interlace != 0)
 }
 
-internal fun readPng(input: DataInputStream, encoded: File): ImageData {
+internal fun readPng(input: DataInputStream, encoded: File, thumbnailSource: OutputStream?): ImageData {
     pngCheck(ByteArray(8).also(input::readFully).contentEquals(pngSignature))
+    val thumbnail = thumbnailSource?.let(::DataOutputStream)
+    thumbnail?.write(pngSignature)
     val idat = File.createTempFile("idat-", ".tmp", encoded.parentFile)
     try {
         var header: PngHeader? = null
@@ -71,16 +74,39 @@ internal fun readPng(input: DataInputStream, encoded: File): ImageData {
                     pngCheck(length <= limit)
                     return ByteArray(length).also { input.readFully(it); crc.update(it) }
                 }
+                if (name == "iCCP") {
+                    val bytes = if (length <= MAX_ICC_BYTES + 1024 && !seenData &&
+                        palette == null && profile == null) {
+                        chunk(MAX_ICC_BYTES + 1024)
+                    } else {
+                        copyPngChunk(input, null, null, length, buffer, crc)
+                        null
+                    }
+                    val checksum = input.readInt()
+                    if (bytes != null && checksum == crc.value.toInt()) {
+                        profile = readPngProfile(bytes, if (checkNotNull(header).gray) 1 else 3)
+                        if (profile != null) {
+                            thumbnail?.writeInt(length)
+                            thumbnail?.write(tag)
+                            thumbnail?.write(bytes)
+                            thumbnail?.writeInt(checksum)
+                        }
+                    }
+                    continue
+                }
+                thumbnail?.writeInt(length)
+                thumbnail?.write(tag)
+                fun thumbnailChunk(limit: Int) = chunk(limit).also { thumbnail?.write(it) }
                 when (name) {
                     "IHDR" -> {
                         pngCheck(header == null)
-                        header = pngHeader(chunk(13))
+                        header = pngHeader(thumbnailChunk(13))
                     }
                     "PLTE" -> {
                         val h = checkNotNull(header)
                         pngCheck(!seenData && palette == null && transparency == null && !h.gray &&
                             length in 3..768 && length % 3 == 0 && (!h.indexed || length / 3 <= 1 shl h.bits))
-                        palette = chunk(768)
+                        palette = thumbnailChunk(768)
                     }
                     "tRNS" -> {
                         val h = checkNotNull(header)
@@ -90,36 +116,28 @@ internal fun readPng(input: DataInputStream, encoded: File): ImageData {
                             3 -> length in 1..((palette?.size ?: 0) / 3)
                             else -> false
                         })
-                        transparency = chunk(768)
+                        transparency = thumbnailChunk(768)
                         if (!h.indexed) {
                             val key = DataInputStream(transparency.inputStream())
                             repeat(h.colors) { pngCheck(key.readUnsignedShort() < (1 shl h.bits)) }
                         }
                     }
-                    "iCCP" -> {
-                        val h = checkNotNull(header)
-                        pngCheck(!seenData && palette == null && profile == null)
-                        val bytes = chunk(MAX_ICC_BYTES + 1024)
-                        val separator = bytes.indexOf(0)
-                        pngCheck(separator in 1..79 && separator + 2 < bytes.size && bytes[separator + 1] == 0.toByte())
-                        profile = inflateProfile(bytes, separator + 2)
-                        validateIcc(profile, if (h.gray) 1 else 3)
-                    }
                     "IDAT" -> {
                         pngCheck(!afterData && (header?.indexed != true || palette != null))
                         seenData = true
-                        copyPngChunk(input, data, length, buffer, crc)
+                        copyPngChunk(input, data, thumbnail, length, buffer, crc)
                     }
                     "IEND" -> pngCheck(seenData && length == 0)
                     else -> {
                         pngCheck(tag[0].toInt() in 97..122)
-                        copyPngChunk(input, null, length, buffer, crc)
+                        copyPngChunk(input, null, thumbnail, length, buffer, crc)
                     }
                 }
-                pngCheck(crc.value.toInt() == input.readInt())
+                val checksum = input.readInt()
+                pngCheck(crc.value.toInt() == checksum)
+                thumbnail?.writeInt(checksum)
                 if (name == "IEND") break
             }
-            pngCheck(input.read() == -1)
         }
         val h = checkNotNull(header)
         val combine = h.alpha || transparency != null && !h.indexed
@@ -171,7 +189,9 @@ internal fun readPng(input: DataInputStream, encoded: File): ImageData {
     }
 }
 
-private fun copyPngChunk(input: DataInputStream, output: OutputStream?, length: Int, buffer: ByteArray, crc: CRC32) {
+private fun copyPngChunk(
+    input: DataInputStream, output: OutputStream?, thumbnail: OutputStream?, length: Int, buffer: ByteArray, crc: CRC32,
+) {
     var remaining = length
     while (remaining > 0) {
         checkpoint()
@@ -179,11 +199,15 @@ private fun copyPngChunk(input: DataInputStream, output: OutputStream?, length: 
         input.readFully(buffer, 0, count)
         crc.update(buffer, 0, count)
         output?.write(buffer, 0, count)
+        thumbnail?.write(buffer, 0, count)
         remaining -= count
     }
 }
 
-private fun inflateProfile(bytes: ByteArray, offset: Int): ByteArray {
+private fun readPngProfile(bytes: ByteArray, components: Int): ByteArray? {
+    val separator = bytes.indexOf(0)
+    val offset = separator + 2
+    if (separator !in 1..79 || offset >= bytes.size || bytes[separator + 1] != 0.toByte()) return null
     val inflater = Inflater()
     try {
         val input = InflaterInputStream(bytes.inputStream(offset, bytes.size - offset), inflater)
@@ -197,7 +221,9 @@ private fun inflateProfile(bytes: ByteArray, offset: Int): ByteArray {
             result.write(buffer, 0, count)
         }
         pngCheck(inflater.finished() && inflater.bytesRead == (bytes.size - offset).toLong())
-        return result.toByteArray()
+        return result.toByteArray().takeIf { validIcc(it, components) }
+    } catch (_: IOException) {
+        return null
     } finally {
         inflater.end()
     }

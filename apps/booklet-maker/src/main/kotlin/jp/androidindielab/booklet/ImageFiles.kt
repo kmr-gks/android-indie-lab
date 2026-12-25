@@ -42,33 +42,20 @@ internal data class ImagePage(
 internal class ImageFiles(private val working: File) {
     fun import(name: String, source: InputStream): ImagePage {
         if (!working.isDirectory && !working.mkdirs()) throw IOException("Cannot create image cache")
-        val original = File.createTempFile("image-", ".original", working)
+        val pngSource = File.createTempFile("image-", ".png", working)
         var encoded: File? = null
         var thumbnail: File? = null
         var profile: File? = null
         try {
-            // Copy a single input to local cache, even for providers that don't report a size.
-            original.outputStream().buffered().use { target ->
-                var size = 0L
-                val buffer = ByteArray(65536)
-                while (true) {
-                    checkpoint()
-                    val count = source.read(buffer)
-                    if (count < 0) break
-                    size += count
-                    if (size > MAX_IMAGE_BYTES) throw ImageProblem("画像が256 MiBを超えています。")
-                    target.write(buffer, 0, count)
-                }
-            }
             encoded = File.createTempFile("page-", ".stream", working)
-            val data = original.inputStream().use { readImage(it, encoded) }
+            val data = pngSource.outputStream().buffered().use { readImage(source, encoded, it) }
             data.icc?.let { bytes ->
                 val path = File(encoded.path + ".icc")
                 profile = path
                 path.writeBytes(bytes)
             }
             thumbnail = File.createTempFile("thumb-", ".png", working)
-            thumbnail(original, encoded, data, thumbnail)
+            thumbnail(if (data.jpeg) encoded else pngSource, data, thumbnail)
             return ImagePage(name, data.copy(icc = null), encoded, thumbnail, profile)
         } catch (failure: Throwable) {
             encoded?.delete()
@@ -76,12 +63,11 @@ internal class ImageFiles(private val working: File) {
             profile?.delete()
             throw failure
         } finally {
-            original.delete()
+            pngSource.delete()
         }
     }
 
-    private fun thumbnail(original: File, encoded: File, data: ImageData, target: File) {
-        val file = if (data.jpeg) encoded else original
+    private fun thumbnail(file: File, data: ImageData, target: File) {
         var sample = 1
         while (maxOf(data.width, data.height) / sample > 192) sample *= 2
         val bitmap = if (Build.VERSION.SDK_INT >= 28 && data.jpeg) {

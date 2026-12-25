@@ -5,6 +5,8 @@ import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
+import java.io.PushbackInputStream
 import java.util.Locale
 
 internal const val MAX_IMAGE_PAGES = 200
@@ -36,8 +38,8 @@ internal fun imageDimensions(width: Int, height: Int) {
     }
 }
 
-internal fun readImage(source: InputStream, encoded: File): ImageData {
-    val input = DataInputStream(object : FilterInputStream(source) {
+internal fun readImage(source: InputStream, encoded: File, pngThumbnailSource: OutputStream? = null): ImageData {
+    val bounded = object : FilterInputStream(source) {
         private var count = 0L
 
         private fun count(bytes: Int) {
@@ -48,14 +50,23 @@ internal fun readImage(source: InputStream, encoded: File): ImageData {
         override fun read(): Int = super.read().also { if (it >= 0) count(1) }
         override fun read(bytes: ByteArray, offset: Int, length: Int): Int =
             super.read(bytes, offset, length).also(::count)
-    }.buffered())
-    input.mark(pngSignature.size)
+    }
+    // Do not buffer ahead for PNG: IEND marks the last byte we need from the provider.
+    val input = PushbackInputStream(bounded, 2)
     val first = input.read()
     val second = input.read()
-    input.reset()
+    if (second >= 0) input.unread(second)
+    if (first >= 0) input.unread(first)
     return when {
-        first == 0xff && second == 0xd8 -> readJpeg(input, encoded)
-        first == 0x89 && second == 0x50 -> readPng(input, encoded)
+        first == 0xff && second == 0xd8 -> {
+            val jpeg = DataInputStream(input.buffered())
+            val image = readJpeg(jpeg, encoded)
+            // Keep the file-size limit for the entire JPEG, including any bytes after EOI.
+            val buffer = ByteArray(64 * 1024)
+            while (jpeg.read(buffer) >= 0) checkpoint()
+            image
+        }
+        first == 0x89 && second == 0x50 -> readPng(DataInputStream(input), encoded, pngThumbnailSource)
         else -> throw ImageProblem("対応していない形式です。元のアプリでPNGかJPEGとして書き出してください。")
     }
 }
@@ -103,3 +114,21 @@ internal fun imageDpi(layout: Layout, pixels: List<PageSize>): List<Double> {
         72 / place(slots.getValue(index + 1), size.width, size.height, layout.options).scale
     }
 }
+
+/** Formats page numbers in ascending order, as supplied by the manuscript. */
+internal fun formatPageRanges(pages: List<Int>): String = buildList {
+    val iterator = pages.iterator()
+    if (iterator.hasNext()) {
+        var start = iterator.next()
+        var end = start
+        while (iterator.hasNext()) {
+            val page = iterator.next()
+            if (page - end != 1) {
+                add(if (start == end) "$start" else "$start〜$end")
+                start = page
+            }
+            end = page
+        }
+        add(if (start == end) "$start" else "$start〜$end")
+    }
+}.joinToString("、")

@@ -16,6 +16,7 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
     var restart = 0
     val huffman = arrayOfNulls<JpegHuffman>(8)
     val quantization = BooleanArray(4)
+    var badProfile = false
     var profileCount = 0
     var profileSize = 0
     val profiles = mutableMapOf<Int, ByteArray>()
@@ -78,15 +79,18 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
                     jfif = true
                 }
                 0xe1 -> if (segment.startsWithAscii("Exif\u0000\u0000")) orientation = exifOrientation(segment)
-                0xe2 -> if (segment.startsWithAscii("ICC_PROFILE\u0000")) {
-                    jpegCheck(length > 14)
-                    val index = segment.u8(12)
-                    val total = segment.u8(13)
-                    jpegCheck(index in 1..total && (profileCount == 0 || total == profileCount) && index !in profiles)
-                    profileCount = total
-                    profileSize += length - 14
-                    jpegCheck(profileSize <= MAX_ICC_BYTES)
-                    profiles[index] = segment.copyOfRange(14, length)
+                0xe2 -> if (!badProfile && segment.startsWithAscii("ICC_PROFILE\u0000")) {
+                    val index = if (length > 14) segment.u8(12) else 0
+                    val total = if (length > 14) segment.u8(13) else 0
+                    if (index !in 1..total || (profileCount != 0 && total != profileCount) ||
+                        index in profiles || profileSize + length - 14 > MAX_ICC_BYTES) {
+                        badProfile = true
+                        profiles.clear()
+                    } else {
+                        profileCount = total
+                        profileSize += length - 14
+                        profiles[index] = segment.copyOfRange(14, length)
+                    }
                 }
                 0xee -> if (segment.startsWithAscii("Adobe")) {
                     jpegCheck(length == 12 && segment.u8(11) in 0..2 && adobe == null)
@@ -130,8 +134,7 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
     val header = frame ?: throw IOException("Missing JPEG frame")
     val channels = header.u8(5)
     jpegCheck(adobe != 2)
-    val profile = if (profileCount == 0) null else {
-        jpegCheck(profiles.size == profileCount)
+    val profile = if (!badProfile && profileCount > 0 && profiles.size == profileCount) {
         val bytes = ByteArray(profileSize)
         var offset = 0
         for (index in 1..profileCount) {
@@ -139,9 +142,8 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
             part.copyInto(bytes, offset)
             offset += part.size
         }
-        validateIcc(bytes, channels)
-        bytes
-    }
+        bytes.takeIf { validIcc(it, channels) }
+    } else null
     val rgbIds = channels == 3 && header.u8(6) == 82 && header.u8(9) == 71 && header.u8(12) == 66
     val transform = if (channels == 1) 0 else adobe ?: if (rgbIds && !jfif) 0 else 1
     return ImageData(header.u16(3), header.u16(1), 8, channels, icc = profile,
@@ -180,23 +182,23 @@ private fun exifOrientation(bytes: ByteArray): Int {
     return 1
 }
 
-internal fun validateIcc(profile: ByteArray, components: Int) {
+internal fun validIcc(profile: ByteArray, components: Int): Boolean {
     val space = if (components == 1) "GRAY" else "RGB "
     if (profile.size < 132 || !space.indices.all { profile[16 + it].toInt() == space[it].code } ||
         !("acsp".indices.all { profile[36 + it].toInt() == "acsp"[it].code })) {
-        throw ImageProblem("画像のICCカラープロファイルを読み込めません。sRGBで書き出し直してください。")
+        return false
     }
-    fun invalid(): Nothing = throw ImageProblem("画像のICCカラープロファイルの長さが無効です。")
-    if (DataInputStream(profile.inputStream()).readInt() != profile.size) invalid()
+    if (DataInputStream(profile.inputStream()).readInt() != profile.size) return false
     val entries = DataInputStream(profile.inputStream(128, profile.size - 128))
     val count = entries.readInt()
     val headerSize = 132L + count * 12L
-    if (count < 0 || headerSize > profile.size) invalid()
+    if (count <= 0 || headerSize > profile.size) return false
     repeat(count) {
         checkpoint()
         entries.readInt() // Tag signature.
         val offset = entries.readInt()
         val length = entries.readInt()
-        if (offset < headerSize || length < 8 || offset.toLong() + length > profile.size) invalid()
+        if (offset < headerSize || length < 8 || offset.toLong() + length > profile.size) return false
     }
+    return true
 }
