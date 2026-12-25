@@ -58,7 +58,7 @@
     <string name="basis_prompt">基準を選択</string>
     <string name="basis_active_ingredient">有効成分として</string>
     <string name="basis_product">製品（薬液）として</string>
-    <string name="basis_help">有効塩素など成分の量で決める場合は「有効成分として」、薬液そのものの質量で決める場合は「製品（薬液）として」を選びます。</string>
+    <string name="basis_help">有効塩素など成分の量で決める場合は「有効成分として」、薬液そのものの質量で決める場合は「製品（薬液）として」を選びます。体積で決めた注入率（mL/m³など）は対象外です。そのまま入力すると比重で割るため、結果がずれます。</string>
     <string name="strength_help" formatted="false">注入率と同じ有効成分の質量%を入力してください。12%なら12を入力します。</string>
     <string name="stock_strength_help" formatted="false">原液の質量%を入力してください。6%なら6を入力します。</string>
     <string name="gravity_help">比重の数値を密度（g/mL）の近似値として使います。使用する製品の表示やSDSで確認してください。</string>
@@ -141,9 +141,12 @@
     <string name="reference_checked_date">資料の確認日 2026年12月25日</string>
     <string name="reference_r1">埼玉県「汚水処理施設の設計にあたっての留意事項」\n42〜43ページの参考範囲とSVI、53〜54ページの計算例</string>
     <string name="reference_r2">埼玉県「汚濁負荷量測定の概要」\n71ページの負荷量の式（L ＝ C × Q × 10⁻³）</string>
-    <string name="reference_r3">タクミナ「次亜注入量計算」\n有効成分を基準にした注入量の式と計算例</string>
+    <string name="reference_r3">タクミナ「次亜注入量計算」\n有効成分を基準にした注入量の式と計算例。原水量に対する必要量の式は、希釈の式と同じ形です。</string>
     <string name="reference_r4" formatted="false">トーケミ「次亜注入量計算」\n原水流量を基準にした式。次亜濃度は質量分率（12%なら0.12）として使うとタクミナの式と一致します。</string>
-    <string name="reference_derived">製品基準の注入量、希釈、濃度の換算の式は、質量と体積の関係から導いた式です。公的資料から引用した式ではありません。</string>
+    <string name="reference_r6">米国テキサス州環境品質委員会（TCEQ）「Directed Assistance Module 2A: Establishing Appropriate Chemical Feed Rates」（英語）\nAttachment 4の7ページ・式4は、薬液の質量で決めた注入率から注入量を求める式。Attachment 3の3ページの表は、体積・薬液の質量・有効成分の質量による計算の違い。</string>
+    <string name="reference_r7">水道技術研究センター「高濁度原水への対応の手引き」（平成26年6月）資料編\n85ページは凝集剤と有効塩素それぞれの注入率を記す様式例。111ページは有効成分を基準にした注入量の式。</string>
+    <string name="reference_r8" formatted="false">バンクーバーアイランド大学（カナダ）「Units of Concentration」（英語）\n1ページは質量%とppmの定義。2ページは密度を使った海水のmg/Lからppmへの換算例。</string>
+    <string name="reference_derived">希釈と濃度の換算は、質量と体積の関係から導いた式です。希釈はタクミナの式で、濃度の換算は大学資料の定義と換算例で照合しました。</string>
     <string name="reference_version">アプリのバージョン %1$s</string>
     <string name="step_concentration_in_mg_per_l">濃度の換算</string>
     <string name="step_daily_flow">水量</string>
@@ -166,4 +169,7 @@
     <string name="reference_r2_url" translatable="false">https://www.pref.saitama.lg.jp/documents/15289/todokedenotebiki04fukaryosokutei.pdf</string>
     <string name="reference_r3_url" translatable="false">https://www.tacmina.co.jp/library/convert/ziaenso</string>
     <string name="reference_r4_url" translatable="false">https://www.tohkemy.co.jp/technology/hypo/</string>
+    <string name="reference_r6_url" translatable="false">https://www.tceq.texas.gov/downloads/drinking-water/plan-technical-review/assistance/dam-02a-chemical-fee-rates-student-guide.pdf</string>
+    <string name="reference_r7_url" translatable="false">https://www.jwrc-net.or.jp/docs/research-development/keinenka/koudakudo/6_reference.pdf</string>
+    <string name="reference_r8_url" translatable="false" formatted="false">https://web.viu.ca/krogh/chem311/UNITS%20OF%20CONCENTRATION%202018.pdf</string>
 </resources>

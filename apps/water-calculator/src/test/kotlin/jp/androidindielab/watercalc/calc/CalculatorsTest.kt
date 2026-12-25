@@ -9,6 +9,7 @@ import jp.androidindielab.watercalc.calc.Calculators.pollutantLoad
 import jp.androidindielab.watercalc.calc.Calculators.retentionTime
 import jp.androidindielab.watercalc.calc.Calculators.svi
 import jp.androidindielab.watercalc.calc.MeasureUnit.*
+import java.math.RoundingMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -67,6 +68,28 @@ class CalculatorsTest {
             concentrationConversion, conversion("50", MG_PER_L),
             "50" to PPM, "0.005" to MASS_PERCENT, "0.05" to G_PER_L,
         )
+    }
+
+    @Test fun tceqAttachment4LiquidWeightExample() {
+        val input = dose("227.1", "30", basis = DoseBasis.PRODUCT, density = "1.33")
+        val output = success(chemicalDose, input).outputs.single { it.quantity.unit == ML_PER_MINUTE }
+        assertEquals("85".toBigDecimal(), output.quantity.value.setScale(0, RoundingMode.HALF_UP))
+    }
+
+    @Test fun tceqAttachment3LiquidAndDryWeightExample() {
+        for ((basis, expectedGpm) in listOf(DoseBasis.PRODUCT to "0.09", DoseBasis.ACTIVE_INGREDIENT to "0.18")) {
+            val input = dose("454.2", "60", basis = basis, strength = "50", density = "1.34")
+            val output = success(chemicalDose, input).outputs.single { it.quantity.unit == ML_PER_MINUTE }
+            // TCEQ uses 3,785 mL per US gallon. Round directly to the table's precision.
+            val actualGpm = output.quantity.value.divide("3785".toBigDecimal(), 2, RoundingMode.HALF_UP)
+            assertEquals(basis.name, expectedGpm.toBigDecimal(), actualGpm)
+        }
+    }
+
+    @Test fun viuSeawaterConcentrationExample() {
+        val input = conversion("1.00", MG_PER_L, "1.035")
+        val output = success(concentrationConversion, input).outputs.single { it.quantity.unit == PPM }
+        assertEquals("0.966".toBigDecimal(), output.quantity.value.setScale(3, RoundingMode.HALF_UP))
     }
 
     @Test fun equivalentUnitsPreserveExactLoadAndSviResults() {
@@ -303,8 +326,17 @@ class CalculatorsTest {
     private fun retention(volume: String, flow: String, unit: MeasureUnit = M3_PER_DAY) =
         InputState(mapOf("volume" to volume, "flow" to flow), mapOf("flow" to unit))
 
-    private fun dose(flow: String, rate: String, basis: DoseBasis = DoseBasis.ACTIVE_INGREDIENT) =
-        InputState(mapOf("flow" to flow, "dose_rate" to rate, "strength" to "12", "density" to "1.2"), doseBasis = basis)
+    private fun dose(
+        flow: String,
+        rate: String,
+        basis: DoseBasis = DoseBasis.ACTIVE_INGREDIENT,
+        strength: String = "12",
+        density: String = "1.2",
+    ) = InputState(
+        mapOf("flow" to flow, "dose_rate" to rate, "strength" to strength, "density" to density),
+        units = mapOf("flow" to M3_PER_HOUR),
+        doseBasis = basis,
+    )
 
     private fun dilutionInput(stock: String, target: String, volume: String, unit: MeasureUnit) =
         InputState(mapOf("stock" to stock, "density" to "1.1", "target" to target, "volume" to volume), mapOf("stock" to unit))
