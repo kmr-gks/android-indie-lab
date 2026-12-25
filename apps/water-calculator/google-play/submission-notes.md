@@ -50,7 +50,7 @@ macOS で `swift apps/water-calculator/google-play/graphics/generate.swift` を�
 - [x] 端末での表示名「水質・排水計算」とアプリ ID `jp.androidindielab.watercalc` は2026年12月25日にユーザーが確定した。
 - [ ] ストア掲載名（案「水質・排水計算 途中式つき」）をユーザーが確認する。
 - [ ] GitHub Release の通常版 APK を実機で確認する。入力、結果と途中式、オフラインでの計算、共有、終了後に単位だけが残ることを確認する。
-- [x] 製品基準の薬品注入量はTCEQ「Directed Assistance Module 2A: Establishing Appropriate Chemical Feed Rates」、注入率の区別と有効成分基準の式は水道技術研究センター「高濁度原水への対応の手引き」資料編と照合済み。希釈はタクミナ「次亜注入量計算」、濃度の換算はバンクーバーアイランド大学「Units of Concentration」と照合済み。詳細は[設計書の第4節](../../../docs/water-calculator/design.md#4-根拠資料)を参照。
+- [x] 製品基準の薬品注入量はTCEQ「Directed Assistance Module 2A: Establishing Appropriate Chemical Feed Rates」とアクティオ「ADP-20N型処理装置 取扱説明書」、注入率の区別と有効成分基準の式は水道技術研究センター「高濁度原水への対応の手引き」資料編と照合済み。希釈はタクミナ「次亜注入量計算」、濃度の換算はバンクーバーアイランド大学「Units of Concentration」と照合済み。詳細は[設計書の第4節](../../../docs/water-calculator/design.md#4-根拠資料)を参照。
 - [ ] 対象者に近い人に試用してもらい、足りない計算や分かりにくい表示を確認する。
 - [ ] GitHub Release の通常版 AAB の ID、versionCode、アップロード鍵での署名、統合済みマニフェストと実行時依存を確認する。
 - [ ] サイト公開後、アプリ内からプライバシーポリシーが開くことを確認する。掲載文、画像、ポリシー URL を登録し、各申告と日本のみの配信設定を確認する。

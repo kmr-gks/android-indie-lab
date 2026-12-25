@@ -32,6 +32,7 @@ class ReferenceActivity : Activity() {
         page.append(source(R.string.reference_r6, R.string.reference_r6_url))
         page.append(source(R.string.reference_r7, R.string.reference_r7_url))
         page.append(source(R.string.reference_r8, R.string.reference_r8_url))
+        page.append(source(R.string.reference_r9, R.string.reference_r9_url))
         page.append(body(getString(R.string.reference_derived)), 10)
         page.append(heading(R.string.notice), 24)
         page.append(body(getString(Notice.REFERENCE_VALUES.text)), 6)
