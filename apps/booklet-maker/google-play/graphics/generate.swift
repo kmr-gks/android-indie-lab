@@ -130,7 +130,7 @@ func cover(_ context: CGContext, width: CGFloat, height: CGFloat, scale: CGFloat
     icon(context, in: CGRect(x: 82, y: 77, width: 66, height: 66))
     text(context, "折り本・コピー本", x: 82, baseline: 210, size: 55, weight: .heavy, rgb: ink)
     text(context, "メーカー", x: 82, baseline: 280, size: 55, weight: .heavy, rgb: ink)
-    text(context, "原稿PDFを、印刷して折れる形に。", x: 84, baseline: 353, size: 25, weight: .semibold, rgb: teal)
+    text(context, "PDFや画像を、印刷して折れる形に。", x: 84, baseline: 353, size: 25, weight: .semibold, rgb: teal)
     drawScreen(context, result, x: width / scale - 328, y: (height / scale - 394.67) / 2, width: 222)
     context.restoreGState()
 }
@@ -160,4 +160,5 @@ if CommandLine.arguments.contains("--site") {
     try writeWebP(spread, "booklet-maker-spread.webp")
     try writeWebP(screenshot("02-folded-sheet"), "booklet-maker-folded-sheet.webp")
     try writeWebP(screenshot("03-saddle-settings"), "booklet-maker-settings.webp")
+    try writeWebP(screenshot("06-image-order"), "booklet-maker-image-order.webp")
 }

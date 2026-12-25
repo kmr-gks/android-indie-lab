@@ -24,6 +24,13 @@ python apps/booklet-maker/google-play/graphics/generate-manuscript.py /tmp/bookl
 3. 設定に戻って「書き出す範囲」を「表紙の用紙だけ」に変更し、「仕上がりを確認」の「用紙の順」で表紙用紙の表（05）を撮ります。
 4. 作り方を「8ページ折り本」に変更し、「仕上がりを確認」の「用紙の順」で1面（02）を撮ります。「印刷と折り方」を開き、折り目と切り込みを示すダイアログ（04）を撮ります。
 
+5. 同じ原稿をPNGに書き出してダウンロードフォルダに置きます。ホームの「画像を選ぶ」で8枚をまとめて開き、「ページの順番」（06）を撮ります。Ghostscriptで各ページを書き出す例は以下です。
+
+```sh
+gs -q -dNOPAUSE -dBATCH -sDEVICE=png16m -r144 \
+  -sOutputFile='水たまりの地図-%d.png' '水たまりの地図.pdf'
+```
+
 撮影は対象AVDを `adb -s "$booklet_serial" emu avd name` で確認したうえで、`adb -s "$booklet_serial" exec-out screencap -p` を使います。PNGは Pillow の `convert("RGB")` でアルファを除きます。掲載用スクリーンショットの合成、リサイズ、トリミングは行っていません。
 
 ## アイコン・フィーチャー グラフィック・サイト画像
