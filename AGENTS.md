@@ -23,6 +23,7 @@
   - Roll & Escape: `jp.androidindielab.rollescape`
   - 水質・排水計算: `jp.androidindielab.watercalc`
   - 折り本・コピー本メーカー: `jp.androidindielab.booklet`
+  - 電験三種 計算ドリル: `jp.androidindielab.denken3calc`
 
 ## リリース
 
