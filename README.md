@@ -84,3 +84,7 @@ GitHub はフォークからの `pull_request` に署名用 Secrets を渡さな
 ## Roll & Escape
 
 盤面を指で傾け、ボールを出口へ運ぶ全30ステージのパズルです。穴、往復する壁、加速床、バネで越える坂、一方通行の扉が登場します。遊び方、ビルド、ステージ追加、リリース手順は [Roll & Escape の README](apps/roll-escape/README.md) を参照してください。
+
+## 水質・排水計算
+
+排水処理で使う汚濁負荷量、SVI、薬品注入量など8種類の計算を扱うアプリ（`:water-calculator`）です。現在は計算コアと起動画面を実装しています。計算仕様とリリース手順は[設計書](docs/water-calculator/design.md)を参照してください。

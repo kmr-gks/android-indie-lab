@@ -10,10 +10,12 @@ on:
       - 'apps/*/google-play/**'
       - 'apps/color-sort-factory/**'
       - 'apps/roll-escape/**'
+      - 'apps/water-calculator/**'
       - 'shared/game-ui/**'
       - 'site/**'
       - '.github/workflows/release-color-sort-factory.yml'
       - '.github/workflows/release-roll-escape.yml'
+      - '.github/workflows/release-water-calculator.yml'
       - '.github/workflows/release-game.yml'
 
 permissions:
