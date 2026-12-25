@@ -16,12 +16,13 @@
 
 公式資料は [アプリの審査準備](https://support.google.com/googleplay/android-developer/answer/9859455?hl=ja)、[データセーフティ](https://support.google.com/googleplay/android-developer/answer/10787469?hl=ja)、[ユーザーデータ](https://support.google.com/googleplay/android-developer/answer/10144311?hl=ja)、[コンテンツ レーティング](https://support.google.com/googleplay/android-developer/answer/9859655?hl=ja)、[ターゲット API](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja) を参照。
 
-## 対象年齢（ユーザーが決定）
+## 対象年齢
 
-- **13歳から対象に含める案**。13～15歳、16～17歳、18歳以上を選択する。同人誌やZINEを作る10代も対象に想定する場合の案。Google Play は13～15歳と16～17歳も地域によって子供を含むと扱うため、配信先を日本に設定した状態で、Console の追加質問とファミリー ポリシーの適用を確認する。子供を含むと判定される場合は、ファミリー ポリシーのコンテンツ、データおよびSDKの要件に従う。広告はなく、広告SDKの選定は発生しない。
-- **成人向けとして企画する案**。18歳以上だけを選択する。実際に成人を対象として設計・掲載する場合に選ぶ。対象年齢の申告と、Console の「未成年のアクセスを制限する」設定は別。制限の有無もユーザーが決める。
+2026年12月25日に、ユーザーが Google Play の対象年齢を「18歳以上のみ」と決定した。原稿を自分で用意して印刷・製本する人向けの実用ツールであるため、Play Console では「18歳以上」だけを選択する。
 
-12歳以下を対象とする選択肢は今回の案に含めない。対象年齢と IARC のコンテンツ レーティングは別の申告。判断には [ターゲット ユーザーとアプリのコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja) と [ファミリー ポリシー](https://support.google.com/googleplay/android-developer/answer/9893335?hl=ja) を参照。
+Play Console の「未成年のアクセスを制限する」設定は、年齢制限が必要な内容がないため「制限しない」を案とし、提出時にユーザーが確認する。
+
+対象年齢と IARC のコンテンツ レーティングは別の申告。公式資料は [ターゲット ユーザーとアプリのコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja) と [ファミリー ポリシー](https://support.google.com/googleplay/android-developer/answer/9893335?hl=ja) を参照。
 
 ## 審査用の操作手順
 
@@ -52,7 +53,8 @@
 - [ ] 家庭用プリンターやコンビニで実際に印刷して折り、綴じ方向、天地、表裏の位置、切り込みを確認する。
 - [ ] GitHub Pages 公開後、紹介ページとポリシーがログインなしで開くことを確認する。アプリのホームからも確認する。
 - [ ] 署名済みの公開用AABのアプリID、署名、バージョン、Play Console の検証結果を確認する。
-- [ ] ユーザーが対象年齢を決定し、データセーフティ、アプリのコンテンツ、IARC 質問票を記入する。
+- [x] ユーザーが対象年齢を「18歳以上のみ」と決定した。
+- [ ] ユーザーが Play Console で対象年齢を選択し、「未成年のアクセスを制限する」設定を確認する。データセーフティ、アプリのコンテンツ、IARC 質問票を記入する。
 - [ ] 日本だけを配信先に指定する。価格、既定言語、連絡先メール、ウェブサイト、掲載文と画像を登録する。
 - [ ] アカウントとアプリに適用されるテスト条件を Console で確認する。該当する個人アカウントでは12人以上が14日間連続で参加したクローズドテストを行い、製品版へのアクセスを申請する。[新しい個人アカウントのテスト要件](https://support.google.com/googleplay/android-developer/answer/14151465?hl=ja)
 - [ ] ユーザーが Play Console で審査へ提出し、公開する。

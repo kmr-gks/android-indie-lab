@@ -62,6 +62,6 @@
 
 `release-booklet-maker.yml` が対象の変更を含むPRを `main` にマージしたときに、共通ワークフローで署名済みAPKとAABを公開する。Release名は「折り本・コピー本メーカー」とバージョン、タグは `booklet-maker-v<version>`。初回のモジュール登録は共通の `settings.gradle` を変更するため、既存アプリのリリースも起動する。以後、折り本・コピー本メーカーのモジュールや専用ワークフローだけの変更では、既存アプリはリリースされない。
 
-[紹介ページ](https://kmr-gks.github.io/android-indie-lab/booklet-maker/)と[Google Play 掲載素材](../../apps/booklet-maker/google-play/)を用意した。対象年齢の選択と Play Console での提出・公開はユーザーが行う。
+[紹介ページ](https://kmr-gks.github.io/android-indie-lab/booklet-maker/)と[Google Play 掲載素材](../../apps/booklet-maker/google-play/)を用意した。Google Play の対象年齢は2026年12月25日にユーザーが「18歳以上のみ」と決定した。Play Console での対象年齢の入力と提出・公開はユーザーが行う。
 
 第2段階の候補は、画像原稿の読み込み、両面印刷できないプリンター向けの出力、印刷ダイアログ、8ページ折り本の裏面。収益化は第1段階の利用状況を見てユーザーが判断する。
