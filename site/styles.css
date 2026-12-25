@@ -468,11 +468,13 @@ a:focus-visible {
   }
 }
 
-.water-calculator .hero-visual {
+.water-calculator .hero-visual,
+.denken3-calculation .hero-visual {
   block-size: auto;
 }
 
-.water-calculator .device-screen {
+.water-calculator .device-screen,
+.denken3-calculation .device-screen {
   padding: 0.375rem;
   border-radius: 0.75rem;
   background: #fff;

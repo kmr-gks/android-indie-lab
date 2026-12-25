@@ -17,6 +17,7 @@ on:
       - 'gradle/**'
       - 'gradlew'
       - 'gradlew.bat'
+      - '!apps/denken3-calculation/google-play/**'
       - '!**.md'
 
 permissions:

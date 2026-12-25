@@ -96,6 +96,9 @@ GitHub はフォークからの `pull_request` に署名用 Secrets を渡さな
 
 理論・電力・機械・法規の計算問題を、数値を変えて解くAndroidアプリ（`:denken3-calculation`）です。debugとpreviewで独自の52ひな型を試せます。設計と例題は[設計書](docs/denken3-calculation/design.md)と[例題一覧](docs/denken3-calculation/question-review.md)を参照してください。
 
+- [アプリ紹介](https://kmr-gks.github.io/android-indie-lab/denken3-calculation/)と[プライバシーポリシー](https://kmr-gks.github.io/android-indie-lab/denken3-calculation/privacy/)
+- [Google Play 提出素材](apps/denken3-calculation/google-play/)
+
 ## 折り本・コピー本メーカー
 
 同人誌やZINEのPDF・PNG・JPEGから、中綴じと8ページ折り本の印刷用PDFを作るアプリ（`:booklet-maker`）です。画像は1枚を1ページとして並べ替えられます。端末内で原稿を面付けし、本の順と用紙の順で確認してから保存・共有できます。ホームの見本は試し刷りにも使えます。配布の第1段階は無料です。
