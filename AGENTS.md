@@ -21,6 +21,7 @@
   - エネルギー管理士: `jp.androidindielab.energymanager`
   - Color Sort Factory: `jp.androidindielab.colorsortfactory`
   - Roll & Escape: `jp.androidindielab.rollescape`
+  - 水質・排水計算: `jp.androidindielab.watercalc`
 
 ## リリース
 
