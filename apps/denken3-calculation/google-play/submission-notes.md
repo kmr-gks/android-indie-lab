@@ -42,7 +42,7 @@
 | 掲載順 | 画面と代替テキスト案 |
 | --- | --- |
 | 1 | [出題](graphics/screenshots/01-question.png) — RL直列回路の電流を求める問題文と5つの選択肢 |
-| 2 | [内蔵電卓](graphics/screenshots/02-calculator.png) — 問題文を見ながら使える内蔵電卓 |
+| 2 | [内蔵電卓](graphics/screenshots/02-calculator.png) — 抵抗12 Ωとリアクタンス16 Ωからインピーダンス20 Ωを求めた電卓 |
 | 3 | [解説](graphics/screenshots/03-explanation.png) — 解答後の正答と公式、代入、途中の値 |
 | 4 | [公式一覧](graphics/screenshots/04-formulas.png) — 理論の公式、記号の意味と単位 |
 | 5 | [結果](graphics/screenshots/05-results.png) — 10問の得点と、問題ごとの正誤 |
