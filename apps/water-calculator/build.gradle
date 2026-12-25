@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.application'
+}
+
+apply from: rootProject.file('gradle/android-release.gradle')
+
+android {
+    namespace 'jp.androidindielab.watercalc'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId 'jp.androidindielab.watercalc'
+        minSdk 24
+        targetSdk 37
+    }
+
+    buildTypes {
+        preview {
+            initWith release
+            matchingFallbacks = ["release"]
+            applicationIdSuffix '.preview'
+        }
+    }
+}
+
+dependencies {
+    implementation project(':game-ui')
+    testImplementation 'junit:junit:4.13.2'
+}
