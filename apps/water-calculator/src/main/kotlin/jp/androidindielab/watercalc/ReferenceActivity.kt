@@ -1,6 +1,10 @@
 package jp.androidindielab.watercalc
 
 import android.app.Activity
+import jp.androidindielab.gameui.append
+import jp.androidindielab.gameui.column
+import jp.androidindielab.gameui.showReadingPage
+import jp.androidindielab.gameui.useJapaneseGlyphs
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent

@@ -27,3 +27,5 @@ include ':water-calculator'
 project(':water-calculator').projectDir = file('apps/water-calculator')
 include ':booklet-maker'
 project(':booklet-maker').projectDir = file('apps/booklet-maker')
+include ':denken3-calculation'
+project(':denken3-calculation').projectDir = file('apps/denken3-calculation')

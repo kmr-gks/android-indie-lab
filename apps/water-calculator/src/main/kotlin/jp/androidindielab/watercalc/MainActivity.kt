@@ -1,6 +1,10 @@
 package jp.androidindielab.watercalc
 
 import android.app.Activity
+import jp.androidindielab.gameui.append
+import jp.androidindielab.gameui.column
+import jp.androidindielab.gameui.roundedSurface
+import jp.androidindielab.gameui.showReadingPage
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
