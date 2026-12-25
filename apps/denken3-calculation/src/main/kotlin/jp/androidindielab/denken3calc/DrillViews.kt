@@ -7,8 +7,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.RippleDrawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.style.RelativeSizeSpan
-import android.text.style.SubscriptSpan
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -17,6 +17,7 @@ import jp.androidindielab.gameui.body
 import jp.androidindielab.gameui.dp
 import jp.androidindielab.gameui.heading
 import jp.androidindielab.gameui.roundedSurface
+import kotlin.math.roundToInt
 
 internal const val ACCENT = 0xFF35478F.toInt()
 internal const val INK = 0xFF1D263A.toInt()
@@ -76,12 +77,26 @@ internal fun mathText(text: String): CharSequence {
         result.append(text.substring(from, match.range.first))
         val start = result.length
         result.append(match.groupValues[1])
-        result.setSpan(SubscriptSpan(), start, result.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        result.setSpan(RelativeSizeSpan(0.75f), start, result.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        result.setSpan(FormulaSubscriptSpan(), start, result.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         from = match.range.last + 1
     }
     result.append(text.substring(from))
     return result
+}
+
+internal class FormulaSubscriptSpan : MetricAffectingSpan() {
+    override fun updateMeasureState(paint: TextPaint) = applyTo(paint)
+    override fun updateDrawState(paint: TextPaint) = applyTo(paint)
+
+    private fun applyTo(paint: TextPaint) {
+        val base = paint.fontMetricsInt
+        val preferredShift = (paint.textSize * 0.12f).roundToInt()
+        paint.textSize *= 0.78f
+        val reduced = paint.fontMetricsInt
+        // Keep the lowered glyph within the full-size run's descent and font padding.
+        val shift = minOf(preferredShift, base.descent - reduced.descent, base.bottom - reduced.bottom)
+        paint.baselineShift += shift.coerceAtLeast(0)
+    }
 }
 
 internal fun Activity.monoLabel(text: CharSequence, size: Float) =

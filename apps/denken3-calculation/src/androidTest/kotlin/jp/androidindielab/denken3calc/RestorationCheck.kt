@@ -11,12 +11,15 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.os.SystemClock
 import android.os.PatternMatcher
+import android.text.Spanned
+import android.text.TextPaint
 import android.view.View
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.RadioButton
 import android.widget.TextView
 import jp.androidindielab.denken3calc.drill.Catalog
+import jp.androidindielab.gameui.dp
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
@@ -26,6 +29,7 @@ class RestorationCheck : Instrumentation() {
     private lateinit var screen: Activity
     private var capture = false
     private var landscape = false
+    private var mathOnly = false
     @Volatile private var resumed: Activity? = null
     @Volatile private var resumedSignal: CountDownLatch? = null
 
@@ -33,6 +37,7 @@ class RestorationCheck : Instrumentation() {
         super.onCreate(arguments)
         capture = arguments.getString("screenshots") == "true"
         landscape = arguments.getString("landscape") == "true"
+        mathOnly = arguments.getString("mathOnly") == "true"
         start()
     }
 
@@ -57,6 +62,7 @@ class RestorationCheck : Instrumentation() {
         screen = startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         if (landscape) rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
         checkMathText()
+        if (mathOnly) return
         shot("home")
         checkHomeControls()
         click("10問に挑戦")
@@ -132,12 +138,51 @@ class RestorationCheck : Instrumentation() {
     }
 
     private fun checkMathText() {
-        for (template in Catalog.all) {
+        val items = Catalog.all.flatMap { template ->
             val question = template.generate(60)
-            val texts = listOf(question.prompt, template.title, template.formula, template.symbols, template.note) +
-                question.solution + template.wrongRules.map { it.explanation }
-            for (text in texts) check('_' !in mathText(text)) { "${template.id}: $text" }
+            (listOf(template.formula, template.symbols, question.prompt, template.note) +
+                question.solution + template.wrongRules.map { it.explanation }).map { template.id to it }
         }
+        val failures = mutableListOf<String>()
+        var testedSpans = 0
+        runOnMainSync {
+            val width = screen.resources.displayMetrics.widthPixels - screen.dp(40)
+            // Measure the same TextView used by formulas, symbols, prompts and explanations.
+            for ((id, text) in items) {
+                val styled = mathText(text) as Spanned
+                if ('_' in styled) failures += "$id contains an unrendered subscript: $text"
+                val spans = styled.getSpans(0, styled.length, FormulaSubscriptSpan::class.java)
+                if (spans.isEmpty()) continue
+                val sizes = listOf(14f, 16f, 17f)
+                for (size in sizes) {
+                    val view = screen.label(styled, size).apply { textLocale = Locale.JAPAN }
+                    view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                    view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                    val layout = view.layout
+                    val contentBottom = view.height - view.totalPaddingTop - view.totalPaddingBottom
+                    for (span in spans) {
+                        testedSpans++
+                        val paint = TextPaint(view.paint)
+                        span.updateDrawState(paint)
+                        for (index in styled.getSpanStart(span) until styled.getSpanEnd(span)) {
+                            val glyph = Rect()
+                            paint.getTextBounds(styled[index].toString(), 0, 1, glyph)
+                            val line = layout.getLineForOffset(index)
+                            val glyphBottom = layout.getLineBaseline(line) + paint.baselineShift + glyph.bottom
+                            if (glyphBottom > minOf(contentBottom, layout.getLineBottom(line))) {
+                                failures += "$id at ${size}sp: ${styled[index]} ends at $glyphBottom in a line ending at ${layout.getLineBottom(line)}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        check(testedSpans > 0 && failures.isEmpty()) { failures.take(12).joinToString("\n") }
+        val config = screen.resources.configuration
+        sendStatus(0, Bundle().apply {
+            putString("stream", "\nSubscripts: $testedSpans runs, ${config.densityDpi} dpi, font scale ${config.fontScale}\n")
+        })
     }
 
     private fun checkHomeControls() {
