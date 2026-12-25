@@ -6,6 +6,7 @@ on:
     types: [closed]
     paths:
       - 'apps/roll-escape/**'
+      - '!apps/roll-escape/google-play/**'
       - '.github/workflows/release-roll-escape.yml'
       - 'shared/game-ui/**'
       - '.github/workflows/release-game.yml'
@@ -17,6 +18,7 @@ on:
       - 'gradle/**'
       - 'gradlew'
       - 'gradlew.bat'
+      - '!**.md'
 
 permissions:
   contents: write
