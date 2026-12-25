@@ -1,6 +1,5 @@
 package jp.androidindielab.watercalc
 
-import android.app.Activity
 import android.content.Intent
 import android.graphics.Rect
 import android.graphics.Typeface
@@ -38,7 +37,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class CalculatorActivity : Activity() {
+class CalculatorActivity : WaterCalculatorActivity() {
     private data class ScreenState(
         val inputs: InputState,
         val result: CalculationResult?,

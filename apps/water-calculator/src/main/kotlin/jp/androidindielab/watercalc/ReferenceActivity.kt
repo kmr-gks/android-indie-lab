@@ -1,6 +1,5 @@
 package jp.androidindielab.watercalc
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -10,7 +9,7 @@ import android.view.Gravity
 import jp.androidindielab.gameui.dp
 import jp.androidindielab.watercalc.calc.Notice
 
-class ReferenceActivity : Activity() {
+class ReferenceActivity : WaterCalculatorActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = getString(R.string.reference_title)

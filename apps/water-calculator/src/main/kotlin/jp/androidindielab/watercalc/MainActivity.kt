@@ -1,6 +1,5 @@
 package jp.androidindielab.watercalc
 
-import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -16,7 +15,7 @@ import android.view.Gravity
 import jp.androidindielab.gameui.dp
 import jp.androidindielab.gameui.privacyPolicyButton
 
-class MainActivity : Activity() {
+class MainActivity : WaterCalculatorActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val page = column(10)

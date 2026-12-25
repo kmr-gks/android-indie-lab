@@ -72,6 +72,7 @@ internal fun Activity.backButton() = action(R.string.navigate_up) { finish() }.a
 
 internal fun LinearLayout.append(view: View, top: Int = 0) {
     val activity = context as Activity
+    view.useJapaneseGlyphs()
     addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
         topMargin = activity.dp(top)
     })
