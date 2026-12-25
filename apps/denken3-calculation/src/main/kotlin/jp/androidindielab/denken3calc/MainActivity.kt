@@ -85,6 +85,18 @@ class MainActivity : Activity() {
     }
 
     private fun goBack() {
+        val drill = session
+        if (page == Page.QUIZ && drill != null && drill.mode != Mode.SINGLE &&
+            !drill.finished && drill.scores.any { it != 0 }
+        ) {
+            AlertDialog.Builder(this)
+                .setTitle("練習を終了しますか？")
+                .setMessage("ここまでの回答は学習記録に残ります。この練習の続きは再開できません。")
+                .setNegativeButton("続ける", null)
+                .setPositiveButton("終了する") { _, _ -> navigate(quizReturn) }
+                .show().window?.decorView?.useJapaneseGlyphs()
+            return
+        }
         navigate(when (page) {
             Page.QUIZ -> quizReturn
             Page.FORMULA_SUBJECT -> Page.FORMULAS
@@ -136,7 +148,7 @@ class MainActivity : Activity() {
     }
 
     private fun header(content: LinearLayout, text: String, back: Page? = null) {
-        if (back != null) content.append(control("戻る") { navigate(back) }, 0)
+        if (back != null) content.append(backControl { navigate(back) }, 0)
         content.append(title(text), 8)
     }
 
@@ -277,7 +289,7 @@ class MainActivity : Activity() {
             calculatorScroll?.let { keys -> keys.post { keys.scrollTo(0, calculatorY) } }
         }
 
-        content.append(control("戻る") { navigate(quizReturn) })
+        content.append(backControl(::goBack))
         val position = when {
             drill.mode == Mode.SINGLE -> "個別練習"
             drill.retry != null -> "追加練習　${drill.index + 1} / ${drill.keys.size} 問"
@@ -356,7 +368,10 @@ class MainActivity : Activity() {
                 ?: "よくある誤りには当てはまりません。途中式と比べてみましょう。"
             append(label(mathText("選んだ答え　$reason"), color = WRONG), 8)
         }
-        question.solution.forEach { append(label(mathText(it)), 12) }
+        for (section in question.solution) {
+            append(title(section.substringBefore('\n'), 17f), 13)
+            append(label(mathText(section.substringAfter('\n'))), 4)
+        }
         val otherErrors = question.choices.withIndex().filter { it.index != drill.answer && it.value.explanation != null }
         if (otherErrors.isNotEmpty()) {
             append(title("ほかの選択肢の考え違い", 17f), 16)
@@ -405,11 +420,11 @@ class MainActivity : Activity() {
     private fun calculatorPanel(): LinearLayout {
         val panel = column(6).apply { background = roundedSurface(TINT, BORDER) }
         val pad = column()
-        val display = monoLabel(calculator.display, 20f).apply {
+        val display = monoLabel(calculator.display, 27f).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
         }
-        val memory = label("", 13f, ACCENT)
+        val memory = label("M", 15f, ACCENT).apply { contentDescription = "メモリ使用中" }
         val header = LinearLayout(this).apply {
             gravity = android.view.Gravity.CENTER_VERTICAL
             addView(memory, LinearLayout.LayoutParams(-2, -2))
@@ -417,8 +432,6 @@ class MainActivity : Activity() {
         }
         fun update() {
             display.text = calculator.display
-            memory.text = "M"
-            memory.contentDescription = "メモリ使用中"
             memory.visibility = if (calculator.hasMemory) View.VISIBLE else View.GONE
         }
         panel.append(header)
@@ -434,17 +447,15 @@ class MainActivity : Activity() {
         for (keys in rows) {
             val row = LinearLayout(this)
             for (key in keys) {
-                val button: Button = control(key.label, primary = key == Key.EQUALS) {
+                val button: Button = calculatorKey(key.label, primary = key == Key.EQUALS) {
                     calculator.press(key)
                     update()
                 }.apply {
                     contentDescription = key.spoken
-                    textSize = 14f
                     minWidth = dp(48)
                     minimumWidth = dp(48)
-                    setPadding(dp(2), dp(5), dp(2), dp(5))
                 }
-                row.addView(button, LinearLayout.LayoutParams(0, -2, 1f))
+                row.addView(button, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
             }
             pad.append(row)
         }

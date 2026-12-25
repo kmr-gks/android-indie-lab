@@ -10,9 +10,9 @@ import android.text.Spanned
 import android.text.style.RelativeSizeSpan
 import android.text.style.SubscriptSpan
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import jp.androidindielab.gameui.action
-import jp.androidindielab.gameui.append
 import jp.androidindielab.gameui.body
 import jp.androidindielab.gameui.dp
 import jp.androidindielab.gameui.heading
@@ -48,36 +48,39 @@ internal fun Activity.row(text: CharSequence, onClick: () -> Unit) = control(tex
 
 internal fun LinearLayout.rule(top: Int = 16) {
     val activity = context as Activity
-    append(android.view.View(context).apply {
-        minimumHeight = activity.dp(1)
-        setBackgroundColor(BORDER)
-    }, top)
+    addView(View(context).apply { setBackgroundColor(BORDER) },
+        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, activity.dp(1)).apply {
+            topMargin = activity.dp(top)
+        })
 }
 
-private val subscripts = Regex("(?<=[A-Za-zηΦεω])_([A-Za-z0-9]+)")
-private val symbols = Regex("\\b(eta|Phi|pi|sqrt|K_s)\\b")
+internal fun Activity.backControl(onClick: () -> Unit) =
+    control("戻る", onClick = onClick).apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+
+internal fun Activity.calculatorKey(text: String, primary: Boolean, onClick: () -> Unit) =
+    control(text, primary, onClick).apply {
+        backgroundTintList = null
+        background = RippleDrawable(ColorStateList.valueOf(0x2935478F),
+            roundedSurface(if (primary) ACCENT else Color.WHITE, BORDER), null)
+        stateListAnimator = null
+        textSize = 17f
+        setPadding(dp(2), dp(5), dp(2), dp(5))
+    }
+
+private val subscripts = Regex("(?<=[A-Za-zηΦεωθδπα])_([A-Za-z0-9]+)")
 
 internal fun mathText(text: String): CharSequence {
-    val normalized = symbols.replace(text) {
-        when (it.value) {
-            "eta" -> "η"
-            "Phi" -> "Φ"
-            "pi" -> "π"
-            "sqrt" -> "√"
-            else -> it.value
-        }
-    }.replace("eta_", "η_")
     val result = SpannableStringBuilder()
     var from = 0
-    for (match in subscripts.findAll(normalized)) {
-        result.append(normalized.substring(from, match.range.first))
+    for (match in subscripts.findAll(text)) {
+        result.append(text.substring(from, match.range.first))
         val start = result.length
         result.append(match.groupValues[1])
         result.setSpan(SubscriptSpan(), start, result.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         result.setSpan(RelativeSizeSpan(0.75f), start, result.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         from = match.range.last + 1
     }
-    result.append(normalized.substring(from))
+    result.append(text.substring(from))
     return result
 }
 

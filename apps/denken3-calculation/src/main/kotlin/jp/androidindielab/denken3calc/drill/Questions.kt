@@ -5,6 +5,8 @@ import java.math.MathContext
 import java.math.RoundingMode
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.ln
 
 internal enum class Subject(val label: String) {
     THEORY("理論"), POWER("電力"), MACHINES("機械"), LAW("法規")
@@ -19,7 +21,9 @@ internal data class Given(val symbol: String, val name: String, val unit: String
 internal data class InputRule(val symbol: String, val name: String, val unit: String, val values: List<Double>, val labels: List<String> = emptyList(), val linked: Boolean = false)
 internal data class WrongRule(val expression: Expression, val explanation: String)
 internal data class Step(val symbol: String, val unit: String, val expression: Expression)
-internal data class Choice(val value: Double, val display: String, val explanation: String? = null)
+internal data class Choice(val value: Double, val display: String, val explanation: String? = null) {
+    val shownValue = display.substringBefore(' ').replace(",", "").toDouble()
+}
 internal data class QuestionKey(val templateId: String, val seed: Long)
 
 internal data class Question(
@@ -78,15 +82,27 @@ internal class Template(
 
     fun generate(seed: Long): Question {
         val random = FixedRandom(seed)
-        val target = random.index(5)
-        var closest = candidate(seed, random, target)
-        repeat(7) {
-            if (closest.correctIndex == target) return closest
-            val next = candidate(seed, random, target)
-            if (abs(next.correctIndex - target) < abs(closest.correctIndex - target)) closest = next
+        // A slight preference for the outer slots compensates for valid errors on both sides.
+        val target = when (random.index(100)) {
+            in 0..20 -> 0
+            in 21..41 -> 1
+            in 42..57 -> 2
+            in 58..78 -> 3
+            else -> 4
         }
-        return closest
+        var best = candidate(seed, random, target)
+        repeat(7) {
+            if (best.correctIndex == target && best.explainedCount >= 3) return best
+            val next = candidate(seed, random, target)
+            if (next.rank(target) > best.rank(target)) best = next
+        }
+        return best
     }
+
+    private fun Question.rank(target: Int) =
+        explainedCount * 3 - abs(correctIndex - target) * 4
+
+    private val Question.explainedCount get() = choices.count { it.explanation != null }
 
     private fun candidate(seed: Long, random: FixedRandom, target: Int): Question {
         var selection = 0
@@ -98,65 +114,97 @@ internal class Template(
         val values = evaluate(numbers)
         val exact = values.getValue(result.symbol)
         require(allows(exact)) { "$id: $exact" }
-        val minGap = exact * gap
         val correct = Choice(exact, display(exact))
-        val choices = mutableListOf(correct)
-        fun add(value: Double, reason: String? = null) {
-            if (!allows(value)) return
-            val shown = display(value)
-            val rounded = shown.substringBefore(' ').replace(",", "").toDouble()
-            if (choices.any {
-                val other = it.display.substringBefore(' ').replace(",", "").toDouble()
-                shown == it.display || abs(it.value - value) < minGap || abs(rounded - other) < minGap
-            }) return
-            choices.add(Choice(value, shown, reason))
-        }
-        val errors = random.shuffled(wrongRules).map { it.expression(values) to it.explanation }
-            .filter { (value, _) -> value in exact * 0.49..exact * 2.05 || id == "D3-T01" || id == "D3-T02" }
-        for ((value, explanation) in errors) {
-            val below = value < exact
-            val quota = if (below) target else 4 - target
-            if (choices.count { it.value != exact && (it.value < exact) == below } < quota)
-                add(value, explanation)
-        }
-        for ((value, explanation) in errors) {
-            if (choices.size == 5) break
-            add(value, explanation)
-        }
-        // Fill gaps only when the typical errors cannot supply all four distractors.
-        val increment = exact * maxOf(0.075, gap * 1.5)
-        for (preferTarget in listOf(true, false)) {
-            for (step in 1..16) {
-                if (choices.size == 5) break
-                val below = choices.count { it.value < exact }
-                val above = choices.size - below - 1
-                if (!preferTarget || below < target) add(exact - increment * step)
-                if (choices.size < 5 && (!preferTarget || above < 4 - target)) add(exact + increment * step)
-            }
-        }
-        check(choices.size == 5) { "選択肢を作れません: $id" }
-        val sorted = choices.sortedBy(Choice::value)
+        val sorted = options(correct, values, target, random)
         val inputText = givens.joinToString("\n") {
             if (it.label != null) "${it.name}　${it.label}" else "${it.name} ${it.symbol} = ${it.display()}"
         }
         val variantIndex = if (variant == -1 || substitutions.size == 1) 0 else numbers[variant].toInt() - 1
         val applied = substitutions[variantIndex].joinToString("") { (part, expression) ->
-            if (expression == null) part else scientific(expression(values))
+            if (expression == null) part else substitute(part, expression(values), values)
         }
-        val intermediate = terms.joinToString("\n") { step ->
-            "${symbolText(step.symbol, id)} ≈ ${scientific(values.getValue(step.symbol), 4)}${if (step.unit.isBlank()) "" else " ${step.unit}"}"
+        val assigned = assignment.findAll("$formula\n$applied").map { it.groupValues[1] }.toSet()
+        val intermediate = terms.filter { it != result && symbolText(it.symbol, id) in assigned }
+            .joinToString("\n") { workingValue(it, values.getValue(it.symbol)) }
+        val finalValue = workingValue(result, exact)
+        val conversionLine = if (conversion.isEmpty()) "" else "単位換算　$conversion\n"
+        val solution = buildList {
+            add("公式\n$formula")
+            add("代入\n$conversionLine$applied" + if (intermediate.isEmpty()) "\n$finalValue" else "")
+            if (intermediate.isNotEmpty()) add("途中の値\n$intermediate\n$finalValue")
+            add("答え\n${correct.display}")
         }
         return Question(
             QuestionKey(id, seed), givens,
             "$scenario\n\n$inputText\n\n$answerName [$unit] に最も近いものを選べ。",
             exact, sorted, sorted.indexOf(correct),
-            listOf(
-                "公式\n$formula",
-                "代入\n単位換算　$conversion\n" + applied,
-                "途中の値\n$intermediate",
-                "答え\n${correct.display}",
-            ),
+            solution,
         )
+    }
+
+    private fun substitute(part: String, value: Double, values: Map<String, Double>): String {
+        val scaledInput = scaledInputPattern.matchEntire(part) ?: return scientific(value)
+        val (symbol, divisor) = scaledInput.destructured
+        val unit = inputs.firstOrNull { it.symbol == symbol }?.unit ?: return scientific(value)
+        val exponent = when {
+            divisor == "1e6" && (unit.startsWith("μ") || unit == "mg") -> "⁻⁶"
+            divisor == "1000" && unit in setOf("mH", "mWb", "mm") -> "⁻³"
+            divisor == "10000" && unit == "cm²" -> "⁻⁴"
+            divisor == "100" && unit == "cm" -> "⁻²"
+            else -> return scientific(value)
+        }
+        return "${number(values.getValue(symbol), 12, groupLarge = false)}×10$exponent"
+    }
+
+    private fun workingValue(step: Step, value: Double): String {
+        val rounded = BigDecimal.valueOf(value).round(MathContext(4, RoundingMode.HALF_UP)).toDouble()
+        val relation = if (abs(value - rounded) <= Math.ulp(value) * 4) "=" else "≈"
+        val unitSuffix = if (step.unit.isBlank()) "" else " ${step.unit}"
+        return "${symbolText(step.symbol, id)} $relation ${scientific(rounded, 4)}$unitSuffix"
+    }
+
+    private fun options(correct: Choice, values: Map<String, Double>, target: Int, random: FixedRandom): List<Choice> {
+        val exact = correct.value
+        val minGap = exact * gap
+        val lower = maxOf(range.start, exact * 0.15)
+        val upper = minOf(range.endInclusive, exact * 7)
+        fun candidate(value: Double, reason: String? = null) = Choice(value, display(value), reason)
+        fun compatible(choice: Choice, selected: List<Choice>) = selected.none {
+            abs(it.value - choice.value) < minGap || abs(it.shownValue - choice.shownValue) < minGap
+        }
+
+        val errors = random.shuffled(wrongRules).mapNotNull {
+            val value = it.expression(values)
+            if (value in lower..upper) candidate(value, it.explanation) else null
+        }
+        fun select(honorTarget: Boolean): MutableList<Choice> {
+            val selected = mutableListOf(correct)
+            for (choice in errors) {
+                if (selected.size == 5) break
+                val below = choice.value < exact
+                val quota = if (below) target else 4 - target
+                if (honorTarget && selected.count { it !== correct && (it.value < exact) == below } >= quota) continue
+                if (compatible(choice, selected)) selected.add(choice)
+            }
+            return selected
+        }
+
+        val unconstrained = select(false)
+        val targeted = select(true)
+        val maxOmitted = if (target == 0 || target == 4) 2 else 1
+        val minimum = minOf(unconstrained.size, maxOf(3, unconstrained.size - maxOmitted))
+        val selected = if (targeted.size >= minimum) targeted else unconstrained
+
+        while (selected.size < 5) {
+            val below = selected.count { it.value < exact }
+            val above = selected.size - below - 1
+            val preferred = preferredBounds(lower, exact, upper, below, above, target)
+            val filler = filler(selected, preferred, minGap, random, ::candidate, ::compatible)
+                ?: filler(selected, lower..upper, minGap, random, ::candidate, ::compatible)
+            checkNotNull(filler) { "選択肢を作れません: $id" }
+            selected.add(filler)
+        }
+        return selected.sortedBy(Choice::value)
     }
 
     fun computedAnswer(values: List<Double>, pi: Double = PI, precision: Int? = null) =
@@ -173,6 +221,8 @@ internal class FixedRandom(private var state: Long) {
         value = (value xor (value ushr 27)) * -7723592293110705685L
         return value xor (value ushr 31)
     }
+
+    fun fraction() = (next() ushr 11) * (1.0 / 9007199254740992.0)
 
     fun index(bound: Int) = ((next() ushr 1) % bound).toInt()
 
@@ -195,6 +245,39 @@ internal fun number(value: Double, digits: Int = 3, integer: Boolean = false, gr
         plain.reversed().chunked(3).joinToString(",").reversed() else plain
 }
 
+private fun preferredBounds(lower: Double, exact: Double, upper: Double, below: Int, above: Int, target: Int) =
+    when {
+        below >= target -> exact..upper
+        above >= 4 - target -> lower..exact
+        else -> lower..upper
+    }
+
+private fun filler(
+    selected: List<Choice>, bounds: ClosedFloatingPointRange<Double>, minGap: Double, random: FixedRandom,
+    candidate: (Double, String?) -> Choice, compatible: (Choice, List<Choice>) -> Boolean,
+): Choice? {
+    val sorted = selected.sortedBy(Choice::value)
+    val spans = buildList {
+        var lower = bounds.start
+        for (choice in sorted) {
+            val upper = minOf(bounds.endInclusive, choice.value - minGap)
+            if (upper > lower) add(lower..upper)
+            lower = maxOf(lower, choice.value + minGap)
+        }
+        if (bounds.endInclusive > lower) add(lower..bounds.endInclusive)
+    }
+    // Sample in proportion to the width of gaps on a ratio scale, including both outer gaps.
+    return spans.flatMap { span ->
+        val width = ln(span.endInclusive / span.start)
+        List(4) {
+            val value = exp(ln(span.start) + width * (0.08 + 0.84 * random.fraction()))
+            candidate(value, null) to width * (0.35 + random.fraction())
+        }
+    }.filter { compatible(it.first, selected) }.maxByOrNull { it.second }?.first
+}
+
+private val assignment = Regex("(?:^|[、\n])([A-Za-zαεηω][A-Za-z0-9_]*) +[=≈]")
+private val scaledInputPattern = Regex("\\{([A-Za-z0-9_]+)/([A-Za-z0-9]+)\\}")
 private val substitutionPattern = Regex("\\{[^}]+\\}|[^{}]+")
 private val superscript = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 private fun scientific(value: Double, digits: Int = 10): String {

@@ -3,14 +3,20 @@ package jp.androidindielab.denken3calc
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.os.Bundle
+import android.os.SystemClock
+import android.os.PatternMatcher
 import android.view.View
+import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.RadioButton
 import android.widget.TextView
+import jp.androidindielab.denken3calc.drill.Catalog
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
@@ -50,16 +56,20 @@ class RestorationCheck : Instrumentation() {
         check(prefs.edit().clear().commit())
         screen = startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         if (landscape) rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
+        checkMathText()
+        shot("home")
+        checkHomeControls()
         click("10問に挑戦")
         shot("question")
         click("電卓を開く")
         click("9")
         click("平方根", spoken = true)
+        click("メモリに加える", spoken = true)
         shot("calculator")
         val firstPrompt = prompt()
         recreate()
         check(prompt() == firstPrompt) { "Prompt after restore: ${prompt()}; before: $firstPrompt" }
-        check(texts().any { it == "3" })
+        check(texts().containsAll(listOf("3", "M")))
         if (landscape) {
             rotate(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, Configuration.ORIENTATION_PORTRAIT)
             check(prompt() == firstPrompt && texts().any { it == "3" })
@@ -70,6 +80,9 @@ class RestorationCheck : Instrumentation() {
         recreate()
         click("解答する")
         shot("answer")
+        click("戻る")
+        checkDialogButton("続ける")
+        check(texts().any { it.startsWith("正答") })
         val first = prefs.all.entries.single { it.key.startsWith("progress.") }
         check((first.value as String).startsWith("1|"))
         recreate()
@@ -88,10 +101,65 @@ class RestorationCheck : Instrumentation() {
         click("ホームへ")
         click("間違えた問題を復習", prefix = true)
         shot("review")
+        click("まとめて復習")
+        clickRadio(0)
+        click("解答する")
+        val recordsAfterReview = prefs.all.toMap()
+        click("戻る")
+        shot("leave-dialog")
+        checkDialogButton("終了する")
+        check(texts().any { it == "間違えた問題を復習" })
+        check(prefs.all == recordsAfterReview)
         click("戻る")
         click("公式一覧")
         click("法規")
         shot("formulas")
+    }
+
+    private fun checkMathText() {
+        for (template in Catalog.all) {
+            val question = template.generate(60)
+            val texts = listOf(question.prompt, template.title, template.formula, template.symbols, template.note) +
+                question.solution + template.wrongRules.map { it.explanation }
+            for (text in texts) check('_' !in mathText(text)) { "${template.id}: $text" }
+        }
+    }
+
+    private fun checkHomeControls() {
+        for (subject in listOf("理論", "電力", "機械", "法規")) {
+            click("$subject\n", prefix = true)
+            check(texts().any { it.startsWith("この科目の") })
+            if (subject == "理論") shot("subject")
+            click("戻る")
+        }
+        click("間違えた問題を復習", prefix = true)
+        check(texts().any { it == "復習する問題はありません。" })
+        click("戻る")
+        click("公式一覧")
+        shot("formula-index")
+        click("戻る")
+        click("記録の消去")
+        shot("clear-dialog")
+        checkDialogButton("キャンセル")
+        val filter = IntentFilter(Intent.ACTION_VIEW).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            addDataScheme("https")
+            addDataAuthority("kmr-gks.github.io", null)
+            addDataPath("/android-indie-lab/denken3-calculation/privacy/", PatternMatcher.PATTERN_LITERAL)
+        }
+        val browser = addMonitor(filter, ActivityResult(Activity.RESULT_OK, null), true)
+        click("プライバシーポリシー")
+        check(browser.hits == 1)
+        removeMonitor(browser)
+        shot("home-bottom")
+    }
+
+    private fun checkDialogButton(text: String) {
+        val root = checkNotNull(uiAutomation.rootInActiveWindow)
+        val button = checkNotNull(root.findAccessibilityNodeInfosByText(text).firstOrNull { it.isClickable })
+        val bounds = Rect()
+        button.getBoundsInScreen(bounds)
+        tap(bounds)
     }
 
     private fun prompt() = texts().firstOrNull { "に最も近いものを選べ" in it }
@@ -109,21 +177,37 @@ class RestorationCheck : Instrumentation() {
     }
 
     private fun click(text: String, prefix: Boolean = false, spoken: Boolean = false) {
-        clickView {
+        clickView(text) {
             val value = if (spoken) it.contentDescription?.toString() else (it as? TextView)?.text?.toString()
             if (prefix) value?.startsWith(text) == true else value == text
         }
     }
 
     private fun clickRadio(index: Int) =
-        clickView { it is RadioButton && it.text.startsWith("${index + 1}.") }
+        clickView("選択肢 ${index + 1}") { it is RadioButton && it.text.startsWith("${index + 1}.") }
 
-    private fun clickView(predicate: (View) -> Boolean) {
+    private fun clickView(name: String, predicate: (View) -> Boolean) {
+        uiAutomation.waitForIdle(320, 5_000)
+        val bounds = Rect()
+        var visible = false
         runOnMainSync {
             val view = views(screen.window.decorView).firstOrNull { it.isShown && predicate(it) }
-            checkNotNull(view) { "Button missing" }
-            view.requestRectangleOnScreen(android.graphics.Rect(0, 0, view.width, view.height), true)
-            check(view.isEnabled && view.performClick())
+            if (view != null) {
+                view.requestRectangleOnScreen(Rect(0, 0, view.width, view.height), true)
+                visible = view.isEnabled && view.getGlobalVisibleRect(bounds) && bounds.height() >= minOf(24, view.height)
+            }
+        }
+        check(visible) { "Button is outside the viewport or missing: $name; ${texts().take(7)}" }
+        tap(bounds)
+    }
+
+    private fun tap(bounds: Rect) {
+        val now = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(now, SystemClock.uptimeMillis(), action,
+                bounds.exactCenterX(), bounds.exactCenterY(), 0)
+            sendPointerSync(event)
+            event.recycle()
         }
         waitForIdleSync()
     }

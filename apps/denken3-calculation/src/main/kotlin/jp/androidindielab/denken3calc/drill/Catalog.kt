@@ -11,7 +11,7 @@ internal object Catalog {
 internal fun template(
     id: String, subject: Subject, field: String, title: String, scenario: String,
     given: String, answer: String, steps: String, errors: String,
-    conversion: String = "式に使う単位で与えられているため、換算は不要。",
+    conversion: String = "",
     note: String, formula: String, substitution: String, gap: Double = 0.05,
     range: ClosedFloatingPointRange<Double> = 0.0..Double.MAX_VALUE, integer: Boolean = false,
 ) = Template(

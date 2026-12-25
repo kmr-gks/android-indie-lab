@@ -12,9 +12,13 @@ class QuestionsTest {
         assertTrue(Catalog.available(false).isEmpty())
         assertEquals(52, Catalog.available(true).size)
         val positions = IntArray(5)
+        val means = sortedMapOf<String, Double>()
+        var closestPair = 0
+        val coverage = mutableMapOf<String, Int>()
         for (template in Catalog.all) {
             assertTrue(template.id, template.wrongRules.size >= 3)
             val unique = mutableSetOf<List<Given>>()
+            var explained = 0
             for (seed in 0L until 1000L) {
                 val question = template.generate(seed)
                 val case = "${template.id} seed $seed"
@@ -31,7 +35,18 @@ class QuestionsTest {
                 assertTrue(case, question.choices.zipWithNext().all { (a,b) -> b.value - a.value >= template.gap * question.answer })
                 assertTrue(case, shown.zipWithNext().all { (a,b) -> b - a >= template.gap * question.answer })
                 assertEquals(case, "答え\n${question.choices[question.correctIndex].display}", question.solution.last())
-                assertTrue(case, question.solution[1].contains("単位換算"))
+                assertEquals(case, template.conversion.isNotEmpty(), question.solution[1].contains("単位換算"))
+                val labels = (template.formula + "\n" + question.solution[1]).split('\n', '、')
+                    .map { it.substringBefore('=').substringBefore('≈').trim() }.toSet()
+                val work = question.solution.firstOrNull { it.startsWith("途中の値") }
+                work?.lineSequence()?.drop(1)?.forEach {
+                    assertTrue("$case: $it", it.substringBefore('=').substringBefore('≈').trim() in labels)
+                }
+                explained += question.choices.count { it.explanation != null }
+                val gaps = shown.zipWithNext { a, b -> b - a }
+                val closest = gaps.min()
+                if (gaps.indices.any { (it == question.correctIndex || it + 1 == question.correctIndex) &&
+                        gaps[it] <= closest + Math.ulp(shown.last()) * 4 }) closestPair++
                 val numbers = question.inputs.map(Given::value)
                 val approximated = template.computedAnswer(numbers, pi = 3.14, precision = 3)
                 assertEquals(case, question.correctIndex, shown.indices.minBy { abs(shown[it] - approximated) })
@@ -43,11 +58,24 @@ class QuestionsTest {
                     "D3-M34" -> assertTrue(case, question.answer < 100)
                 }
             }
+            means[template.id] = explained / 1000.0
             val limited = template.id in setOf("D3-L43", "D3-L44", "D3-L49")
-            assertTrue("${template.id}: ${unique.size}", unique.size >= if (limited) 4 else 30)
+            if (unique.size < if (limited) 4 else 30) coverage[template.id] = unique.size
         }
         val count = positions.sum()
-        assertTrue(positions.contentToString(), positions.all { it in (count * 0.04).toInt()..(count * 0.34).toInt() })
+        val report = "positions=${positions.contentToString()}, closestPair=$closestPair/$count, means=$means, coverage=$coverage"
+        println(report)
+        assertTrue(report, positions.all { it in count / 10..count * 3 / 10 })
+        assertTrue(report, closestPair <= count * 45 / 100)
+        assertTrue(report, means.values.all { it >= 2 })
+        assertTrue(report, coverage.isEmpty())
+    }
+
+    @Test fun substitutionsRetainTheGivenUnitPrefix() {
+        val template = Catalog.byId.getValue("D3-T01")
+        val sample = (0L..100L).map(template::generate).first { it.inputs[1].value == 10.0 }
+        assertTrue(sample.solution[1], "10×10⁻⁶" in sample.solution[1])
+        assertEquals(listOf("公式", "代入", "答え"), sample.solution.map { it.substringBefore('\n') })
     }
 
     @Test fun independentlyCalculatedFixtures() {
