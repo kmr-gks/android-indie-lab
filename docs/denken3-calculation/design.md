@@ -121,4 +121,6 @@
 
 ## 公開までに確認すること
 
-このPRのマージ後に作られるGitHub Releaseの署名済み通常版で、4科目すべてが出題されることを確認する。アプリ内から公開済みプライバシーポリシーを開けることと、Play Consoleでの配信設定も確認する。端末でのTalkBackによる通し操作は未確認。
+2026年12月25日、[GitHub Release v0.1.3](https://github.com/kmr-gks/android-indie-lab/releases/tag/denken3-calculation-v0.1.3) の通常版で4科目の出題をエミュレーターで確認した。ユーザーによるエミュレーターと実機での動作確認でも問題はなかった。通常版 AAB・APK の確認結果と、アプリ内リンクから公開済みプライバシーポリシーへの遷移確認は[提出メモ](../../apps/denken3-calculation/google-play/submission-notes.md)に記録した。掲載文と画像は v0.1.3 の機能と照合済み。
+
+公開前に、ユーザーが Play Console で掲載文、画像、ポリシー URL を登録し、対象年齢（18歳以上のみ）などの申告、日本のみの配信設定、アカウントに適用されるテストと審査提出を行う。端末でのTalkBackによる通し操作は未確認。

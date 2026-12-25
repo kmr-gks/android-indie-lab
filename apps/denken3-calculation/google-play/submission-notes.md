@@ -1,16 +1,18 @@
 # 電験三種 計算ドリルの Google Play 提出メモ
 
-端末の表示名とストア掲載名は「電験三種 計算ドリル」、通常版のアプリ ID は `jp.androidindielab.denken3calc` です。2026年12月25日にユーザーが表示名、掲載名、アプリ ID を確定しました。preview 版の ID は `jp.androidindielab.denken3calc.preview` です。[日本語の掲載文](store-listing.md)と通常版の署名済み AAB を用意します。
+端末の表示名とストア掲載名は「電験三種 計算ドリル」、通常版のアプリ ID は `jp.androidindielab.denken3calc` です。2026年12月25日にユーザーが表示名、掲載名、アプリ ID を確定しました。preview 版の ID は `jp.androidindielab.denken3calc.preview` です。[日本語の掲載文](store-listing.md)と[GitHub Release v0.1.3](https://github.com/kmr-gks/android-indie-lab/releases/tag/denken3-calculation-v0.1.3) の通常版の署名済み AAB を提出に使います。
 
 ## 提出前のチェックリスト
 
 - [x] 2026年12月25日にユーザーが[例題52問](../../../docs/denken3-calculation/question-review.md)の内容を確認し、全問の公開を了承した。52ひな型を `verified` にした。
 - [x] 表示名・掲載名「電験三種 計算ドリル」とアプリ ID `jp.androidindielab.denken3calc` は2026年12月25日にユーザーが確定した。
-- [ ] このPRのマージ後に作られる GitHub Release で、通常版に52種類の問題が出題されることを確認する。確認までは Play Console に提出しない。
-- [ ] 掲載文と画像を、提出する通常版で使える問題数・機能と照合する。
-- [ ] GitHub Release の通常版 APK を実機で確認する。出題、解答、内蔵電卓、復習、記録の消去、オフラインでの学習を確認する。
-- [ ] 通常版 AAB の ID、versionCode、署名、統合済みマニフェストと依存関係を確認する。
-- [ ] GitHub Pages 公開後、アプリからポリシーを開く。掲載文、画像、ポリシー URL、申告と日本のみの配信設定を確認する。
+- [x] 2026年12月25日、GitHub Release v0.1.3 の通常版で4科目すべてが出題されることをエミュレーターで確認した。通常版の出題対象が52種類であることは単体テストで検査している。
+- [x] 2026年12月25日、ユーザーが v0.1.3 をエミュレーターと実機で動作確認し、問題はなかった。
+- [x] 2026年12月25日、v0.1.3 の通常版 AAB の versionName が `0.1.3` であり、ほかのアプリと同じ証明書のアップロード鍵で署名されていることを確認した。
+- [x] 2026年12月25日、v0.1.3 の通常版 APK のアプリ ID が `jp.androidindielab.denken3calc`、versionCode が `3` であり、権限の宣言がないことを確認した。
+- [x] 2026年12月25日、v0.1.3 のアプリ内リンクからブラウザーが開くことと、公開ポリシーの URL が HTTP 200 を返すことを確認した。
+- [x] v0.1.3 の出題範囲と機能を掲載文・画像と照合した。4科目52種類の出題、内蔵電卓、解説、公式一覧、結果、復習の記載や画像は通常版の機能と一致する。
+- [ ] ユーザーが Play Console に掲載文、画像、ポリシー URL を登録し、対象年齢（18歳以上のみ）などの申告と日本のみの配信設定を行う。
 - [ ] アカウントに適用される[テスト要件](https://support.google.com/googleplay/android-developer/answer/14151465?hl=ja)を満たし、ユーザーが審査に提出する。
 
 ## 申告の根拠
@@ -21,7 +23,7 @@
 | 端末内の記録 | 回答数、正答数、直近の正誤、復習の状態と直前の解答情報を SharedPreferences に保存する。ホームの「記録の消去」で削除できる。 |
 | バックアップ | `allowBackup=false` で Android のクラウドバックアップを無効にしている。Android 12 以降の一部端末では OS の端末間移行で記録が移る場合がある。[Android のバックアップ](https://developer.android.com/identity/data/autobackup) |
 | 広告・課金・アプリへのアクセス | 広告とアプリ内課金はなし。ログインや利用者登録は不要。内容確認を終えた問題は審査用アカウントなしで確認できる。 |
-| 対象年齢 | 16〜17歳、18歳以上を案とする。高校の電気系学科の生徒や成人の受験者向けの、日本語の専門科目の計算練習である。確定時に対象と表示内容を照合する。[対象ユーザーとコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja) |
+| 対象年齢 | 18歳以上のみ。2026年12月25日にユーザーが決定した。[対象ユーザーとコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja) |
 | レーティング | IARC の質問票で最終判定。内容は計算問題と解説で、暴力、性的内容、賭博、交流機能、利用者の投稿はない。外部ブラウザーで開くプライバシーポリシーも踏まえて各設問に答える。[コンテンツのレーティング](https://support.google.com/googleplay/android-developer/answer/9859655?hl=ja) |
 | 行政機関・試験実施団体との関係 | 国・行政機関や電気技術者試験センターによる開発・委託・提携はなく、行政サービスを扱わない。法規の問題で公的資料を参照しているため、掲載文と紹介ページに出典と独立性を明記する。[行政情報を伝えるアプリの要件](https://support.google.com/googleplay/android-developer/answer/9514050?hl=ja) |
 | プライバシーポリシー | アプリのホームから開く固定 URL を Play Console に登録する。[公開ポリシー](https://kmr-gks.github.io/android-indie-lab/denken3-calculation/privacy/) |
