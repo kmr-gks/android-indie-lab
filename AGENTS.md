@@ -22,6 +22,7 @@
   - Color Sort Factory: `jp.androidindielab.colorsortfactory`
   - Roll & Escape: `jp.androidindielab.rollescape`
   - 水質・排水計算: `jp.androidindielab.watercalc`
+  - 折り本・コピー本メーカー: `jp.androidindielab.booklet`
 
 ## リリース
 
