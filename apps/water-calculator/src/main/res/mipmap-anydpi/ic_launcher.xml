@@ -1,9 +1,4 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path android:fillColor="#126078" android:pathData="M0,0 H108 V108 H0 Z" />
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M54,29 C48,40 35,52 35,64 A19,19 0,0 0,73 64 C73,52 60,40 54,29 Z" />
-</vector>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_calculator_tile" />
+    <item android:drawable="@drawable/ic_calculator" />
+</layer-list>
