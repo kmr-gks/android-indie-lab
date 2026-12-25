@@ -6,6 +6,7 @@ on:
     types: [closed]
     paths:
       - 'apps/booklet-maker/**'
+      - 'shared/game-ui/**'
       - '.github/workflows/release-booklet-maker.yml'
       - '.github/workflows/release-game.yml'
       - '.github/scripts/android-release.sh'

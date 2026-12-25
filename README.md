@@ -97,3 +97,8 @@ GitHub はフォークからの `pull_request` に署名用 Secrets を渡さな
 同人誌やZINEのPDFから、中綴じと8ページ折り本の印刷用PDFを作るアプリ（`:booklet-maker`）です。端末内で原稿を面付けし、本の順と用紙の順で確認してから保存・共有できます。ホームの見本は試し刷りにも使えます。配布の第1段階は無料です。
 
 面付けの根拠、検証結果、リリース手順は[設計書](docs/booklet-maker/design.md)を参照してください。
+
+- [アプリ紹介](https://kmr-gks.github.io/android-indie-lab/booklet-maker/)と[プライバシーポリシー](https://kmr-gks.github.io/android-indie-lab/booklet-maker/privacy/)
+- [Google Play 提出素材](apps/booklet-maker/google-play/)
+
+アプリIDは `jp.androidindielab.booklet`。Google Play では日本のみへ配信する予定です。実際の用紙に印刷して折る確認は公開前に行います。

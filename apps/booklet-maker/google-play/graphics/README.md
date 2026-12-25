@@ -1,0 +1,37 @@
+# 掲載画像の生成
+
+## 撮影用の原稿
+
+『水たまりの地図』は掲載素材のために書き下ろした8ページのZINEです。雨あがりの散歩を、短い文と図形で描いています。PDFと生成コードはこのフォルダに置き、アプリには同梱していません。アプリの「見本で試す」はページ順や印刷設定を確かめるための別の原稿です。
+
+本文には Noto Sans JP を埋め込んでいます。配布元は [Google Fonts の Noto Sans JP](https://github.com/google/fonts/tree/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp)、ライセンスは [SIL Open Font License 1.1](NotoSansJP-OFL.txt) です。PDFには使用する字形をサブセットとして埋め込んでいます。
+
+作業用の仮想環境で Python 3 と以下のライブラリを使い、リポジトリのルートから実行します。
+
+```sh
+python -m pip install reportlab==5.2.0 fonttools==4.69.1
+curl -fL 'https://raw.githubusercontent.com/google/fonts/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf' \
+  -o /tmp/booklet-noto-sans-jp.ttf
+python apps/booklet-maker/google-play/graphics/generate-manuscript.py /tmp/booklet-noto-sans-jp.ttf
+```
+
+## スクリーンショット
+
+専用の API 37 エミュレーター `ai-api37` で `:booklet-maker:assembleDebug` のAPKを撮影しました。縦1080×1920 px、密度320 dpi、標準の文字サイズで使用しました。Android のデモモードで10:00を表示し、通知を隠しています。UIの日本語はアプリの日本語ロケール指定、原稿の日本語は埋め込みフォントで表示します。
+
+1. Android のダウンロードフォルダに『水たまりの地図.pdf』を置き、ホームの「PDFを選ぶ」から開きます。
+2. 初期設定の中綴じ・右綴じ・A4・すべて、詳細設定を閉じた状態で設定画面（03）を撮ります。「仕上がりを確認」から「本の順」の「次へ」で2・3ページの見開き（01）を撮ります。
+3. 設定に戻って「書き出す範囲」を「表紙の用紙だけ」に変更し、「仕上がりを確認」の「用紙の順」で表紙用紙の表（05）を撮ります。
+4. 作り方を「8ページ折り本」に変更し、「仕上がりを確認」の「用紙の順」で1面（02）を撮ります。「印刷と折り方」を開き、折り目と切り込みを示すダイアログ（04）を撮ります。
+
+撮影は対象AVDを `adb -s "$booklet_serial" emu avd name` で確認したうえで、`adb -s "$booklet_serial" exec-out screencap -p` を使います。PNGは Pillow の `convert("RGB")` でアルファを除きます。掲載用スクリーンショットの合成、リサイズ、トリミングは行っていません。
+
+## アイコン・フィーチャー グラフィック・サイト画像
+
+macOS でリポジトリのルートから次を実行します。アイコンは Android のランチャーの図柄と配色を使っています。フィーチャー グラフィックにはスクリーンショット01を使用します。
+
+```sh
+swift apps/booklet-maker/google-play/graphics/generate.swift
+```
+
+`cwebp` が利用できる環境では、`--site` を付けると `site/assets/` の紹介用画面写真・アイコン・1200×630 pxの共有画像も生成できます。

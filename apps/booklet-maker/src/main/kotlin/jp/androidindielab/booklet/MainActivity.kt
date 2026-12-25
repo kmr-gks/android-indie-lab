@@ -24,8 +24,10 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import jp.androidindielab.gameui.privacyPolicyButton
 import java.util.Locale
 
+private const val PRIVACY_POLICY_URL = "https://kmr-gks.github.io/android-indie-lab/booklet-maker/privacy/"
 private const val OPEN_PDF = 1
 private const val SAVE_PDF = 2
 internal const val INK = 0xFF192C29.toInt()
@@ -179,7 +181,13 @@ class MainActivity : Activity() {
         }
         session.error?.let { text(it, color = WARNING, live = true) }
         session.status?.let { text(it, live = true) }
-        if (session.screen == Screen.HOME) button("ライセンス", action = ::licenses)
+        if (session.screen == Screen.HOME) {
+            button("ライセンス", action = ::licenses)
+            addButton(privacyPolicyButton(PRIVACY_POLICY_URL, TEAL).apply {
+                textLocale = Locale.JAPAN
+                textSize = 16f
+            })
+        }
         scroll.post {
             val lower = progress?.bottom?.plus(dp(60)) ?: 0
             scroll.scrollTo(0, maxOf(offset, lower - scroll.height))
@@ -538,10 +546,14 @@ class MainActivity : Activity() {
             alpha = if (disabled && !primary) 0.54f else 1f
             setOnClickListener { action() }
         }
+        addButton(button)
+        return button
+    }
+
+    private fun addButton(button: Button) {
         val horizontal = root.orientation == LinearLayout.HORIZONTAL
         root.addView(button, LinearLayout.LayoutParams(if (horizontal) 0 else -1, -2, if (horizontal) 1f else 0f)
             .apply { setMargins(if (horizontal) dp(2) else 0, dp(3), if (horizontal) dp(2) else 0, dp(3)) })
-        return button
     }
 
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

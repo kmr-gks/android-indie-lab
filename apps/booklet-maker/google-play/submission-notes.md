@@ -1,0 +1,58 @@
+# Google Play 提出メモ
+
+提出内容は [掲載文](store-listing.md) を参照。公開用のアプリ ID は `jp.androidindielab.booklet`。カテゴリは「ツール」、価格は無料、配信は日本のみ。掲載の既定言語は日本語（ja-JP）で、追加の翻訳素材は登録しない。
+
+## アプリのコンテンツと申告の案
+
+| 項目 | 回答案と根拠 |
+| --- | --- |
+| プライバシーポリシー | [公開ページ](https://kmr-gks.github.io/android-indie-lab/booklet-maker/privacy/) を登録する。アプリ内でもホームから同じ URL を開ける。 |
+| データセーフティ | 収集なし・共有なし。原稿のコピー、面付けと表示、印刷設定の保存は端末内。アプリのサーバーや分析SDKはない。ファイルの保存・共有は利用者が明示的に選ぶ操作で、選んだアプリやサービスへ渡ることが利用者に分かる。Google Play の利用者が開始した共有の例外に当たる。 |
+| 広告 | 「広告なし」。広告の表示、広告SDK、広告 ID の権限がない。 |
+| アプリへのアクセス | すべての機能を利用可能。ログイン、アカウント、課金による制限はない。「見本で試す」で原稿を用意せずに基本機能を確認できる。アカウント作成がないため、アカウント削除の手続きもない。 |
+| コンテンツ レーティング | IARC の質問票でユーティリティの機能を申告する。同梱の見本はページ番号と印刷方向の確認用。投稿・公開・チャット機能はなく、利用者の手元のPDFを加工し、Androidの共有画面から書き出しを渡せる。共有機能の扱いは、提出時に質問票の設問に沿って回答する。最終レーティングは回答後に確認する。 |
+| 権限 | デバッグ版・リリース版のAPKの要求権限は0件。原稿の選択と書き出し先の指定は Android のファイル選択機能を使用。共有では選んだPDFのURIに一時的な読み取り許可を付与する。通信、広範なファイルアクセス、写真・動画、広告 ID に関する権限の申告は、このビルドの構成では不要。 |
+| Android 対応 | 最小 API 24、ターゲット API 37。提出時に Play Console で署名済みAABのターゲット API と適用要件を確認する。 |
+
+公式資料は [アプリの審査準備](https://support.google.com/googleplay/android-developer/answer/9859455?hl=ja)、[データセーフティ](https://support.google.com/googleplay/android-developer/answer/10787469?hl=ja)、[ユーザーデータ](https://support.google.com/googleplay/android-developer/answer/10144311?hl=ja)、[コンテンツ レーティング](https://support.google.com/googleplay/android-developer/answer/9859655?hl=ja)、[ターゲット API](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja) を参照。
+
+## 対象年齢（ユーザーが決定）
+
+- **13歳から対象に含める案**。13～15歳、16～17歳、18歳以上を選択する。同人誌やZINEを作る10代も対象に想定する場合の案。Google Play は13～15歳と16～17歳も地域によって子供を含むと扱うため、配信先を日本に設定した状態で、Console の追加質問とファミリー ポリシーの適用を確認する。子供を含むと判定される場合は、ファミリー ポリシーのコンテンツ、データおよびSDKの要件に従う。広告はなく、広告SDKの選定は発生しない。
+- **成人向けとして企画する案**。18歳以上だけを選択する。実際に成人を対象として設計・掲載する場合に選ぶ。対象年齢の申告と、Console の「未成年のアクセスを制限する」設定は別。制限の有無もユーザーが決める。
+
+12歳以下を対象とする選択肢は今回の案に含めない。対象年齢と IARC のコンテンツ レーティングは別の申告。判断には [ターゲット ユーザーとアプリのコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja) と [ファミリー ポリシー](https://support.google.com/googleplay/android-developer/answer/9893335?hl=ja) を参照。
+
+## 審査用の操作手順
+
+1. ホームで「見本で試す」を押す。8ページの見本が読み込まれ、「本の作り方を設定」が開く。
+2. 作り方を「中綴じ」、綴じ方向を「右綴じ（縦書き・漫画）」、用紙を「A4」、書き出す範囲を「すべて」にする。「仕上がりを確認」を押す。
+3. 「本の順」で「次へ」を押し、右に2ページ目、左に3ページ目があることを確認する。「用紙の順」に切り替え、両面印刷に使う4面を確認する。
+4. 「保存」で Android の保存画面を開き、端末内の保存場所を選ぶ。「共有」では Android の共有先一覧が開く。
+5. 「設定に戻る」で「8ページ折り本」を選んで再度「仕上がりを確認」を押す。「用紙の順」で1面を確認し、「印刷と折り方」で折り目と切り込みの図を確認する。
+
+## 画像（掲載順）
+
+| 素材 | ファイル | 内容 |
+| --- | --- | --- |
+| アイコン 512×512 | [icon-512.png](graphics/icon-512.png) | ランチャーと同じ開いた冊子の図柄 |
+| フィーチャー グラフィック 1024×500 | [feature-graphic.png](graphics/feature-graphic.png) | アプリ名と本の見開き |
+| スマートフォン 1 | [01-book-spread.png](graphics/screenshots/01-book-spread.png) | 右綴じの本を見開きで確認 |
+| スマートフォン 2 | [02-folded-sheet.png](graphics/screenshots/02-folded-sheet.png) | 8ページ折り本の片面印刷用紙 |
+| スマートフォン 3 | [03-saddle-settings.png](graphics/screenshots/03-saddle-settings.png) | 中綴じの作り方、綴じ方向、用紙、出力範囲 |
+| スマートフォン 4 | [04-folding-guide.png](graphics/screenshots/04-folding-guide.png) | 8ページ折り本の折り目と切り込みの図 |
+| スマートフォン 5 | [05-cover-sheet.png](graphics/screenshots/05-cover-sheet.png) | 表紙だけを書き出すときの用紙の表 |
+
+スマートフォン用はすべて1080×1920 px。規格は [プレビュー素材の要件](https://support.google.com/googleplay/android-developer/answer/9866151?hl=ja) を参照。撮影・再生成手順は [画像の README](graphics/README.md) を参照。
+
+## 提出前のチェックリスト
+
+- [x] 掲載名と短い説明の文字数、掲載用PNGの寸法・アルファ・容量を確認する。
+- [x] デバッグ版とリリース版のAPKで要求権限が0件であることを確認する。
+- [ ] 家庭用プリンターやコンビニで実際に印刷して折り、綴じ方向、天地、表裏の位置、切り込みを確認する。
+- [ ] GitHub Pages 公開後、紹介ページとポリシーがログインなしで開くことを確認する。アプリのホームからも確認する。
+- [ ] 署名済みの公開用AABのアプリID、署名、バージョン、Play Console の検証結果を確認する。
+- [ ] ユーザーが対象年齢を決定し、データセーフティ、アプリのコンテンツ、IARC 質問票を記入する。
+- [ ] 日本だけを配信先に指定する。価格、既定言語、連絡先メール、ウェブサイト、掲載文と画像を登録する。
+- [ ] アカウントとアプリに適用されるテスト条件を Console で確認する。該当する個人アカウントでは12人以上が14日間連続で参加したクローズドテストを行い、製品版へのアクセスを申請する。[新しい個人アカウントのテスト要件](https://support.google.com/googleplay/android-developer/answer/14151465?hl=ja)
+- [ ] ユーザーが Play Console で審査へ提出し、公開する。
