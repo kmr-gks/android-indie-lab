@@ -92,6 +92,12 @@ class CalculatorsTest {
         assertEquals("0.966".toBigDecimal(), output.quantity.value.setScale(3, RoundingMode.HALF_UP))
     }
 
+    @Test fun aktioPacFeedRateTableExample() {
+        val input = dose("20", "100", basis = DoseBasis.PRODUCT, density = "1.2")
+        val output = success(chemicalDose, input).outputs.single { it.quantity.unit == ML_PER_MINUTE }
+        assertEquals("27.8".toBigDecimal(), output.quantity.value.setScale(1, RoundingMode.HALF_UP))
+    }
+
     @Test fun equivalentUnitsPreserveExactLoadAndSviResults() {
         val base = load("200", "144")
         val alternative = load("0.2", "100", L_PER_MINUTE, "24").let {

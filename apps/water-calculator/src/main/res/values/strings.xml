@@ -58,7 +58,7 @@
     <string name="basis_prompt">基準を選択</string>
     <string name="basis_active_ingredient">有効成分として</string>
     <string name="basis_product">製品（薬液）として</string>
-    <string name="basis_help">有効塩素など成分の量で決める場合は「有効成分として」、薬液そのものの質量で決める場合は「製品（薬液）として」を選びます。体積で決めた注入率（mL/m³など）は対象外です。そのまま入力すると比重で割るため、結果がずれます。</string>
+    <string name="basis_help">有効塩素や酸化アルミニウム（Al₂O₃）など成分の量で決める場合は「有効成分として」、薬液そのものの質量で決める場合は「製品（薬液）として」を選びます。体積で決めた注入率（mL/m³など）は対象外です。そのまま入力すると比重で割るため、結果がずれます。</string>
     <string name="strength_help" formatted="false">注入率と同じ有効成分の質量%を入力してください。12%なら12を入力します。</string>
     <string name="stock_strength_help" formatted="false">原液の質量%を入力してください。6%なら6を入力します。</string>
     <string name="gravity_help">比重の数値を密度（g/mL）の近似値として使います。使用する製品の表示やSDSで確認してください。</string>
@@ -146,6 +146,7 @@
     <string name="reference_r6">米国テキサス州環境品質委員会（TCEQ）「Directed Assistance Module 2A: Establishing Appropriate Chemical Feed Rates」（英語）\nAttachment 4の7ページ・式4は、薬液の質量で決めた注入率から注入量を求める式。Attachment 3の3ページの表は、体積・薬液の質量・有効成分の質量による計算の違い。</string>
     <string name="reference_r7">水道技術研究センター「高濁度原水への対応の手引き」（平成26年6月）資料編\n85ページは凝集剤と有効塩素それぞれの注入率を記す様式例。111ページは有効成分を基準にした注入量の式。</string>
     <string name="reference_r8" formatted="false">バンクーバーアイランド大学（カナダ）「Units of Concentration」（英語）\n1ページは質量%とppmの定義。2ページは密度を使った海水のmg/Lからppmへの換算例。</string>
+    <string name="reference_r9">アクティオ「ADP-20N型処理装置 取扱説明書」\nPDFの10ページ目は、原水流量（m³/h）と注入率（mg/L）の積を60とPACの密度（1.2 g/mL）で割って、製品基準の注入量（mL/min）を求める式。PDFの27ページ目はPAC注入量設定早見表。</string>
     <string name="reference_derived">希釈と濃度の換算は、質量と体積の関係から導いた式です。希釈はタクミナの式で、濃度の換算は大学資料の定義と換算例で照合しました。</string>
     <string name="reference_version">アプリのバージョン %1$s</string>
     <string name="step_concentration_in_mg_per_l">濃度の換算</string>
@@ -172,4 +173,5 @@
     <string name="reference_r6_url" translatable="false">https://www.tceq.texas.gov/downloads/drinking-water/plan-technical-review/assistance/dam-02a-chemical-fee-rates-student-guide.pdf</string>
     <string name="reference_r7_url" translatable="false">https://www.jwrc-net.or.jp/docs/research-development/keinenka/koudakudo/6_reference.pdf</string>
     <string name="reference_r8_url" translatable="false" formatted="false">https://web.viu.ca/krogh/chem311/UNITS%20OF%20CONCENTRATION%202018.pdf</string>
+    <string name="reference_r9_url" translatable="false">https://www.eg.aktio.co.jp/product_pdf/torisetsu_ADP-20N_R6-064.pdf</string>
 </resources>

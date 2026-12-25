@@ -145,8 +145,9 @@ BOD容積負荷、BOD-MLSS負荷、滞留時間の結果の下に、次の表の
 | R6 | [米国テキサス州環境品質委員会（TCEQ） Directed Assistance Module 2A: Establishing Appropriate Chemical Feed Rates（英語）](https://www.tceq.texas.gov/downloads/drinking-water/plan-technical-review/assistance/dam-02a-chemical-fee-rates-student-guide.pdf) | Attachment 4の7ページ・式4は液体重量基準の注入量を、注入率 × 流量 ÷ 比重で求める。Attachment 3の3ページの表は、注入率を決めた基準（体積、液体重量、乾燥重量）と同じ基準で注入量を計算することを示す |
 | R7 | [水道技術研究センター 高濁度原水への対応の手引き（平成26年6月）資料編](https://www.jwrc-net.or.jp/docs/research-development/keinenka/koudakudo/6_reference.pdf) | 85ページは凝集剤としての注入率と有効塩素としての注入率を区別する様式例。111ページは注入率（mg/L）× 100 ÷ 濃度（%）÷ 比重で溶液の注入率（mL/m³）を求め、処理水量（m³/h）を掛けて60で割ると注入量（mL/min）になる |
 | R8 | [バンクーバーアイランド大学（カナダ） Units of Concentration（英語）](https://web.viu.ca/krogh/chem311/UNITS%20OF%20CONCENTRATION%202018.pdf) | 1ページは溶液に対する質量比を100倍した質量%と、100万倍したppm（1 mg/kg＝1 ppm）の定義。2ページは、mg/Lを密度（kg/L）で割ってppmを求める海水の換算例 |
+| R9 | [アクティオ「ADP-20N型処理装置 取扱説明書」](https://www.eg.aktio.co.jp/product_pdf/torisetsu_ADP-20N_R6-064.pdf) | PDFの10ページ目はPACの製品基準の式 `注入量（mL/min）＝ 原水流量（m³/h）× 注入率（mg/L）÷（60 × 1.2）`（密度1.2 g/mL）。PDFの27ページ目はPAC注入量設定早見表 |
 
-2026年12月25日に、製品基準の薬品注入量をR6の式と計算例で照合し、有効成分基準と注入率の区別をR7の式と様式例で確認した。質量と体積の関係から導いた希釈と濃度換算の式は、希釈をR3の必要量の式と、濃度換算をR8の定義と換算例と照合した。
+2026年12月25日に、製品基準の薬品注入量をR6とR9の式および計算例で照合し、有効成分基準と注入率の区別をR7の式と様式例で確認した。質量と体積の関係から導いた希釈と濃度換算の式は、希釈をR3の必要量の式と、濃度換算をR8の定義と換算例と照合した。
 
 ## 5. 画面
 
@@ -259,10 +260,11 @@ sealed interface CalculationResult {
 | 20 | 薬品注入量（製品） | 227.1 m³/h（1,000 gpm）、30 mg/L、比重1.33 | 85 mL/min | R6 Attachment 4の7ページ |
 | 21 | 薬品注入量（製品／有効成分） | 454.2 m³/h（2,000 gpm）、60 mg/L、比重1.34、有効成分基準では濃度50% | 製品基準 0.09 gpm、有効成分基準 0.18 gpm | R6 Attachment 3の3ページ |
 | 22 | 濃度の換算 | 1.00 mg/L、密度1.035 g/mL | 0.966 ppm | R8の2ページ |
+| 23 | 薬品注入量（製品・PAC） | 20 m³/h、100 mg/L、比重1.2 | 27.8 mL/min | R9のPDFの27ページ目 |
 
 R3の計算例は水1 m³と10 m³に入れる量なので、1時間に同じ水量が流れる条件に置き換えた。
 
-#20〜#22は、計算結果を資料の単位と小数桁にそろえて比較する。R6の例では1 galを3,785 mLとして流量をm³/hに換算し、資料の注入率（ppm）の数値をmg/Lで入力する。
+#20〜#23は、計算結果を資料の単位と小数桁にそろえて比較する。R6の例では1 galを3,785 mLとして流量をm³/hに換算し、資料の注入率（ppm）の数値をmg/Lで入力する。R9の例ではアプリの表示値27.78 mL/minに対し、資料の早見表は小数1桁で27.8 mL/minとなる。
 
 ほかに確認すること：
 
