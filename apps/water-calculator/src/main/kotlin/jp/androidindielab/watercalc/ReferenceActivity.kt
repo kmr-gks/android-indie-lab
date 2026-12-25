@@ -47,7 +47,12 @@ class ReferenceActivity : Activity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
         } catch (_: ActivityNotFoundException) {
-            AlertDialog.Builder(this).setTitle(label).setMessage(url).setPositiveButton(android.R.string.ok, null).show()
+            AlertDialog.Builder(this)
+                .setTitle(label)
+                .setMessage(url)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+                .window?.decorView?.useJapaneseGlyphs()
         }
     }.apply {
         gravity = Gravity.START or Gravity.CENTER_VERTICAL

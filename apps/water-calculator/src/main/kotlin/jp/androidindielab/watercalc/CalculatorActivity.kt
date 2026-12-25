@@ -275,6 +275,7 @@ class CalculatorActivity : Activity() {
                     wrapOption(super.getDropDownView(position, convertView, parent))
 
                 private fun wrapOption(view: View): View = (view as TextView).apply {
+                    useJapaneseGlyphs()
                     setSingleLine(false)
                     ellipsize = null
                     minHeight = dp(48)
