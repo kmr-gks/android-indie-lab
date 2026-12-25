@@ -89,6 +89,27 @@ class RollRunTest {
         assertEquals(ticks, run.ticks)
     }
 
+    @Test fun changingEventListenerKeepsRunAndSendsClearToNewListener() {
+        val previousEvents = mutableListOf<RollEvent>()
+        val currentEvents = mutableListOf<RollEvent>()
+        val run = RollRun(base.copy(exit = Point(4.0, 8.0)), previousEvents::add)
+        run.tilt(1.0, 0.0)
+        repeat(45) { run.step() }
+        val position = run.x
+
+        run.onEvent = null
+        run.tilt(0.0, 0.0)
+        run.onEvent = currentEvents::add
+        run.step()
+        assertEquals(46, run.ticks)
+        assertTrue(run.x > position)
+        run.tilt(1.0, 0.0)
+        repeat(240) { run.step() }
+
+        assertTrue(previousEvents.isEmpty())
+        assertEquals(listOf(RollEvent.CLEAR), currentEvents)
+    }
+
     @Test fun boostLocallyAddsAccelerationEvenWithNoTilt() {
         val plain = RollRun(base)
         val boosted = RollRun(base.copy(boosts = listOf(Boost(Wall(1.0, 7.0, 4.0, 9.0), 1.0, 0.0))))
