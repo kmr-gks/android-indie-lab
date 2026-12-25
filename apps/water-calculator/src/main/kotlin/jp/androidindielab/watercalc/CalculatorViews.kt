@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.View
@@ -18,6 +19,12 @@ internal const val INK = 0xFF182830.toInt()
 internal const val MUTED_INK = 0xFF40535C.toInt()
 internal const val ACCENT = 0xFF145868.toInt()
 internal const val ERROR_INK = 0xFF8C2C22.toInt()
+
+internal fun Activity.roundedSurface(fill: Int, border: Int? = null) = GradientDrawable().apply {
+    setColor(fill)
+    cornerRadius = dp(12).toFloat()
+    if (border != null) setStroke(dp(1), border)
+}
 
 internal fun Activity.pageScroll() = ScrollView(this).apply {
     isFillViewport = true

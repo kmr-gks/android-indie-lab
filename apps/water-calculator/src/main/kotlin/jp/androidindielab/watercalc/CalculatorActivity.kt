@@ -3,12 +3,19 @@ package jp.androidindielab.watercalc
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
@@ -41,7 +48,6 @@ class CalculatorActivity : Activity() {
 
     private data class FieldViews(
         val group: LinearLayout,
-        val label: TextView,
         val input: EditText,
         val unit: Spinner?,
         val help: TextView,
@@ -172,22 +178,62 @@ class CalculatorActivity : Activity() {
                 }
             }
         } else null
-        val label = body(size = 17f).apply {
+        val fixedUnit = units.getValue(field.key).text
+        val unitView = chooseUnit ?: fixedUnit.takeIf { it != 0 }?.let {
+            body(getString(it), color = MUTED_INK).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setTextIsSelectable(false)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                setPadding(dp(8), 0, dp(8), 0)
+            }
+        }
+        val name = getString(content.fieldLabel(field))
+        val label = body(name, size = 17f).apply {
             labelFor = input.id
             setTextIsSelectable(false)
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.text = this@CalculatorActivity.text.inputLabel(name, units.getValue(field.key))
+                }
+            }
         }
         val help = body(size = 14f, color = MUTED_INK)
         val error = body(size = 15f, color = ERROR_INK).apply { visibility = View.GONE }
         attachError(input, error)
         group.append(label)
-        group.append(input)
-        if (chooseUnit != null) group.append(chooseUnit)
+        group.append(if (unitView == null) input else inputWithUnit(input, unitView))
         group.append(help, 4)
         group.append(error, 4)
-        views[field.key] = FieldViews(group, label, input, chooseUnit, help)
+        views[field.key] = FieldViews(group, input, chooseUnit, help)
         errors[field.key] = error
         return group
     }
+
+    private fun inputWithUnit(input: EditText, unitView: View): LinearLayout =
+        object : LinearLayout(this) {
+            init {
+                gravity = Gravity.CENTER_VERTICAL
+                orientation = VERTICAL
+                addView(input, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+                addView(unitView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            }
+
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val sideBySide = resources.configuration.fontScale < 1.3f &&
+                    MeasureSpec.getSize(widthMeasureSpec) >= dp(300)
+                val direction = if (sideBySide) HORIZONTAL else VERTICAL
+                if (orientation != direction) {
+                    orientation = direction
+                    input.layoutParams = if (sideBySide) LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+                        else LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                    unitView.layoutParams = LayoutParams(
+                        if (sideBySide) LayoutParams.WRAP_CONTENT else LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT,
+                    )
+                }
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }
 
     private fun basisField(): LinearLayout {
         val options = content.calculator.doseBases
@@ -219,8 +265,20 @@ class CalculatorActivity : Activity() {
         Spinner(this, Spinner.MODE_DROPDOWN).apply {
             isSaveEnabled = false
             minimumHeight = dp(48)
-            adapter = ArrayAdapter(this@CalculatorActivity, android.R.layout.simple_spinner_item, labels).apply {
-                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            adapter = object : ArrayAdapter<String>(this@CalculatorActivity, android.R.layout.simple_spinner_item, labels) {
+                init { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                    wrapOption(super.getView(position, convertView, parent))
+
+                override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
+                    wrapOption(super.getDropDownView(position, convertView, parent))
+
+                private fun wrapOption(view: View): View = (view as TextView).apply {
+                    setSingleLine(false)
+                    ellipsize = null
+                    minHeight = dp(48)
+                }
             }
             setSelection(initial)
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -248,7 +306,6 @@ class CalculatorActivity : Activity() {
             val label = getString(content.fieldLabel(field))
             val unit = units.getValue(field.key)
             row.group.visibility = if (field.visibleWhen(state)) View.VISIBLE else View.GONE
-            row.label.text = text.inputLabel(label, unit)
             row.unit?.contentDescription = getString(R.string.unit_picker, label, getString(unit.text))
             val help = content.fieldHelp(field, state)
             row.help.visibility = if (help.isEmpty()) View.GONE else View.VISIBLE
@@ -295,12 +352,25 @@ class CalculatorActivity : Activity() {
 
     private fun showResult(result: CalculationResult.Success) {
         results.visibility = View.VISIBLE
-        results.append(heading(R.string.result), 24)
-        results.append(body(size = 26f).apply {
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            text = result.outputs.joinToString("\n") { this@CalculatorActivity.text.output(it.quantity) }
-        }, 6)
-        results.append(body(getString(Notice.REFERENCE_VALUES.text), color = MUTED_INK), 8)
+        val values = result.outputs.map { text.output(it.quantity) }
+        val primary = values.first()
+        val summary = SpannableStringBuilder(primary).apply {
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (values.size > 1) {
+                append('\n')
+                val secondaryStart = length
+                append(values.drop(1).joinToString("\n"))
+                setSpan(RelativeSizeSpan(0.6875f), secondaryStart, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        results.append(column(16).apply {
+            background = roundedSurface(0xFFF0F6F7.toInt())
+            append(heading(R.string.result))
+            append(body(summary, size = 32f).apply {
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }, 6)
+            append(body(getString(Notice.REFERENCE_VALUES.text), color = MUTED_INK), 8)
+        }, 16)
         results.append(heading(R.string.steps), 20)
         text.steps(content, inputState(), result).forEach { results.append(body(it), 6) }
         if (content.ranges.isNotEmpty()) {

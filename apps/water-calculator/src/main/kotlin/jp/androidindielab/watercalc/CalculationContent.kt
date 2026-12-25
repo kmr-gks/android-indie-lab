@@ -65,10 +65,11 @@ internal class CalculationContent(
             else -> emptyList()
         }
         "strength" -> listOf(R.string.strength_help, ACTIVE_DOSE_EXCLUDES_EXISTING_AND_CONSUMED.text)
-        "density" -> listOf(
-            if (id == "concentration_conversion") USE_ACTUAL_DENSITY_FOR_CONCENTRATED_SOLUTIONS.text
-            else R.string.gravity_help,
-        )
+        "density" -> when (id) {
+            "concentration_conversion" -> listOf(USE_ACTUAL_DENSITY_FOR_CONCENTRATED_SOLUTIONS.text)
+            "chemical_dose" -> listOf(R.string.gravity_help, USE_DILUTED_STRENGTH_AND_DENSITY.text)
+            else -> listOf(R.string.gravity_help)
+        }
         "stock" -> if (state.units[field.key] == MeasureUnit.MASS_PERCENT) listOf(R.string.stock_strength_help) else emptyList()
         "target" -> listOf(DILUTION_TARGET_EXAMPLE.text)
         "value" -> listOf(PPM_IS_MASS_RATIO.text)
@@ -79,8 +80,7 @@ internal class CalculationContent(
         get() = when (id) {
             "pollutant_load" -> listOf(TOTAL_LOAD_REPORTING_METHOD)
             "retention_time" -> listOf(APPARENT_RETENTION_TIME)
-            "chemical_dose" -> listOf(USE_DILUTED_STRENGTH_AND_DENSITY, CHECK_ACTUAL_STRENGTH_AND_RESIDUAL, CHECK_MIXING_SAFETY)
-            "dilution" -> listOf(DILUTE_TO_FINAL_VOLUME, CHECK_MIXING_SAFETY)
+            "chemical_dose", "dilution" -> listOf(CHECK_MIXING_SAFETY)
             else -> emptyList()
         }
 

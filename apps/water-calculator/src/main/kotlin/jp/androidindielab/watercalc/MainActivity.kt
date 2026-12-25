@@ -2,12 +2,16 @@ package jp.androidindielab.watercalc
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
-import android.graphics.Typeface
 import android.view.Gravity
 import jp.androidindielab.gameui.dp
 import jp.androidindielab.gameui.privacyPolicyButton
@@ -24,13 +28,22 @@ class MainActivity : Activity() {
                 val label = SpannableStringBuilder(title).append('\n').append(getString(entry.description))
                 label.setSpan(StyleSpan(Typeface.BOLD), 0, title.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 label.setSpan(RelativeSizeSpan(0.875f), title.length + 1, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                label.setSpan(ForegroundColorSpan(MUTED_INK), title.length + 1, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 page.append(action(entry.name) {
                     startActivity(Intent(this, CalculatorActivity::class.java).putExtra(CalculatorActivity.CALCULATOR_ID, entry.id))
                 }.apply {
                     text = label
+                    setTextColor(INK)
+                    backgroundTintList = null
+                    background = RippleDrawable(
+                        ColorStateList.valueOf(0x22145868),
+                        roundedSurface(Color.WHITE, 0xFFCCD7DB.toInt()),
+                        null,
+                    )
+                    stateListAnimator = null
                     gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                    setPadding(dp(12), dp(10), dp(12), dp(10))
-                })
+                    setPadding(dp(14), dp(12), dp(14), dp(12))
+                }, 8)
             }
         }
         page.append(action(R.string.reference_title) { startActivity(Intent(this, ReferenceActivity::class.java)) }, 24)
