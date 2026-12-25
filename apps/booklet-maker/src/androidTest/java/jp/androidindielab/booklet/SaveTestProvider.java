@@ -1,0 +1,96 @@
+package jp.androidindielab.booklet;
+
+import android.content.ContentProvider;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.util.Arrays;
+
+// The provider runs in the test APK's own process, without the target APK's Kotlin runtime.
+public final class SaveTestProvider extends ContentProvider {
+    @Override
+    public boolean onCreate() {
+        return true;
+    }
+
+    private File file(String name) {
+        if (!Arrays.asList("existing", "empty", "no-truncate", "unreadable", "fail-empty", "fail-existing").contains(name)) {
+            throw new IllegalArgumentException(name);
+        }
+        return new File(getContext().getCacheDir(), "save-test-" + name);
+    }
+
+    @Override
+    public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+        String name = uri.getLastPathSegment();
+        File target = file(name);
+        if ("r".equals(mode) && "unreadable".equals(name)) {
+            throw new FileNotFoundException();
+        }
+        if (!"r".equals(mode) && name.startsWith("fail-")) {
+            // Simulate damage after opening, followed by a write error.
+            write(target, new byte[]{42});
+            return ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_ONLY);
+        }
+        if ("no-truncate".equals(name) && !"r".equals(mode)) {
+            if (!"w".equals(mode)) {
+                throw new FileNotFoundException();
+            }
+            return ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_WRITE_ONLY);
+        }
+        return ParcelFileDescriptor.open(target, ParcelFileDescriptor.parseMode(mode));
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public Bundle call(String method, String arg, Bundle extras) {
+        Bundle result = new Bundle();
+        switch (method) {
+            case "reset":
+                byte[] data = new byte[extras.getInt("length")];
+                Arrays.fill(data, (byte) 66);
+                write(file(arg), data);
+                return result;
+            case "size":
+            case "android:deleteDocument":
+                Uri uri = extras.getParcelable("uri");
+                File target = file(uri.getLastPathSegment());
+                if ("size".equals(method)) {
+                    result.putLong("size", target.length());
+                } else if (!target.delete()) {
+                    throw new IllegalStateException("Could not delete test destination");
+                }
+                return result;
+            default:
+                return super.call(method, arg, extras);
+        }
+    }
+
+    private static void write(File target, byte[] data) {
+        try (FileOutputStream stream = new FileOutputStream(target)) {
+            stream.write(data);
+        } catch (IOException failure) {
+            throw new IllegalStateException(failure);
+        }
+    }
+
+    @Override public String getType(Uri uri) { return "application/pdf"; }
+
+    @Override
+    public Cursor query(Uri uri, String[] projection, String selection,
+                        String[] selectionArgs, String sortOrder) { return null; }
+
+    @Override public Uri insert(Uri uri, ContentValues values) { return null; }
+
+    @Override public int delete(Uri uri, String selection, String[] selectionArgs) { return 0; }
+
+    @Override
+    public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) { return 0; }
+}

@@ -11,11 +11,13 @@ on:
       - 'apps/color-sort-factory/**'
       - 'apps/roll-escape/**'
       - 'apps/water-calculator/**'
+      - 'apps/booklet-maker/**'
       - 'shared/game-ui/**'
       - 'site/**'
       - '.github/workflows/release-color-sort-factory.yml'
       - '.github/workflows/release-roll-escape.yml'
       - '.github/workflows/release-water-calculator.yml'
+      - '.github/workflows/release-booklet-maker.yml'
       - '.github/workflows/release-game.yml'
 
 permissions:

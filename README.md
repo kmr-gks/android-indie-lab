@@ -91,3 +91,9 @@ GitHub はフォークからの `pull_request` に署名用 Secrets を渡さな
 
 - [アプリ紹介](https://kmr-gks.github.io/android-indie-lab/water-calculator/)と[プライバシーポリシー](https://kmr-gks.github.io/android-indie-lab/water-calculator/privacy/)
 - [Google Play 提出素材](apps/water-calculator/google-play/)
+
+## 折り本・コピー本メーカー
+
+同人誌やZINEのPDFから、中綴じと8ページ折り本の印刷用PDFを作るアプリ（`:booklet-maker`）です。端末内で原稿を面付けし、本の順と用紙の順で確認してから保存・共有できます。ホームの見本は試し刷りにも使えます。配布の第1段階は無料です。
+
+面付けの根拠、検証結果、リリース手順は[設計書](docs/booklet-maker/design.md)を参照してください。
