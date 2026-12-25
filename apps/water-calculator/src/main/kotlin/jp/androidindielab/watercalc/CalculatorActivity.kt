@@ -278,6 +278,7 @@ class CalculatorActivity : Activity() {
                     setSingleLine(false)
                     ellipsize = null
                     minHeight = dp(48)
+                    gravity = (gravity and Gravity.VERTICAL_GRAVITY_MASK.inv()) or Gravity.CENTER_VERTICAL
                 }
             }
             setSelection(initial)
