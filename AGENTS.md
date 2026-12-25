@@ -6,16 +6,21 @@
 - Claude は、PR のレビューとマージを行う。問題があれば Codex に修正を依頼し、問題がないことを確認してからマージする。
 - Claude は、マージ前にレビュー結果を PR のコメントとして投稿する。対象のコミット、確認した内容と結果、指摘、未確認の点を書く。リポジトリは公開されているため、個人情報や認証情報、手元の環境のパスは書かない。
 - Codex は PR をマージしない。
+- アプリの動作やビルドに影響する PR は、最新のコミットで CI が成功したことを確認してからマージする。`pr-checks.yml` のテストとビルドは PR の作成時にしか動かないため、その後に push した場合は、手元で `./gradlew testDebugUnitTest assembleDebug` の成功を確認する。文書だけの PR は、CI の完了を待たずにマージしてよい。
 
 ## プロジェクトの方針
 
 - 目的は、AI を活用して複数の Android アプリを作り、Google Play で公開して収益化すること。
 - `android_app_development_project_master_plan.md` の機能、技術構成、リポジトリ構成は仮案として扱う。より良い案があれば提案する。計画書と、このファイルやユーザーの指示が食い違う場合は、このファイルやユーザーの指示を優先する。
 - 資格学習アプリは、資格試験ごとに別のアプリにする。共通の処理は `shared/` と `gradle/` に置き、アプリ間でコピーしない。
-- Color Sort Factory は、広告なしで Google Play に公開する。広告 SDK や広告用の仕組みは、ユーザーが導入を決めるまで追加しない。
+- アプリは、できるだけサーバーを使わず、端末内だけで動作させる。サーバー、有料 API、クラウド保存など、継続的な費用がかかる仕組みが必要な場合は、費用の見込みを示し、導入する前にユーザーに確認する。
+- ゲームは、広告なしで Google Play に公開する。広告 SDK や広告用の仕組みは、ユーザーが導入を決めるまで追加しない。
+- Google Play の配信国は、すべてのアプリで日本のみとする。提出メモや掲載素材もこの前提で作る。ほかの国への配信は、開発者アカウントの申告に影響するため、提案する前にその影響を調べ、ユーザーの判断を待つ。
 - 次のアプリ ID は確定済みのため変更しない。
   - 公害防止管理者（水質関係）: `jp.androidindielab.pollutionstudy`
   - エネルギー管理士: `jp.androidindielab.energymanager`
+  - Color Sort Factory: `jp.androidindielab.colorsortfactory`
+  - Roll & Escape: `jp.androidindielab.rollescape`
 - GitHub Release の名前には、アプリ名とバージョンを含める。
 
 ## 問題データ
@@ -37,7 +42,7 @@ Play Console での登録、申告、審査への提出と公開、支払い、�
 
 複数のチャットが同じリポジトリで並行して作業するため、`AGENTS.md` だけの編集を除き、変更を加える作業は専用の worktree で行う。元のフォルダは `main` のままにし、ブランチの切り替えやファイルの変更をしない。
 
-1. `git fetch origin` の後、元のフォルダで `git worktree add --no-track -b <作業用ブランチ> ../android-indie-lab-<作業名> origin/main` を実行する。同じ依頼の worktree がある場合は、それを使う。
+1. `git fetch origin` の後、元のフォルダで `git worktree add --no-track -b <作業用ブランチ> ../temp-<claude または codex>-<作業名> origin/main` を実行する。一時的なフォルダだと分かるように、名前は必ず `temp-` で始める。同じ依頼の worktree がある場合は、それを使う。
 2. `local.properties` は Git の管理外なので、ビルドする場合は元のフォルダから worktree にコピーする。
 3. 実装、ビルド、レビュー、修正は worktree の中で行う。Claude が Codex に依頼するときは、対象の worktree を作業フォルダに指定する。
 4. PR のマージ後、未コミットの変更と未 push のコミットがないことを確認し、`git worktree remove <worktree のパス>` で削除する。`--force` は使わない。
