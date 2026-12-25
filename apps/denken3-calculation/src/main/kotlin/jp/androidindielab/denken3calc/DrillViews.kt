@@ -86,3 +86,25 @@ internal fun mathText(text: String): CharSequence {
 
 internal fun Activity.monoLabel(text: CharSequence, size: Float) =
     label(text, size, ACCENT).apply { typeface = Typeface.MONOSPACE }
+
+
+// The question uses the remaining height. Reserve space for it before measuring the keypad
+// at its natural height, so the keypad scrolls only when both panes cannot fit.
+internal class StackedQuestionPanes(activity: Activity) : LinearLayout(activity) {
+    private val questionHeight = activity.dp(144)
+
+    init {
+        orientation = VERTICAL
+    }
+
+    override fun measureChildWithMargins(
+        child: View, parentWidthMeasureSpec: Int, widthUsed: Int,
+        parentHeightMeasureSpec: Int, heightUsed: Int,
+    ) {
+        val reserve = if (child === getChildAt(1)) {
+            minOf(questionHeight, View.MeasureSpec.getSize(parentHeightMeasureSpec) / 5)
+        } else 0
+        super.measureChildWithMargins(child, parentWidthMeasureSpec, widthUsed,
+            parentHeightMeasureSpec, heightUsed + reserve)
+    }
+}

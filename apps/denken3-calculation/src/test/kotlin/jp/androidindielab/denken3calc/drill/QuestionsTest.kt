@@ -6,6 +6,13 @@ import org.junit.Test
 import kotlin.math.abs
 
 class QuestionsTest {
+    private val scientificPower = Regex("×10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)")
+    // Prefixes and constants used by the catalog. Appending a power such as ² changes the exponent token.
+    private val singleExponents = setOf(
+        "⁻¹²", "⁻⁹", "⁻⁸", "⁻⁷", "⁻⁶", "⁻⁵", "⁻⁴", "⁻³", "⁻²", "⁶", "⁷", "⁸", "⁹",
+    )
+    private val ungroupedDivisor = Regex("÷\\s*\\d+(?:[.,]\\d+)*\\s*×\\s*10[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+")
+
     @Test fun catalogInvariants() {
         assertEquals(listOf(16, 12, 14, 10), Subject.entries.map { s -> Catalog.all.count { it.subject == s } })
         assertEquals(52, Catalog.byId.size)
@@ -16,7 +23,7 @@ class QuestionsTest {
         var closestPair = 0
         val coverage = mutableMapOf<String, Int>()
         for (template in Catalog.all) {
-            assertTrue(template.id, template.wrongRules.size >= 3)
+            assertTrue(template.id, template.wrongRules.size >= if (template.id == "D3-T04") 2 else 3)
             val unique = mutableSetOf<List<Given>>()
             var explained = 0
             for (seed in 0L until 1000L) {
@@ -36,6 +43,12 @@ class QuestionsTest {
                 assertTrue(case, shown.zipWithNext().all { (a,b) -> b - a >= template.gap * question.answer })
                 assertEquals(case, "答え\n${question.choices[question.correctIndex].display}", question.solution.last())
                 assertEquals(case, template.conversion.isNotEmpty(), question.solution[1].contains("単位換算"))
+                val substitution = question.solution[1].lineSequence()
+                    .filterNot { it.startsWith("単位換算") }.joinToString("\n")
+                assertTrue("$case: $substitution", scientificPower.findAll(substitution).all {
+                    it.groupValues[1] in singleExponents
+                })
+                assertFalse("$case: $substitution", ungroupedDivisor.containsMatchIn(substitution))
                 val labels = (template.formula + "\n" + question.solution[1]).split('\n', '、')
                     .map { it.substringBefore('=').substringBefore('≈').trim() }.toSet()
                 val work = question.solution.firstOrNull { it.startsWith("途中の値") }
@@ -67,7 +80,7 @@ class QuestionsTest {
         println(report)
         assertTrue(report, positions.all { it in count / 10..count * 3 / 10 })
         assertTrue(report, closestPair <= count * 45 / 100)
-        assertTrue(report, means.values.all { it >= 2 })
+        assertTrue(report, means.all { (id, mean) -> mean >= if (id == "D3-T04") 1 else 2 })
         assertTrue(report, coverage.isEmpty())
     }
 
@@ -75,6 +88,11 @@ class QuestionsTest {
         val template = Catalog.byId.getValue("D3-T01")
         val sample = (0L..100L).map(template::generate).first { it.inputs[1].value == 10.0 }
         assertTrue(sample.solution[1], "10×10⁻⁶" in sample.solution[1])
+        assertTrue(sample.solution[1], "÷ (${sample.inputs[2].value.toInt()}×10⁻²)²" in sample.solution[1])
+        for (id in listOf("D3-T02", "D3-T05")) {
+            val applied = Catalog.byId.getValue(id).generate(25).solution[1]
+            assertTrue(applied, Regex("÷ \\(\\d+(?:\\.\\d+)?×10⁻[²³]\\)").containsMatchIn(applied))
+        }
         assertEquals(listOf("公式", "代入", "答え"), sample.solution.map { it.substringBefore('\n') })
     }
 

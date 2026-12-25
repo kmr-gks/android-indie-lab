@@ -274,10 +274,9 @@ class MainActivity : Activity() {
         val split = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
             resources.configuration.screenWidthDp >= 540 && calculatorOpen
         val frame = column()
-        val panes = LinearLayout(this).apply {
-            orientation = if (split) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            addPane(viewport, split, if (split) 1.45f else 1.35f)
-        }
+        val panes = if (split) LinearLayout(this) else StackedQuestionPanes(this)
+        panes.addView(viewport, if (split) LinearLayout.LayoutParams(0, -1, 1.45f)
+            else LinearLayout.LayoutParams(-1, 0, 1f))
         frame.addView(panes, LinearLayout.LayoutParams(-1, 0, 1f))
         frame.append(control(if (calculatorOpen) "電卓を閉じる" else "電卓を開く") {
             calculatorOpen = !calculatorOpen
@@ -285,7 +284,8 @@ class MainActivity : Activity() {
         })
         if (calculatorOpen) {
             val calculatorPane = calculatorPanel()
-            panes.addPane(calculatorPane, split, 1f)
+            panes.addView(calculatorPane, if (split) LinearLayout.LayoutParams(0, -1, 1f)
+                else LinearLayout.LayoutParams(-1, -2))
             calculatorScroll?.let { keys -> keys.post { keys.scrollTo(0, calculatorY) } }
         }
 
@@ -348,11 +348,6 @@ class MainActivity : Activity() {
         frame.useJapaneseGlyphs()
         fitGameScreen(frame, Color.WHITE)
         viewport.post { viewport.scrollTo(0, y) }
-    }
-
-    private fun LinearLayout.addPane(view: View, sideBySide: Boolean, weight: Float) {
-        addView(view, if (sideBySide) LinearLayout.LayoutParams(0, -1, weight)
-            else LinearLayout.LayoutParams(-1, 0, weight))
     }
 
     private fun showAnswer(content: LinearLayout, drill: Session, template: Template, question: Question) = with(content) {

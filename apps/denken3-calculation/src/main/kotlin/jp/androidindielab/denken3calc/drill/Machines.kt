@@ -117,7 +117,7 @@ internal val machines = listOf(
         T*pi|回転角を1回転2 radとした。
         """,
         conversion = "1 kW = 1,000 W、1 min = 60 s、1回転 = 2π rad。πは3.14で計算してもよい。",
-        note = "角速度wは毎秒当たりの角度。軸出力を角速度で割る。",
+        note = "角速度ωは毎秒当たりの角度。軸出力を角速度で割る。",
         formula = "ω = 2πN ÷ 60\nT = P_o ÷ ω",
         substitution = "ω = 2 × π × {N} ÷ 60\nT = {P_o*1000} ÷ ω",
     ),

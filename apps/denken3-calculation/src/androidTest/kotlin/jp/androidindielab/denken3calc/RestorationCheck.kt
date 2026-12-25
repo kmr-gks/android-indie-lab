@@ -62,6 +62,7 @@ class RestorationCheck : Instrumentation() {
         click("10問に挑戦")
         shot("question")
         click("電卓を開く")
+        checkLastKeyVisible()
         click("9")
         click("平方根", spoken = true)
         click("メモリに加える", spoken = true)
@@ -114,6 +115,20 @@ class RestorationCheck : Instrumentation() {
         click("公式一覧")
         click("法規")
         shot("formulas")
+    }
+
+    private fun checkLastKeyVisible() {
+        val config = screen.resources.configuration
+        if (config.orientation != Configuration.ORIENTATION_PORTRAIT || config.fontScale > 1.01f) return
+        var fullyVisible = false
+        runOnMainSync {
+            val equals = views(screen.window.decorView).filterIsInstance<TextView>()
+                .firstOrNull { it.text == "=" && it.contentDescription == "イコール" }
+            val visible = Rect()
+            fullyVisible = equals != null && equals.getGlobalVisibleRect(visible) &&
+                visible.width() == equals.width && visible.height() == equals.height
+        }
+        check(fullyVisible) { "標準文字サイズの縦画面で、電卓の = キー全体が表示されていません。" }
     }
 
     private fun checkMathText() {

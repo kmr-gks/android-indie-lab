@@ -120,8 +120,20 @@ internal class Template(
             if (it.label != null) "${it.name}　${it.label}" else "${it.name} ${it.symbol} = ${it.display()}"
         }
         val variantIndex = if (variant == -1 || substitutions.size == 1) 0 else numbers[variant].toInt() - 1
-        val applied = substitutions[variantIndex].joinToString("") { (part, expression) ->
-            if (expression == null) part else substitute(part, expression(values), values)
+        val parts = substitutions[variantIndex]
+        val applied = buildString {
+            for ((index, entry) in parts.withIndex()) {
+                val (part, expression) = entry
+                if (expression == null) {
+                    append(part)
+                } else {
+                    val rendered = substitute(part, expression(values), values)
+                    val afterDivision = parts.getOrNull(index - 1)?.first?.trimEnd()?.endsWith('÷') == true
+                    val powerBase = parts.getOrNull(index + 1)?.first?.trimStart()?.firstOrNull()
+                        ?.let { it in superscript } == true
+                    append(if ("×10" in rendered && (afterDivision || powerBase)) "($rendered)" else rendered)
+                }
+            }
         }
         val assigned = assignment.findAll("$formula\n$applied").map { it.groupValues[1] }.toSet()
         val intermediate = terms.filter { it != result && symbolText(it.symbol, id) in assigned }
