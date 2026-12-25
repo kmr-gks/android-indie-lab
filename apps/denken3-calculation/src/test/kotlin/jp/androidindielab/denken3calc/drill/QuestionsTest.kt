@@ -1,0 +1,118 @@
+package jp.androidindielab.denken3calc.drill
+
+import java.io.File
+import org.junit.Assert.*
+import org.junit.Test
+import kotlin.math.abs
+
+class QuestionsTest {
+    @Test fun catalogInvariants() {
+        assertEquals(listOf(16, 12, 14, 10), Subject.entries.map { s -> Catalog.all.count { it.subject == s } })
+        assertEquals(52, Catalog.byId.size)
+        assertTrue(Catalog.available(false).isEmpty())
+        assertEquals(52, Catalog.available(true).size)
+        val positions = IntArray(5)
+        for (template in Catalog.all) {
+            assertTrue(template.id, template.wrongRules.size >= 3)
+            val unique = mutableSetOf<List<Given>>()
+            for (seed in 0L until 1000L) {
+                val question = template.generate(seed)
+                val case = "${template.id} seed $seed"
+                assertEquals(case, question, template.generate(seed))
+                unique += question.inputs
+                positions[question.correctIndex]++
+                assertTrue(case, template.allows(question.answer))
+                assertEquals(case, 5, question.choices.size)
+                assertEquals(case, 5, question.choices.map(Choice::display).distinct().size)
+                assertEquals(case, 1, question.choices.count { it.value == question.answer })
+                assertEquals(case, question.answer, question.choices[question.correctIndex].value, 0.0)
+                val shown = question.choices.map { it.display.substringBefore(' ').replace(",", "").toDouble() }
+                assertTrue(case, question.choices.all { template.allows(it.value) })
+                assertTrue(case, question.choices.zipWithNext().all { (a,b) -> b.value - a.value >= template.gap * question.answer })
+                assertTrue(case, shown.zipWithNext().all { (a,b) -> b - a >= template.gap * question.answer })
+                assertEquals(case, "答え\n${question.choices[question.correctIndex].display}", question.solution.last())
+                assertTrue(case, question.solution[1].contains("単位換算"))
+                val numbers = question.inputs.map(Given::value)
+                val approximated = template.computedAnswer(numbers, pi = 3.14, precision = 3)
+                assertEquals(case, question.correctIndex, shown.indices.minBy { abs(shown[it] - approximated) })
+                val values = template.evaluate(numbers)
+                when (template.id) {
+                    "D3-P24" -> assertTrue(case, question.answer <= values.getValue("V") / 10)
+                    "D3-P25" -> assertTrue(case, question.answer <= values.getValue("P") * 100)
+                    "D3-M29" -> assertTrue(case, values.getValue("V") - values.getValue("E") >= values.getValue("V") * 0.05)
+                    "D3-M34" -> assertTrue(case, question.answer < 100)
+                }
+            }
+            val limited = template.id in setOf("D3-L43", "D3-L44", "D3-L49")
+            assertTrue("${template.id}: ${unique.size}", unique.size >= if (limited) 4 else 30)
+        }
+        val count = positions.sum()
+        assertTrue(positions.contentToString(), positions.all { it in (count * 0.04).toInt()..(count * 0.34).toInt() })
+    }
+
+    @Test fun independentlyCalculatedFixtures() {
+        val lines = checkNotNull(javaClass.getResource("/hand-calculated.tsv")).readText().lineSequence()
+            .filter { it.isNotBlank() && !it.startsWith('#') }.toList()
+        assertEquals(Catalog.byId.keys, lines.map { it.substringBefore('\t') }.toSet())
+        val failures = mutableListOf<String>()
+        for (line in lines) {
+            val (id, numbers, expected) = line.split('\t')
+            val template = Catalog.byId.getValue(id)
+            val values = numbers.split(' ').map(String::toDouble)
+            val target = expected.toDouble()
+            val actual = template.computedAnswer(values)
+            if (abs(target - actual) > abs(target) * 1e-9) failures += "$id expected $target, got $actual"
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test fun writeSamplesAndCheckReviewDocument() {
+        val root = generateSequence(File(checkNotNull(System.getProperty("user.dir")))) { it.parentFile }
+            .first { File(it, "settings.gradle").isFile }
+        val review = File(root, "docs/denken3-calculation/question-review.md")
+        val markdown = buildString {
+            appendLine("# 電験三種 計算ドリルの確認用例題")
+            appendLine()
+            appendLine("各ひな型から1問を掲載しています。再生成は `./gradlew :denken3-calculation:testDebugUnitTest -PupdateQuestionReview=true` で行います。")
+            for (template in Catalog.all) {
+                val question = (25L..44L).map(template::generate)
+                    .maxBy { q -> q.choices.count { it.explanation != null } }
+                appendLine()
+                appendLine("## ${template.id} ${template.title}（${template.subject.label}・${template.reviewStatus}）")
+                appendLine()
+                appendLine(question.prompt.replace("\n", "<br>\n"))
+                appendLine()
+                question.choices.forEachIndexed { index, choice -> appendLine("${index + 1}. ${choice.display}") }
+                appendLine()
+                appendLine("正答 **${question.correctIndex + 1}. ${question.choices[question.correctIndex].display}**")
+                for (section in question.solution) {
+                    appendLine()
+                    appendLine(section.replace("\n", "<br>\n"))
+                }
+                question.choices.forEachIndexed { index, choice ->
+                    choice.explanation?.let { appendLine("\n- ${index + 1}番　$it") }
+                }
+            }
+        }
+        val samples = File(root, "apps/denken3-calculation/build/reports/question-samples.json")
+        checkNotNull(samples.parentFile).mkdirs()
+        samples.writeText(Catalog.all.flatMap { template -> (0L until 20L).map(template::generate) }
+            .joinToString(",\n", "[\n", "\n]\n", transform = ::jsonQuestion))
+        if (System.getProperty("updateQuestionReview") == "true") review.writeText(markdown)
+        assertTrue("確認用例題を再生成してください", review.isFile && review.readText() == markdown)
+    }
+
+    private fun jsonQuestion(q: Question): String {
+        val inputs = q.inputs.joinToString(", ", "[", "]") {
+            """{"symbol": ${json(it.symbol)}, "name": ${json(it.name)}, "value": ${it.label?.let(::json) ?: it.value}, "unit": ${json(it.unit)}}"""
+        }
+        val choices = q.choices.joinToString(", ", "[", "]") {
+            """{"display": ${json(it.display)}, "explanation": ${it.explanation?.let(::json) ?: "null"}}"""
+        }
+        val solution = q.solution.joinToString(", ", "[", "]", transform = ::json)
+        return """  {"templateId": ${json(q.key.templateId)}, "seed": ${q.key.seed}, "inputs": $inputs, "answer": ${q.answer}, "choices": $choices, "correctNumber": ${q.correctIndex + 1}, "prompt": ${json(q.prompt)}, "solution": $solution}"""
+    }
+
+    private fun json(value: String) = "\"" + value.replace("\\", "\\\\")
+        .replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + "\""
+}
