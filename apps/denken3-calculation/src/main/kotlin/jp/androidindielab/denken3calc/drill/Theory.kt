@@ -22,6 +22,7 @@ internal val theory = listOf(
         note = "力の大きさを求めるときは電荷の絶対値を使う。距離は中心間で測る。",
         formula = "F = 9×10⁹ × Q_1 × Q_2 ÷ r²",
         substitution = "F = 9×10⁹ × {Q_1/1e6} × {Q_2/1e6} ÷ {r/100}²",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T02", Subject.THEORY, "静電気", "平行板コンデンサ",
@@ -44,6 +45,7 @@ internal val theory = listOf(
         note = "電極の向かい合う面積を使う。誘電体は板間全体を満たすものとする。",
         formula = "C = ε_0 × ε_r × S ÷ d",
         substitution = "C = 8.85×10⁻¹² × {e_r} × {S/10000} ÷ {d/1000} [F]",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T03", Subject.THEORY, "静電気", "直列コンデンサの分担電圧",
@@ -67,6 +69,7 @@ internal val theory = listOf(
         note = "直列の2個に蓄えられる電荷の大きさは等しく、容量が小さい側の電圧が高い。",
         formula = "V_1 = C_2 × V ÷ (C_1 + C_2)",
         substitution = "V_1 = {C_2} × {V} ÷ ({C_1} + {C_2})",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T04", Subject.THEORY, "静電気", "静電エネルギー",
@@ -87,6 +90,7 @@ internal val theory = listOf(
         note = "充電中の電圧は0から最終値まで変化するため、電荷と最終電圧の積の半分になる。",
         formula = "W = CV² ÷ 2",
         substitution = "W = {C/1e6} × {V}² ÷ 2 [J]",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T05", Subject.THEORY, "磁気", "平行な直線電流間の力",
@@ -110,6 +114,7 @@ internal val theory = listOf(
         note = "電流が同方向なら引力、反対方向なら斥力。同じ大きさの力が各導線に働く。",
         formula = "F = 2×10⁻⁷ × I_1 × I_2 ÷ r",
         substitution = "F = 2×10⁻⁷ × {I_1} × {I_2} ÷ {r/100} [N/m]",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T06", Subject.THEORY, "直流回路", "直並列回路の枝電流",
@@ -135,6 +140,7 @@ internal val theory = listOf(
         note = "並列部分の電圧は両枝で同じ。抵抗の大きい枝の電流は小さい。",
         formula = "R_p = R_2 × R_3 ÷ (R_2 + R_3)\nI = V ÷ (R_1 + R_p)\nI_2 = I × R_3 ÷ (R_2 + R_3)",
         substitution = "R_p = {R_2} × {R_3} ÷ ({R_2} + {R_3})\nI = {V} ÷ ({R_1} + R_p)\nI_2 = I × {R_3} ÷ ({R_2} + {R_3})",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T07", Subject.THEORY, "直流回路", "テブナンの定理",
@@ -160,6 +166,7 @@ internal val theory = listOf(
         note = "開放端子電圧を求めてから、理想電圧源を短絡したときの端子間抵抗を求める。",
         formula = "E_t = E × R_2 ÷ (R_1 + R_2)\nR_t = R_1 × R_2 ÷ (R_1 + R_2)\nI = E_t ÷ (R_t + R)",
         substitution = "E_t = {E} × {R_2} ÷ ({R_1} + {R_2})\nR_t = {R_1} × {R_2} ÷ ({R_1} + {R_2})\nI = E_t ÷ (R_t + {R})",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T08", Subject.THEORY, "直流回路", "ミルマンの定理",
@@ -186,6 +193,7 @@ internal val theory = listOf(
         note = "電源のない枝も端子間のコンダクタンスには含める。電圧源の向きで分子の符号が変わる。",
         formula = "I_n = E_1/R_1 + E_2/R_2\nG = 1/R_1 + 1/R_2 + 1/R_3\nV = I_n ÷ G",
         substitution = "I_n = {E_1} ÷ {R_1} + {E_2} ÷ {R_2}\nG = 1 ÷ {R_1} + 1 ÷ {R_2} + 1 ÷ {R_3}\nV = I_n ÷ G",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T09", Subject.THEORY, "直流回路", "最大供給電力",
@@ -207,6 +215,7 @@ internal val theory = listOf(
         note = "抵抗性の直流回路では、負荷抵抗が内部抵抗と等しいときに負荷電力が最大になる。",
         formula = "P = E² ÷ (4r)",
         substitution = "P = {E}² ÷ (4 × {r})",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T10", Subject.THEORY, "電気計測", "電圧計の倍率器",
@@ -229,6 +238,7 @@ internal val theory = listOf(
         note = "フルスケール電流が同じになるよう、抵抗の合計を元のm倍にする。",
         formula = "R_m = (m − 1)r_v",
         substitution = "R_m = ({m} − 1) × {r_v}",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T11", Subject.THEORY, "交流回路", "RL直列回路の電流",
@@ -252,6 +262,7 @@ internal val theory = listOf(
         note = "抵抗成分とリアクタンス成分は直交する。電圧には実効値を使う。",
         formula = "Z = √(R² + X²)\nI = V ÷ Z",
         substitution = "Z = √({R}² + {X}²)\nI = {V} ÷ Z",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T12", Subject.THEORY, "交流回路", "直列共振周波数",
@@ -274,6 +285,7 @@ internal val theory = listOf(
         note = "誘導性と容量性のリアクタンスの大きさが等しいときに共振する。",
         formula = "f = 1 ÷ (2π√(LC))",
         substitution = "f = 1 ÷ (2 × π × √({L/1000} × {C/1e6}))",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T13", Subject.THEORY, "交流回路", "RL直列回路の有効電力",
@@ -297,6 +309,7 @@ internal val theory = listOf(
         note = "消費するのは抵抗だけ。有効電力は I²R でも求められる。",
         formula = "I = V ÷ √(R² + X²)\nP = I²R",
         substitution = "I = {V} ÷ √({R}² + {X}²)\nP = I² × {R}",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T14", Subject.THEORY, "三相交流", "Y結線の線電流",
@@ -319,6 +332,7 @@ internal val theory = listOf(
         note = "Y結線の線電流は相電流と等しい。相電圧は線間電圧を√3で割る。",
         formula = "V_p = V ÷ √3\nI = V_p ÷ Z",
         substitution = "V_p = {V} ÷ √3\nI = V_p ÷ {Z}",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T15", Subject.THEORY, "三相交流", "Δ結線の線電流",
@@ -341,6 +355,7 @@ internal val theory = listOf(
         note = "Δ結線では負荷1本に線間電圧が掛かる。位相差を含めた2つの相電流の差が線電流になる。",
         formula = "I_p = V ÷ Z\nI = √3 × I_p",
         substitution = "I_p = {V} ÷ {Z}\nI = √3 × I_p",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T16", Subject.THEORY, "三相交流", "二電力計法の無効電力",
@@ -364,5 +379,6 @@ internal val theory = listOf(
         note = "和は三相の有効電力。無効電力を指示の差から求める式は平衡負荷に使う。",
         formula = "Q = √3(W_1 − W_2)",
         substitution = "Q = √3 × ({W_1} − {W_2})",
+        reviewStatus = ReviewStatus.verified,
     ),
 )

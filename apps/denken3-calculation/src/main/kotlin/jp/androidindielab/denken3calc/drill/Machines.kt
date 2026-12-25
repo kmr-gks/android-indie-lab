@@ -23,6 +23,7 @@ internal val machines = listOf(
         note = "電動機の逆起電力は端子電圧から電機子抵抗による降下を差し引いた値。",
         formula = "E = V − R_a × I_a\nP = E × I_a",
         substitution = "E = {V} − {R_a} × {I_a}\nP = E × {I_a}",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M30", Subject.MACHINES, "直流機", "直流発電機の誘導起電力",
@@ -49,6 +50,7 @@ internal val machines = listOf(
         note = "aは並列回路数。単重の重ね巻は極数、単重の波巻は2を使う。",
         formula = "E = pZΦn ÷ (60a)\na：重ね巻は極数、波巻は2",
         substitution = "E = {p} × {Z} × {Phi/1000} × {n} ÷ (60 × {p})|E = {p} × {Z} × {Phi/1000} × {n} ÷ (60 × 2)",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M31", Subject.MACHINES, "誘導機", "誘導電動機の回転速度",
@@ -75,6 +77,7 @@ internal val machines = listOf(
         substitution = "N_s = 120 × {f} ÷ {p}\nN = N_s × (1 − {s/100})",
         gap = 0.01,
         integer = true,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M32", Subject.MACHINES, "誘導機", "誘導電動機の二次銅損",
@@ -98,6 +101,7 @@ internal val machines = listOf(
         note = "二次入力は二次銅損と機械的出力に分かれる。二次入力に対する二次銅損の比がすべり。",
         formula = "P_2 = P_o ÷ (1 − s)\nP_c = sP_2",
         substitution = "P_2 = {P_o} ÷ (1 − {s/100})\nP_c = {s/100} × P_2",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M33", Subject.MACHINES, "誘導機", "誘導電動機のトルク",
@@ -120,6 +124,7 @@ internal val machines = listOf(
         note = "角速度ωは毎秒当たりの角度。軸出力を角速度で割る。",
         formula = "ω = 2πN ÷ 60\nT = P_o ÷ ω",
         substitution = "ω = 2 × π × {N} ÷ 60\nT = {P_o*1000} ÷ ω",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M34", Subject.MACHINES, "変圧器", "部分負荷での変圧器効率",
@@ -150,6 +155,7 @@ internal val machines = listOf(
         substitution = "P = {a/100} × {S} × {c}\nL = {P_i} + {a/100}² × {P_c}\nη = P ÷ (P + L)。%へは100倍する。",
         gap = 0.007,
         range = 0.0..99.999999,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M35", Subject.MACHINES, "変圧器", "最大効率となる負荷",
@@ -174,6 +180,7 @@ internal val machines = listOf(
         note = "鉄損と銅損が等しくなる点が最大効率点。負荷率の2乗が鉄損÷全負荷銅損になる。",
         formula = "S_m = S√(P_i ÷ P_c)",
         substitution = "S_m = {S} × √({P_i} ÷ {P_c})",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M36", Subject.MACHINES, "変圧器", "電圧変動率",
@@ -200,6 +207,7 @@ internal val machines = listOf(
         note = "遅れ力率の一次近似。進み負荷の場合はリアクタンス項の符号が逆になる。",
         formula = "ε ≈ p cos θ + q sin θ",
         substitution = "ε ≈ {p} × {c} + {q} × {s}",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M37", Subject.MACHINES, "同期機", "短絡比と同期インピーダンス",
@@ -224,6 +232,7 @@ internal val machines = listOf(
         note = "短絡比は定格電圧に相当する界磁電流での短絡電流を定格電流で割った値。同期インピーダンスは基準値÷短絡比。",
         formula = "Z_s ≈ V² ÷ (SK_s)",
         substitution = "Z_s ≈ {V}² ÷ ({S} × {K_s})",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M38", Subject.MACHINES, "電動機応用", "巻上機の電動機出力",
@@ -248,6 +257,7 @@ internal val machines = listOf(
         note = "荷に必要な動力は重力と速度の積。電動機側では伝達効率で割る。",
         formula = "P = mgv ÷ η",
         substitution = "P = {m} × 9.8 × {v/60} ÷ {eta/100} [W]",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M39", Subject.MACHINES, "電動機応用", "ポンプの電動機出力",
@@ -273,6 +283,7 @@ internal val machines = listOf(
         note = "ポンプ軸動力を計算したあとで余裕係数を掛ける。電動機の電気入力とは区別する。",
         formula = "P = 9.8QHk ÷ η",
         substitution = "P = 9.8 × {Q/60} × {H} × {k} ÷ {eta/100}",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M40", Subject.MACHINES, "照明", "平均照度",
@@ -299,6 +310,7 @@ internal val machines = listOf(
         note = "照明率と保守率を掛けた有効光束を作業面の面積で割る。",
         formula = "E = FNUM ÷ A",
         substitution = "E = {F} × {N} × {U} × {M} ÷ {A}",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M41", Subject.MACHINES, "パワーエレクトロニクス", "単相サイリスタブリッジ",
@@ -322,6 +334,7 @@ internal val machines = listOf(
         note = "点弧角の余弦を掛けるのは、全制御ブリッジで直流電流が連続する場合。",
         formula = "V_d = 0.9V cos α",
         substitution = "V_d = 0.9 × {V} × {c}",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M42", Subject.MACHINES, "パワーエレクトロニクス", "昇圧チョッパ",
@@ -344,5 +357,6 @@ internal val machines = listOf(
         note = "インダクタの平均電圧は0。分母にはスイッチがオフである時間の割合を使う。",
         formula = "V_o = E ÷ (1 − d)",
         substitution = "V_o = {E} ÷ (1 − {d})",
+        reviewStatus = ReviewStatus.verified,
     ),
 )

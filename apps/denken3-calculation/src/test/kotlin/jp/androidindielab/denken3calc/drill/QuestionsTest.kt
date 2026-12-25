@@ -13,11 +13,32 @@ class QuestionsTest {
     )
     private val ungroupedDivisor = Regex("÷\\s*\\d+(?:[.,]\\d+)*\\s*×\\s*10[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+")
 
+    @Test fun releaseIncludesAll52ApprovedTemplates() {
+        assertEquals(52, Catalog.available(includeDrafts = false).size)
+        assertEquals(Catalog.all, Catalog.available(includeDrafts = false))
+        assertEquals(Catalog.all, Catalog.available(includeDrafts = true))
+    }
+
+    @Test fun newTemplateDefaultsToDraftAndIsExcludedFromRelease() {
+        val draft = template(
+            id = "test-draft", subject = Subject.THEORY, field = "直流回路",
+            title = "テスト用", scenario = "電流と抵抗を使う。",
+            given = "I|電流|A|1 2\nR|抵抗|Ω|2", answer = "電圧",
+            steps = "V|V|I*R", errors = "I/R|抵抗の掛け算を割り算にした。",
+            note = "", formula = "V = I × R", substitution = "V = {I} × {R}",
+        )
+        val approved = Catalog.all.first()
+        val mixed = listOf(draft, approved)
+
+        assertEquals(ReviewStatus.draft, draft.reviewStatus)
+        assertEquals(listOf(approved), mixed.availableForBuild(includeDrafts = false))
+        assertEquals(mixed, mixed.availableForBuild(includeDrafts = true))
+        assertTrue(listOf(draft).availableForBuild(includeDrafts = false).isEmpty())
+    }
+
     @Test fun catalogInvariants() {
         assertEquals(listOf(16, 12, 14, 10), Subject.entries.map { s -> Catalog.all.count { it.subject == s } })
         assertEquals(52, Catalog.byId.size)
-        assertTrue(Catalog.available(false).isEmpty())
-        assertEquals(52, Catalog.available(true).size)
         val positions = IntArray(5)
         val means = sortedMapOf<String, Double>()
         var closestPair = 0
