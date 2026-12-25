@@ -1,0 +1,565 @@
+package jp.androidindielab.booklet
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.os.Build
+import android.os.Bundle
+import android.window.OnBackInvokedDispatcher
+import android.view.Gravity
+import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.FrameLayout
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import java.util.Locale
+
+private const val OPEN_PDF = 1
+private const val SAVE_PDF = 2
+internal const val INK = 0xFF192C29.toInt()
+internal const val TEAL = 0xFF145E55.toInt()
+private const val SURFACE = 0xFFF4F7F3.toInt()
+private const val TINT = 0xFFE5EFE9.toInt()
+private const val WARNING = 0xFF754018.toInt()
+
+@Suppress("SetTextI18n")
+class MainActivity : Activity() {
+    private lateinit var session: BookletSession
+    private lateinit var scroll: ScrollView
+    private lateinit var root: LinearLayout
+    private var progress: TextView? = null
+    private var paintedScreen: Screen? = null
+    private var detailed = false
+    private var proofViews: ProofViews? = null
+    private val settingViews = mutableMapOf<String, View>()
+    private var settingFocus: SettingFocus? = null
+
+    private data class SettingFocus(val key: String, val keyboard: Boolean, val accessibility: Boolean)
+
+    private data class ProofViews(
+        val book: Button, val sheets: Button, val label: TextView, val wholeBook: TextView,
+        val image: ImageView, val loading: ProgressBar, val previous: Button, val next: Button,
+        val retry: Button, val actions: List<Button>, val message: TextView,
+    )
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        @Suppress("DEPRECATION")
+        session = lastNonConfigurationInstance as? BookletSession ?: BookletSession(applicationContext)
+        detailed = state?.getBoolean("details") ?: false
+        scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(SURFACE)
+        }
+        root = column().apply { setPadding(dp(20), dp(16), dp(20), dp(28)) }
+        scroll.addView(root)
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
+            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            insets
+        }
+        setContentView(scroll)
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
+                goBack()
+            }
+        }
+        ViewCompat.requestApplyInsets(scroll)
+        session.onChange = ::paint
+        session.onShare = { openIntent(Intent.createChooser(it, "PDFを共有")) }
+        paint()
+        val offset = state?.getInt("scroll") ?: 0
+        if (session.screen != Screen.HOME) scroll.post { scroll.scrollTo(0, offset) }
+        session.deliverShare()
+    }
+
+    override fun onRetainNonConfigurationInstance(): Any = session
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("details", detailed)
+        outState.putInt("scroll", scroll.scrollY)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        session.onChange = null
+        session.onShare = null
+        if (!isChangingConfigurations) session.close()
+        super.onDestroy()
+    }
+
+    // Android 13 and newer call the dispatcher; this override serves API 24–32.
+    @SuppressLint("GestureBackNavigation")
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onBackPressed() = goBack()
+
+    private fun goBack() {
+        when {
+            session.busy == "保存しています…" -> Unit
+            session.busy != null -> session.cancel()
+            session.screen == Screen.PROOF -> session.settings()
+            session.screen == Screen.SETTINGS -> session.home()
+            else -> finish()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        when (requestCode) {
+            OPEN_PDF -> session.open(uri)
+            SAVE_PDF -> session.save(uri)
+        }
+    }
+
+    private fun openIntent(intent: Intent, request: Int? = null) {
+        try {
+            if (request == null) startActivity(intent) else {
+                @Suppress("DEPRECATION")
+                startActivityForResult(intent, request)
+            }
+        } catch (_: ActivityNotFoundException) {
+            AlertDialog.Builder(this).setMessage("操作を開けません。PDFを扱えるアプリが端末にあるか確認してください。")
+                .setPositiveButton("閉じる", null).show()
+        }
+    }
+
+    private fun pick() {
+        openIntent(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/pdf"), OPEN_PDF)
+    }
+
+    private fun paint() {
+        if (session.screen == Screen.PROOF && paintedScreen == Screen.PROOF) {
+            updateProof()
+            return
+        }
+        val busy = session.busy
+        val currentProgress = progress
+        if (currentProgress != null && busy?.startsWith("用紙の面を配置中") == true && paintedScreen == session.screen) {
+            currentProgress.text = busy
+            return
+        }
+        val offset = if (paintedScreen == session.screen) scroll.scrollY else 0
+        paintedScreen = session.screen
+        root.removeAllViews()
+        settingViews.clear()
+        proofViews = null
+        progress = null
+        when (session.screen) {
+            Screen.HOME -> home(busy != null)
+            Screen.SETTINGS -> settings(busy != null)
+            Screen.PROOF -> proof()
+        }
+        if (session.screen == Screen.PROOF) {
+            scroll.post { scroll.scrollTo(0, offset) }
+            return
+        }
+        if (busy != null) {
+            root.addView(ProgressBar(this), LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(16)
+            })
+            progress = text(busy, live = true)
+            if (busy != "保存しています…") button("中止", action = session::cancel)
+        }
+        session.error?.let { text(it, color = WARNING, live = true) }
+        session.status?.let { text(it, live = true) }
+        if (session.screen == Screen.HOME) button("ライセンス", action = ::licenses)
+        scroll.post {
+            val lower = progress?.bottom?.plus(dp(60)) ?: 0
+            scroll.scrollTo(0, maxOf(offset, lower - scroll.height))
+            settingFocus?.let { focus ->
+                settingViews[focus.key]?.let { view ->
+                    if (focus.keyboard) view.requestFocus()
+                    if (focus.accessibility) view.performAccessibilityAction(
+                        AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null,
+                    )
+                }
+                settingFocus = null
+            }
+        }
+    }
+
+    private fun rememberFocus(key: String) {
+        val view = settingViews[key] ?: return
+        val node = view.createAccessibilityNodeInfo()
+        settingFocus = SettingFocus(key, view.isFocused, node.isAccessibilityFocused)
+        @Suppress("DEPRECATION")
+        node.recycle()
+    }
+
+    private fun home(disabled: Boolean) {
+        heading(getString(R.string.app_name))
+        text("PDFを印刷して折るだけで、本の形に。自宅やコンビニで印刷できる用紙を作ります。")
+        button("PDFを選ぶ", disabled, primary = true, action = ::pick)
+        button("見本で試す", disabled) { session.open(null) }
+        text("8ページの見本は、ページの順番や印刷設定を試し刷りで確かめるのにも使えます。")
+        group {
+            heading("中綴じ", 20)
+            text("両面印刷した用紙を重ね、半分に折って中央をホチキスで留めます。")
+        }
+        group {
+            heading("8ページ折り本", 20)
+            text("用紙1枚を片面印刷し、中央に切り込みを入れて8ページの本に折ります。")
+        }
+    }
+
+    private fun settings(disabled: Boolean) {
+        val source = session.manuscript ?: return
+        val options = session.options
+        val layout = session.layout()
+        heading("本の作り方を設定")
+        text(source.name, 18, bold = true)
+        text("原稿 ${source.sizes.size}ページ")
+        button("別の原稿を選ぶ", disabled, action = ::pick)
+        choice("作り方", Method.entries, options.method, Method::label, disabled) {
+            session.change(options.copy(method = it))
+        }
+        choice("綴じ方向", Binding.entries, options.binding, {
+            if (it == Binding.RIGHT) "右綴じ（縦書き・漫画）" else "左綴じ（横書き）"
+        }, disabled) { session.change(options.copy(binding = it)) }
+        choice("用紙", Paper.entries, options.paper, { it.name + if (it.name.startsWith("B")) "（JIS）" else "" },
+            disabled) { session.change(options.copy(paper = it)) }
+        if (options.method == Method.SADDLE && (layout?.sheetCount ?: 0) > 1) {
+            choice("書き出す範囲", Extent.entries, options.extent, Extent::label, disabled) {
+                session.change(options.copy(extent = it))
+            }
+        }
+        button(if (detailed) "詳細設定を閉じる" else "詳細設定", disabled) {
+            rememberFocus("詳細設定")
+            detailed = !detailed
+            paint()
+        }.also { settingViews["詳細設定"] = it }
+        if (detailed) details(options, disabled)
+        if (layout == null) {
+            text("8ページ折り本は用紙1枚で作るため、原稿は8ページまでです。「中綴じ」を選んでください。",
+                color = WARNING)
+        } else group { summary(layout, source) }
+        if (options.outerMm < 3) text("多くのプリンターは用紙の端の数mmを印刷できません。", color = WARNING)
+        if (source.annotations) text("リンク以外の注釈があります。注釈とフォームの入力値は出力に入りません。", color = WARNING)
+        button("仕上がりを確認", disabled || layout == null, primary = true, action = session::makeProof)
+        button("印刷と折り方", disabled, action = ::instructions)
+        button("ホームに戻る", disabled, action = session::home)
+    }
+
+    private fun details(options: Options, disabled: Boolean) = group {
+        margin("外側（上・下・外の端）", options.outerMm, disabled) {
+            session.change(session.options.copy(outerMm = it))
+        }
+        margin("のど（綴じる側）", options.gutterMm, disabled) {
+            session.change(session.options.copy(gutterMm = it))
+        }
+        choice("原稿の収め方", Fit.entries, options.fit, {
+            if (it == Fit.CONTAIN) "全体を収める" else "枠いっぱいに広げて端を切る"
+        }, disabled) { session.change(options.copy(fit = it)) }
+        check("最後のページを裏表紙にする", options.keepBack, disabled) {
+            session.change(options.copy(keepBack = it))
+        }
+        if (options.method == Method.FOLD) {
+            check("折り線と切り込み線を印刷する", options.guides, disabled) {
+                session.change(options.copy(guides = it))
+            }
+        } else {
+            choice("両面印刷のとじ方", Duplex.entries, options.duplex, {
+                if (it == Duplex.SHORT) "短辺とじ（推奨）" else "長辺とじ"
+            }, disabled) { session.change(options.copy(duplex = it)) }
+        }
+    }
+
+    private fun summary(layout: Layout, source: Manuscript) {
+        val options = layout.options
+        val paper = options.paper
+        val fold = options.method == Method.FOLD
+        heading("仕上がり", 20)
+        val w = paper.longMm / if (fold) 4.0 else 2.0
+        val h = paper.shortMm / if (fold) 2.0 else 1.0
+        val dimensions = String.format(Locale.JAPAN, "%.2f × %.2f mm", w, h)
+        text("${if (fold) paper.fold else paper.saddle}相当（$dimensions）")
+        val exportSheets = layout.exportFaces.count { !it.back }
+        val total = if (exportSheets == layout.sheetCount) "" else "（全${layout.sheetCount}枚のうち）"
+        text("必要な用紙 $exportSheets 枚$total")
+        if (layout.sheetCount > 15) {
+            text("枚数が多いと、ホチキスで綴じにくく、内側のページが外にはみ出します。", color = WARNING)
+        }
+        if (layout.blanks.isEmpty()) text("白紙の追加なし")
+        else {
+            val first = layout.blanks.first()
+            val last = layout.blanks.last()
+            val where = if (first == last) "${first}ページ目" else "$first〜${last}ページ目"
+            text("白紙 ${layout.blanks.size} ページを追加（$where）")
+        }
+        val size = source.sizes.first()
+        val scale = place(layout.byPage.getValue(1).second, size.width, size.height, options).scale
+        text("1ページ目の印刷倍率 " + String.format(Locale.JAPAN, "%.1f%%", scale * 100) + "（100%で原寸）")
+    }
+
+    private fun proof() {
+        val layout = session.proof?.layout ?: return
+        heading("仕上がりを確認")
+        lateinit var book: Button
+        lateinit var sheets: Button
+        group(LinearLayout.HORIZONTAL) {
+            book = button("本の順") { if (!session.book && canTurnPage()) session.showPage(true, 0) }
+            sheets = button("用紙の順") { if (session.book && canTurnPage()) session.showPage(false, 0) }
+        }
+        val label = text("", 18, bold = true, live = true)
+        val wholeBook = text("本全体を表示しています。今回保存する面は「用紙の順」で確認できます。")
+        val image = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setBackgroundColor(TINT)
+        }
+        val loading = ProgressBar(this)
+        val frame = FrameLayout(this).apply {
+            addView(image, FrameLayout.LayoutParams(-1, -1))
+            addView(loading, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER))
+        }
+        root.addView(frame, LinearLayout.LayoutParams(-1, dp(if (resources.configuration.screenWidthDp > 600) 330 else 270)))
+        lateinit var previous: Button
+        lateinit var next: Button
+        group(LinearLayout.HORIZONTAL) {
+            previous = button("前へ") {
+                if (canTurnPage() && session.index > 0) session.showPage(index = session.index - 1)
+            }
+            next = button("次へ") {
+                val count = if (session.book) layout.spreads.size else layout.exportFaces.size
+                if (canTurnPage() && session.index + 1 < count) session.showPage(index = session.index + 1)
+            }
+        }
+        val retry = button("もう一度表示") { session.showPage() }
+        heading("PDFを書き出す", 20)
+        text(session.fileName())
+        val actions = mutableListOf<Button>()
+        group(LinearLayout.HORIZONTAL) {
+            actions += button("保存", primary = true) {
+                openIntent(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/pdf").putExtra(Intent.EXTRA_TITLE, session.fileName()), SAVE_PDF)
+            }
+            actions += button("共有", action = session::share)
+        }
+        actions += button("印刷と折り方", action = ::instructions)
+        actions += button("設定に戻る", action = session::settings)
+        proofViews = ProofViews(book, sheets, label, wholeBook, image, loading, previous, next,
+            retry, actions, text("", live = true))
+        updateProof()
+    }
+
+    private fun canTurnPage() = session.busy == null || session.isRendering
+
+    private fun updateProof() {
+        val views = proofViews ?: return
+        val layout = session.proof?.layout ?: return
+        val index = session.index
+        val book = session.book
+        val count = if (book) layout.spreads.size else layout.exportFaces.size
+        val description = if (book) {
+            val pages = layout.spreads[index].sorted().joinToString("と") { "${it}ページ" }
+            when (index) {
+                0 -> "表紙　$pages"
+                count - 1 -> "裏表紙　$pages"
+                else -> pages
+            }
+        } else {
+            val face = layout.exportFaces[index]
+            "用紙 ${face.sheet}枚目・${if (face.back) "裏" else "表"}"
+        }
+        if (views.label.text != description) views.label.text = description
+        views.wholeBook.visibility = if (book && layout.exportFaces.size != layout.faces.size) View.VISIBLE else View.GONE
+        views.image.setImageBitmap(session.bitmap)
+        views.image.contentDescription = description.takeIf { session.bitmap != null }
+        views.loading.visibility = if (session.isRendering) View.VISIBLE else View.GONE
+        views.retry.visibility = if (session.bitmap == null && session.busy == null) View.VISIBLE else View.GONE
+        for ((tab, selected) in listOf(views.book to book, views.sheets to !book)) {
+            tab.isSelected = selected
+            tab.isEnabled = canTurnPage()
+            tab.setTextColor(if (selected) 0xFFFFFFFF.toInt() else TEAL)
+            tab.backgroundTintList = ColorStateList.valueOf(if (selected) TEAL else TINT)
+        }
+        for ((button, available) in listOf(views.previous to (index > 0), views.next to (index + 1 < count))) {
+            button.isEnabled = canTurnPage()
+            button.alpha = if (available && canTurnPage()) 1f else 0.54f
+            ViewCompat.setStateDescription(button, if (available) null else "この先のページはありません")
+        }
+        views.actions.forEach { it.isEnabled = canTurnPage() }
+        val message = session.error ?: session.status ?: session.busy.takeUnless { session.isRendering }
+        if (views.message.text.toString() != message.orEmpty()) {
+            views.message.text = message.orEmpty()
+            views.message.visibility = if (message == null) View.GONE else View.VISIBLE
+            views.message.setTextColor(if (session.error != null) WARNING else INK)
+            if (message != null) scroll.post { scroll.smoothScrollTo(0, views.message.bottom - scroll.height) }
+        }
+    }
+
+    private fun instructions() {
+        val options = session.options
+        dialog("印刷と折り方") {
+            if (options.method == Method.SADDLE) {
+                val edge = if (options.duplex == Duplex.SHORT) "短辺とじ" else "長辺とじ"
+                text("1. 用紙を横向きにして、両面・$edge・倍率100%（実際のサイズ）で印刷します。")
+                text("2. 表紙の用紙を一番外にして、用紙番号順に重ねます。")
+                text("3. 真ん中で折り、折り目をホチキスで留めます。")
+                text("コンビニでは「小冊子」を選ぶとページが再配置されます。通常の両面印刷を選んでください。")
+            } else {
+                text("1. 用紙を横向きにして、片面・倍率100%（実際のサイズ）で印刷します。")
+                text("2. 図の破線で折り目を付け、用紙を縦横に8等分します。")
+                root.addView(FoldDiagram(this, impose(8, options)), LinearLayout.LayoutParams(-1, dp(180)))
+                text("3. 用紙を広げて横向きに置き、真ん中の実線に沿って中央2列分だけ切ります。")
+                text("4. 印刷面を外にして横長に半分に折ります。両端を押し寄せ、切り込みを開いて十字の形にします。")
+                text("5. 十字の羽を、1ページが表、8ページが裏になるように順にたたみます。")
+            }
+            text("印刷設定の項目名は、お店や機種によって異なります。")
+        }
+    }
+
+    private fun licenses() = dialog("ライセンス") {
+        text("このアプリに含まれるライブラリとフォントの著作権表示・ライセンスです。")
+        assets.list("licenses").orEmpty().sorted().forEach { entry ->
+            val name = entry.substringAfter('_').substringBeforeLast('.')
+            button(name) {
+                dialog(name) { text(assets.open("licenses/$entry").bufferedReader().use { it.readText() }) }
+            }
+        }
+    }
+
+    private fun dialog(title: String, content: () -> Unit) {
+        val old = root
+        root = column().apply { setPadding(dp(20), dp(8), dp(20), dp(16)) }
+        content()
+        val scroller = ScrollView(this)
+        scroller.addView(root)
+        root = old
+        AlertDialog.Builder(this).setTitle(title).setView(scroller).setPositiveButton("閉じる", null).show()
+    }
+
+    private fun margin(label: String, value: Int, disabled: Boolean, update: (Int) -> Unit) {
+        val display = text("$label　$value mm", bold = true)
+        val slider = SeekBar(this).apply {
+            max = 20
+            progress = value
+            minimumHeight = dp(48)
+            isEnabled = !disabled
+            contentDescription = "$label、0〜20 mm"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                private var dragging = false
+                override fun onStartTrackingTouch(bar: SeekBar) { dragging = true }
+                override fun onStopTrackingTouch(bar: SeekBar) {
+                    dragging = false
+                    rememberFocus(label)
+                    update(bar.progress)
+                }
+                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                    display.text = "$label　$progress mm"
+                    if (fromUser && !dragging) {
+                        rememberFocus(label)
+                        update(progress)
+                    }
+                }
+            })
+        }
+        settingViews[label] = slider
+        root.addView(slider, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    private fun check(label: String, checked: Boolean, disabled: Boolean, action: (Boolean) -> Unit) {
+        val checkbox = CheckBox(this).apply {
+            text = label
+            minimumHeight = dp(48)
+            textLocale = Locale.JAPAN
+            setTextColor(INK)
+            isChecked = checked
+            isEnabled = !disabled
+            setOnCheckedChangeListener { _, value ->
+                rememberFocus(label)
+                action(value)
+            }
+        }
+        settingViews[label] = checkbox
+        root.addView(checkbox, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    private fun <T> choice(
+        label: String, values: List<T>, selected: T, describe: (T) -> String,
+        disabled: Boolean, action: (T) -> Unit,
+    ) {
+        button("$label　${describe(selected)}　▾", disabled) {
+            rememberFocus(label)
+            val dialog = AlertDialog.Builder(this).setTitle(label).setSingleChoiceItems(
+                values.map(describe).toTypedArray(), values.indexOf(selected),
+            ) { picker, index ->
+                picker.dismiss()
+                action(values[index])
+            }.setNegativeButton("閉じる", null).show()
+            dialog.listView.minimumHeight = dp(48)
+        }.also { settingViews[label] = it }
+    }
+
+    private fun heading(value: String, size: Int = 28) {
+        ViewCompat.setAccessibilityHeading(text(value, size, bold = true), true)
+    }
+
+    private fun text(value: String, size: Int = 16, bold: Boolean = false, color: Int = INK,
+                     live: Boolean = false): TextView = TextView(this).apply {
+        text = value
+        textSize = size.toFloat()
+        textLocale = Locale.JAPAN
+        setTextColor(color)
+        if (bold) setTypeface(typeface, Typeface.BOLD)
+        if (live) accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        setPadding(0, dp(5), 0, dp(5))
+        root.addView(this, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    private fun button(label: String, disabled: Boolean = false, primary: Boolean = false, action: () -> Unit): Button {
+        val button = Button(this).apply {
+            text = label
+            isAllCaps = false
+            textLocale = Locale.JAPAN
+            textSize = 16f
+            setTextColor(if (primary) 0xFFFFFFFF.toInt() else TEAL)
+            backgroundTintList = ColorStateList.valueOf(if (primary) TEAL else TINT)
+            minHeight = dp(48)
+            minimumHeight = dp(48)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            isEnabled = !disabled
+            alpha = if (disabled && !primary) 0.54f else 1f
+            setOnClickListener { action() }
+        }
+        val horizontal = root.orientation == LinearLayout.HORIZONTAL
+        root.addView(button, LinearLayout.LayoutParams(if (horizontal) 0 else -1, -2, if (horizontal) 1f else 0f)
+            .apply { setMargins(if (horizontal) dp(2) else 0, dp(3), if (horizontal) dp(2) else 0, dp(3)) })
+        return button
+    }
+
+    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+    private fun group(orientation: Int = LinearLayout.VERTICAL, content: () -> Unit) {
+        val outer = root
+        val group = LinearLayout(this).apply {
+            this.orientation = orientation
+            if (orientation == LinearLayout.VERTICAL) {
+                setBackgroundColor(0xFFFFFFFF.toInt())
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+            }
+        }
+        outer.addView(group, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        root = group
+        content()
+        root = outer
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
+}

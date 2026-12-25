@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+apply from: rootProject.file('gradle/android-release.gradle')
+
+android {
+    namespace 'jp.androidindielab.booklet'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId 'jp.androidindielab.booklet'
+        minSdk 24
+        targetSdk 37
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        preview {
+            initWith release
+            matchingFallbacks = ["release"]
+            applicationIdSuffix '.preview'
+        }
+    }
+
+    packaging {
+        resources.excludes += ['META-INF/versions/**', 'META-INF/*.SF', 'META-INF/*.RSA',
+            'META-INF/*.DSA', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*']
+    }
+}
+
+dependencies {
+    implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
+    implementation 'androidx.core:core:1.13.0'
+    androidTestImplementation 'androidx.test:runner:1.6.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    testImplementation 'junit:junit:4.13.2'
+}

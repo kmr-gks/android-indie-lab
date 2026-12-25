@@ -1,0 +1,37 @@
+name: Publish booklet-maker release
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+    paths:
+      - 'apps/booklet-maker/**'
+      - '.github/workflows/release-booklet-maker.yml'
+      - '.github/workflows/release-game.yml'
+      - '.github/scripts/android-release.sh'
+      - '.github/scripts/publish-release.sh'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '!apps/booklet-maker/google-play/**'
+      - '!**.md'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    uses: ./.github/workflows/release-game.yml
+    with:
+      module: booklet-maker
+      application-id: jp.androidindielab.booklet
+      display-name: '折り本・コピー本メーカー'
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
