@@ -143,7 +143,7 @@
     <string name="reference_r2">埼玉県「汚濁負荷量測定の概要」\n71ページの負荷量の式（L ＝ C × Q × 10⁻³）</string>
     <string name="reference_r3">タクミナ「次亜注入量計算」\n有効成分を基準にした注入量の式と計算例</string>
     <string name="reference_r4" formatted="false">トーケミ「次亜注入量計算」\n原水流量を基準にした式。次亜濃度は質量分率（12%なら0.12）として使うとタクミナの式と一致します。</string>
-    <string name="reference_derived">製品基準の注入量、希釈、濃度の換算の式は質量と体積の関係から導いています。公的資料の計算例との照合は未実施です。</string>
+    <string name="reference_derived">製品基準の注入量、希釈、濃度の換算の式は、質量と体積の関係から導いた式です。公的資料から引用した式ではありません。</string>
     <string name="reference_version">アプリのバージョン %1$s</string>
     <string name="step_concentration_in_mg_per_l">濃度の換算</string>
     <string name="step_daily_flow">水量</string>
