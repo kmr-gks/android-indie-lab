@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
-import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.graphics.Bitmap
 import androidx.core.content.FileProvider
@@ -200,26 +199,15 @@ internal class BookletSession(private val context: Context) {
 
     fun save(uri: Uri) {
         val file = proof?.export
+        val destination = PdfDestination(resolver)
         if (file == null) {
-            run("保存先を片付けています…", work = { removeCreatedDocument(uri) }) { removed ->
-                val remaining = if (removed) "" else " 作成された空のファイルは保存先から削除してください。"
-                error = "保存できませんでした。原稿を選び直してください。$remaining"
-            }
+            run("保存しています…", work = { destination.recoverWithoutProof(uri) }) { error = it }
             return
         }
-        run("保存しています…", ioError = "保存先に書き込めませんでした。別の保存先を選んでください。", work = {
-            try {
-                resolver.openOutputStream(uri, "w")?.use { target -> file.inputStream().use { copyPdf(it, target) } }
-                    ?: throw IOException()
-            } catch (failure: Throwable) {
-                removeCreatedDocument(uri)
-                throw failure
-            }
-        }) { status = "PDFを保存しました。" }
+        run("保存しています…", work = { destination.write(uri, file) }) {
+            status = "PDFを保存しました。"
+        }
     }
-
-    private fun removeCreatedDocument(uri: Uri): Boolean =
-        runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
 
     fun share() {
         val file = proof?.export ?: return
@@ -316,6 +304,18 @@ internal class BookletSession(private val context: Context) {
             } catch (failure: Exception) {
                 fail(token, when (failure) {
                     is PdfProblem -> failure.message ?: ioError
+                    is DestinationFailure -> {
+                        val message = if (outOfSpace(failure)) {
+                            "空き容量が足りません。端末に空き容量を作るか、別の保存先を選んでください。"
+                        } else {
+                            "保存先に書き込めませんでした。別の保存先を選んでください。"
+                        }
+                        when {
+                            !failure.wasEmpty -> "$message 保存先のファイルの内容が壊れた可能性があります。"
+                            !failure.removed -> "$message 書きかけのファイルは保存先から削除してください。"
+                            else -> message
+                        }
+                    }
                     else -> if (outOfSpace(failure)) {
                         "空き容量が足りません。端末に空き容量を作るか、別の保存先を選んでください。"
                     } else ioError
