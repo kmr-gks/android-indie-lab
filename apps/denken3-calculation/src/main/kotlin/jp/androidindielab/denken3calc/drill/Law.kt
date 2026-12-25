@@ -23,6 +23,7 @@ internal val law = listOf(
         note = "分子の値は遮断時間で決まる。基本は150、該当条件で1秒を超え2秒以下なら300、1秒以下なら600。電気設備の技術基準の解釈 第17条第2項・17-1表／電気設備に関する技術基準を定める省令 第11条（2026年12月25日確認）。",
         formula = "R = 150 ÷ I_g（基本）\nR = 300 ÷ I_g（1秒超～2秒以下）\nR = 600 ÷ I_g（1秒以下）",
         substitution = "R = {B} ÷ {I_g}",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L44", Subject.LAW, "電気設備の技術基準", "絶縁耐力試験の電圧",
@@ -48,6 +49,7 @@ internal val law = listOf(
         substitution = "V_m = {V_n} × 1.15 ÷ 1.1\nV_t = 1.5 × V_m|V_m = {V_n} × 1.15 ÷ 1.1\nV_t = 2 × 1.5 × V_m",
         gap = 0.035,
         integer = true,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L45", Subject.LAW, "電気保安", "絶縁耐力試験の充電容量",
@@ -72,6 +74,7 @@ internal val law = listOf(
         note = "3線一括電極と大地間を1個のコンデンサとして扱う。Qは2πfCV²に相当する。",
         formula = "I = 2πfCV\nQ = IV (= 2πfCV²)",
         substitution = "I = 2 × π × {f} × {C/1e6} × {V*1000}\nQ = I × {V} [kV·A]",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L46", Subject.LAW, "電気設備の技術基準", "低圧電線路の漏えい電流",
@@ -94,6 +97,7 @@ internal val law = listOf(
         note = "電線1線と大地の間では最大供給電流の1/2,000が上限。電気設備に関する技術基準を定める省令 第22条および同条の解説（2026年12月25日確認）。",
         formula = "I = S ÷ V\nI_l = I ÷ 2,000",
         substitution = "I = {S*1000} ÷ {V}\nI_l = I ÷ 2,000 [A]",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L47", Subject.LAW, "需給", "合成最大需要電力",
@@ -121,6 +125,7 @@ internal val law = listOf(
         note = "不等率は各需要家の最大需要電力の合計を合成最大需要電力で割った値。",
         formula = "P_1 = S_1 × D_1、P_2 = S_2 × D_2\nP = (P_1 + P_2) ÷ d",
         substitution = "P_1 = {S_1} × {D_1/100}、P_2 = {S_2} × {D_2/100}\nP = (P_1 + P_2) ÷ {d}",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L48", Subject.LAW, "需給", "日負荷率",
@@ -148,6 +153,7 @@ internal val law = listOf(
         substitution = "W = 6 × {P_1} + 10 × {P_2} + 8 × {P_3}\nP_a = W ÷ 24\nL = P_a ÷ {P_2}。%へは100倍する。",
         gap = 0.02,
         range = 0.0..100.0,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L49", Subject.LAW, "電気設備の技術基準", "架空電線の風圧荷重",
@@ -175,6 +181,7 @@ internal val law = listOf(
         note = "乙種の外径には氷雪の両側分12 mmを加え、圧力を甲種の半分とする。電気設備の技術基準の解釈 第58条第1号イ・58-1表／電気設備に関する技術基準を定める省令 第32条第1項（2026年12月25日確認）。",
         formula = "F = 980d（甲種）\nF = 490(d + 0.012)（乙種）\nF = 490d（丙種）",
         substitution = "F = 980 × {d/1000}|F = 490 × {(d+12)/1000}|F = 490 × {d/1000}",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L50", Subject.LAW, "架空線路", "支線の引張強さ",
@@ -200,6 +207,7 @@ internal val law = listOf(
         note = "支線の張力の水平成分が電線の水平張力を支える。安全率は求めた支線の張力に掛ける。",
         formula = "L = √(h² + b²)\nT_s = TL ÷ b\nF = 2.5T_s",
         substitution = "L = √({h}² + {b}²)\nT_s = {T} × L ÷ {b}\nF = 2.5 × T_s",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L51", Subject.LAW, "需要設備", "力率改善のコンデンサ容量",
@@ -225,6 +233,7 @@ internal val law = listOf(
         note = "コンデンサで補うのは改善前後の無効電力の差。有効電力は変わらない。",
         formula = "Q_c = P(tan θ_1 − tan θ_2)",
         substitution = "Q_c = {P} × ({t_1} − {t_2})",
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L52", Subject.LAW, "需要設備", "変圧器の1日の損失電力量",
@@ -251,5 +260,6 @@ internal val law = listOf(
         note = "鉄損を通電時間分加える。銅損は先に時間帯ごとの負荷率を2乗する。",
         formula = "W_i = 24P_i\nW_c = 各時間帯の α²P_c × 時間 の合計\nW = W_i + W_c",
         substitution = "W_i = 24 × {P_i}\nW_c = {P_c} × (8 × {a_1/100}² + 16 × {a_2/100}²)\nW = W_i + W_c",
+        reviewStatus = ReviewStatus.verified,
     ),
 )

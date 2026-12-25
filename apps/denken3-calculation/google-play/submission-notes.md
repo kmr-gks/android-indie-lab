@@ -1,11 +1,13 @@
 # 電験三種 計算ドリルの Google Play 提出メモ
 
-端末の表示名とストア掲載名は「電験三種 計算ドリル」、通常版のアプリ ID は `jp.androidindielab.denken3calc` が仮案です。ユーザーの確定待ちです。preview 版の ID は `jp.androidindielab.denken3calc.preview` です。[日本語の掲載文](store-listing.md)と通常版の署名済み AAB を用意します。
+端末の表示名とストア掲載名は「電験三種 計算ドリル」、通常版のアプリ ID は `jp.androidindielab.denken3calc` です。2026年12月25日にユーザーが表示名、掲載名、アプリ ID を確定しました。preview 版の ID は `jp.androidindielab.denken3calc.preview` です。[日本語の掲載文](store-listing.md)と通常版の署名済み AAB を用意します。
 
 ## 提出前のチェックリスト
 
-- [ ] ユーザーが[例題52問](../../../docs/denken3-calculation/question-review.md)を確認し、`verified` にした版を GitHub Release に公開するまで提出しない。現在は全問 `draft` のため、通常版（release）の出題は0件。
-- [ ] 表示名・掲載名・アプリ ID を確定する。掲載文と画像を、提出する通常版で使える問題数・機能と照合する。
+- [x] 2026年12月25日にユーザーが[例題52問](../../../docs/denken3-calculation/question-review.md)の内容を確認し、全問の公開を了承した。52ひな型を `verified` にした。
+- [x] 表示名・掲載名「電験三種 計算ドリル」とアプリ ID `jp.androidindielab.denken3calc` は2026年12月25日にユーザーが確定した。
+- [ ] このPRのマージ後に作られる GitHub Release で、通常版に52種類の問題が出題されることを確認する。確認までは Play Console に提出しない。
+- [ ] 掲載文と画像を、提出する通常版で使える問題数・機能と照合する。
 - [ ] GitHub Release の通常版 APK を実機で確認する。出題、解答、内蔵電卓、復習、記録の消去、オフラインでの学習を確認する。
 - [ ] 通常版 AAB の ID、versionCode、署名、統合済みマニフェストと依存関係を確認する。
 - [ ] GitHub Pages 公開後、アプリからポリシーを開く。掲載文、画像、ポリシー URL、申告と日本のみの配信設定を確認する。

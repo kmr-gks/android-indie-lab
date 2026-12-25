@@ -94,7 +94,7 @@ GitHub はフォークからの `pull_request` に署名用 Secrets を渡さな
 
 ## 電験三種 計算ドリル
 
-理論・電力・機械・法規の計算問題を、数値を変えて解くAndroidアプリ（`:denken3-calculation`）です。debugとpreviewで独自の52ひな型を試せます。設計と例題は[設計書](docs/denken3-calculation/design.md)と[例題一覧](docs/denken3-calculation/question-review.md)を参照してください。
+理論・電力・機械・法規の計算問題を、数値を変えて解くAndroidアプリ（`:denken3-calculation`）です。2026年12月25日に表示名とGoogle Play掲載名「電験三種 計算ドリル」、アプリID `jp.androidindielab.denken3calc` を確定しました。同日にユーザーが例題52問の内容を確認し、通常版（release）で52種類すべてを出題できるようにしました。設計と例題は[設計書](docs/denken3-calculation/design.md)と[例題一覧](docs/denken3-calculation/question-review.md)を参照してください。
 
 - [アプリ紹介](https://kmr-gks.github.io/android-indie-lab/denken3-calculation/)と[プライバシーポリシー](https://kmr-gks.github.io/android-indie-lab/denken3-calculation/privacy/)
 - [Google Play 提出素材](apps/denken3-calculation/google-play/)
