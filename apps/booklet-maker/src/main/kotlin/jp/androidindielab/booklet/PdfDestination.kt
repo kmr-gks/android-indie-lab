@@ -3,7 +3,6 @@ package jp.androidindielab.booklet
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -13,6 +12,8 @@ import java.util.concurrent.CancellationException
 internal class DestinationFailure(val wasEmpty: Boolean, val removed: Boolean, cause: Exception) :
     IOException(cause)
 
+internal class SavedLengthMismatch : IOException("Saved PDF length differs from export")
+
 internal class PdfDestination(private val resolver: ContentResolver) {
     fun recoverWithoutProof(uri: Uri): String {
         val message = "保存できませんでした。原稿を選び直してください。"
@@ -20,17 +21,21 @@ internal class PdfDestination(private val resolver: ContentResolver) {
         return "$message 作成された空のファイルは保存先から削除してください。"
     }
 
-    fun write(uri: Uri, file: File) {
+    /** Returns whether the saved length could be verified. */
+    fun write(uri: Uri, file: File): Boolean {
         val wasEmpty = isEmpty(uri)
         try {
             open(uri).use { target -> file.inputStream().use { copyPdf(it, target) } }
-            val size = size(uri)
-            if (size != null && size != file.length()) throw IOException("Saved PDF length differs from export")
         } catch (failure: Exception) {
             val removed = wasEmpty && delete(uri)
             if (failure is CancellationException) throw failure
             throw DestinationFailure(wasEmpty, removed, failure)
         }
+        val size = savedLength(uri) ?: return false
+        if (size != file.length()) {
+            throw DestinationFailure(wasEmpty, false, SavedLengthMismatch())
+        }
+        return true
     }
 
     private fun open(uri: Uri): OutputStream {
@@ -50,18 +55,15 @@ internal class PdfDestination(private val resolver: ContentResolver) {
         resolver.openInputStream(uri)?.use { it.read() == -1 } == true
     }.getOrDefault(false)
 
-    private fun size(uri: Uri): Long? {
-        val length = runCatching { resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull()
-        if (length != null && length >= 0) return length
-        return runCatching {
-            resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
-                val index = cursor.getColumnIndex(OpenableColumns.SIZE)
-                if (index >= 0 && cursor.moveToFirst() && !cursor.isNull(index)) {
-                    cursor.getLong(index).takeIf { it >= 0 }
-                } else null
+    private fun savedLength(uri: Uri): Long? = runCatching {
+        resolver.openAssetFileDescriptor(uri, "r")?.use { asset ->
+            // Only a whole regular file's stat size can confirm the length after close.
+            asset.parcelFileDescriptor.statSize.takeIf {
+                it >= 0 && asset.startOffset == 0L &&
+                    (asset.declaredLength < 0 || asset.declaredLength == it)
             }
-        }.getOrNull()
-    }
+        }
+    }.getOrNull()
 
     private fun delete(uri: Uri): Boolean =
         runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)

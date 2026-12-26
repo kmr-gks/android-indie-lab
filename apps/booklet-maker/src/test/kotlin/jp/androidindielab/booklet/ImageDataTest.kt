@@ -184,11 +184,28 @@ class ImageDataTest {
         assertEquals(0, data.jpegTransform)
         assertArrayEquals(jpegStructure(1, metadata = false), output.readBytes())
         assertFalse(output.readBytes().toString(Charsets.ISO_8859_1).contains("GPS"))
-        assertThrows(IOException::class.java) { readImage(original.dropLast(1).toByteArray().inputStream(), output) }
         val earlyEoi = original.copyOf(original.size - 3) + byteArrayOf(-1, -39)
         assertThrows(IOException::class.java) { readImage(earlyEoi.inputStream(), output) }
         val cmyk = assertThrows(ImageProblem::class.java) { readImage(jpegStructure(4).inputStream(), output) }
         assertTrue(cmyk.message.orEmpty().startsWith("CMYK"))
+    }
+
+    @Test fun jpegDiscardsBytesBetweenMarkersAndRestoresMissingEoi() {
+        val output = temporary.newFile()
+        val original = jpegStructure(1, metadata = false)
+        val withoutEoi = original.copyOf(original.size - 2)
+        val eoi = original.takeLast(2).toByteArray()
+        val junk = byteArrayOf(12, -1, 0, 3, -1)
+        val extraRestarts = byteArrayOf(-1, -48, -1, -43)
+        val withGap = withoutEoi.copyOfRange(0, 2) + junk + withoutEoi.copyOfRange(2, withoutEoi.size)
+        for (variant in listOf(withGap + junk + eoi, withoutEoi, withoutEoi + junk,
+            withoutEoi + extraRestarts + eoi, withoutEoi + extraRestarts)) {
+            readImage(variant.inputStream(), output)
+            assertArrayEquals(original, output.readBytes())
+        }
+        assertThrows(IOException::class.java) {
+            readImage(withoutEoi.copyOf(withoutEoi.size - 1).inputStream(), output)
+        }
     }
 
     @Test fun validatesProgressiveScansAndCollectsIccWithoutKeepingAppMarkers() {
@@ -224,6 +241,20 @@ class ImageDataTest {
         assertArrayEquals(icc, parsed.icc)
         assertFalse(output.readBytes().toString(Charsets.ISO_8859_1).contains("ICC_PROFILE"))
         assertEquals(79, ImageIO.read(output).width)
+        val normalized = output.readBytes()
+        val withoutEoi = original.copyOf(original.size - 2)
+        readImage(withoutEoi.inputStream(), output)
+        assertArrayEquals(normalized, output.readBytes())
+
+        val lastScan = (0 until original.lastIndex).last {
+            original[it] == 0xff.toByte() && original[it + 1] == 0xda.toByte()
+        }
+        assertThrows(IOException::class.java) {
+            readImage(original.copyOf(lastScan).inputStream(), output)
+        }
+        assertThrows(IOException::class.java) {
+            readImage(withoutEoi.copyOf(withoutEoi.size - 1).inputStream(), output)
+        }
     }
 
     // A one-block JPEG with one DC and one AC Huffman symbol. Real JPEGs are tested on device.

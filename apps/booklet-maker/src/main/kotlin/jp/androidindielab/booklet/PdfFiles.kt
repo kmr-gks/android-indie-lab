@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Matrix as ViewMatrix
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
@@ -114,6 +115,7 @@ internal class PdfFiles(private val scratch: File) {
                 PDDocument(memory()).use { output ->
                     if (input.version > output.version) output.version = input.version
                     val cloner = PDFCloneUtility(output)
+                    copyLayers(input, output, cloner)
                     val pages = input.pages.toList()
                     layout.faces.forEachIndexed { index, face ->
                         checkpoint()
@@ -147,6 +149,40 @@ internal class PdfFiles(private val scratch: File) {
             export.delete()
             throw failure
         }
+    }
+
+    private fun copyLayers(input: PDDocument, output: PDDocument, cloner: PDFCloneUtility) {
+        val catalog = input.documentCatalog.cosObject
+        val key = COSName.OCPROPERTIES
+        if (!catalog.containsKey(key)) return
+        val message = "PDFのレイヤーの表示設定を引き継げません。元のアプリでレイヤーを統合して書き出してください。"
+        val properties = catalog.getDictionaryObject(key) as? COSDictionary ?: throw PdfProblem(message)
+        val defaults = properties.getDictionaryObject(COSName.D) as? COSDictionary ?: throw PdfProblem(message)
+        val groups = properties.getDictionaryObject(COSName.OCGS) as? COSArray ?: throw PdfProblem(message)
+        for (state in listOf(COSName.ON, COSName.OFF)) {
+            if (!defaults.containsKey(state)) continue
+            val entries = defaults.getDictionaryObject(state) as? COSArray ?: throw PdfProblem(message)
+            for (index in 0 until entries.size()) {
+                checkpoint()
+                val group = entries.getObject(index) as? COSDictionary ?: throw PdfProblem(message)
+                if (groups.indexOfObject(group) < 0) throw PdfProblem(message)
+            }
+        }
+        val baseState = COSName.getPDFName("BaseState")
+        if (defaults.containsKey(baseState) &&
+            defaults.getNameAsString(baseState) !in listOf("ON", "OFF", "Unchanged")) throw PdfProblem(message)
+
+        // The same cloner interns OCGs shared by this dictionary and the pages' resources.
+        val copy = try {
+            cloner.cloneForNewDocument(properties)
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (_: Exception) {
+            throw PdfProblem(message)
+        } catch (_: StackOverflowError) {
+            throw PdfProblem(message)
+        }
+        output.documentCatalog.cosObject.setItem(key, copy)
     }
 
     private fun draw(

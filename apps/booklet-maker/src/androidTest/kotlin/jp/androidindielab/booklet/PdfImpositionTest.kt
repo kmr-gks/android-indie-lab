@@ -2,12 +2,16 @@ package jp.androidindielab.booklet
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.os.Debug
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -18,6 +22,8 @@ import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
+import com.tom_roush.pdfbox.pdmodel.graphics.optionalcontent.PDOptionalContentGroup
+import com.tom_roush.pdfbox.pdmodel.graphics.optionalcontent.PDOptionalContentProperties
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationText
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -141,6 +147,85 @@ class PdfImpositionTest {
             }
             PDDocument.load(result.full).use { assertEquals(4, it.numberOfPages) }
         }
+    }
+
+    @Test fun hiddenLayersAreExcludedFromFullAndPartialRenderedProofs() {
+        val source = File(directory, "layers.pdf")
+        PDDocument().use { document ->
+            document.version = 1.5f
+            val layers = PDOptionalContentProperties()
+            val visible = PDOptionalContentGroup("Visible")
+            val hidden = PDOptionalContentGroup("Hidden")
+            layers.addGroup(visible)
+            layers.addGroup(hidden)
+            layers.setGroupEnabled(hidden, false)
+            // A broken panel ordering does not prevent preservation of the visibility settings.
+            (layers.cosObject.getDictionaryObject(COSName.D) as COSDictionary)
+                .setName(COSName.ORDER, "Broken")
+            document.documentCatalog.ocProperties = layers
+            repeat(8) {
+                val page = PDPage(PDRectangle(148f, 210f))
+                document.addPage(page)
+                PDPageContentStream(document, page).use { stream ->
+                    stream.beginMarkedContent(COSName.OC, visible)
+                    stream.color(Color.RED)
+                    stream.addRect(20f, 20f, 40f, 40f)
+                    stream.fill()
+                    stream.endMarkedContent()
+                    stream.beginMarkedContent(COSName.OC, hidden)
+                    stream.color(Color.MAGENTA)
+                    stream.addRect(80f, 80f, 40f, 40f)
+                    stream.fill()
+                    stream.endMarkedContent()
+                }
+            }
+            document.save(source)
+        }
+        for (extent in Extent.entries) {
+            val result = proof(source, Options(extent = extent))
+            try {
+                ParcelFileDescriptor.open(result.export, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                    PdfRenderer(descriptor).use { renderer ->
+                        for (index in 0 until renderer.pageCount) renderer.openPage(index).use { page ->
+                            val image = Bitmap.createBitmap(600, 425, Bitmap.Config.ARGB_8888)
+                            try {
+                                image.eraseColor(Color.WHITE)
+                                page.render(image, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                                assertTrue("$extent printed page=$index", hasColor(image, Color.RED))
+                                assertFalse("$extent printed page=$index", hasColor(image, Color.MAGENTA))
+                            } finally {
+                                image.recycle()
+                            }
+                        }
+                    }
+                }
+                val positions = result.layout.exportFaces.indices.map { false to it } +
+                    result.layout.spreads.indices.map { true to it }
+                for ((book, index) in positions) {
+                    val image = ProofRenderer.render(result, book, index)
+                    try {
+                        assertTrue("$extent book=$book page=$index", hasColor(image, Color.RED))
+                        assertFalse("$extent book=$book page=$index", hasColor(image, Color.MAGENTA))
+                    } finally {
+                        image.recycle()
+                    }
+                }
+            } finally {
+                result.delete()
+            }
+        }
+    }
+
+    @Test fun unusableVisibilitySettingsExplainWhyNoPdfWasProduced() {
+        val source = fixture(4)
+        val broken = File(directory, "broken-layers.pdf")
+        PDDocument.load(source).use { document ->
+            document.documentCatalog.cosObject.setName(COSName.OCPROPERTIES, "Broken")
+            document.save(broken)
+        }
+        val problem = assertThrows(PdfProblem::class.java) { proof(broken) }
+        assertTrue(problem.message.orEmpty().contains("レイヤーの表示設定"))
+        assertFalse(directory.listFiles().orEmpty().any { it.name.startsWith("proof-") })
     }
 
     @Test fun inputErrorsAndAnnotationWarning() {
