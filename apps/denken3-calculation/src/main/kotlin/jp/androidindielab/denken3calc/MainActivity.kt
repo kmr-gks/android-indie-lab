@@ -174,7 +174,10 @@ class MainActivity : Activity() {
             }.apply { isEnabled = group.isNotEmpty() }, 8)
         }
         rule()
-        append(row("間違えた問題を復習（${reviewTemplates().size}件）") { navigate(Page.REVIEW) }, 12)
+        val reviewCount = reviewTemplates().size
+        append(row("間違えた問題を復習（${reviewCount}件）") { navigate(Page.REVIEW) }.apply {
+            isEnabled = reviewCount > 0
+        }, 12)
         append(row("公式一覧") { navigate(Page.FORMULAS) }, 8)
         append(control("記録の消去") { confirmClear() }, 10)
         append(privacyPolicyButton("https://kmr-gks.github.io/android-indie-lab/denken3-calculation/privacy/", ACCENT))
