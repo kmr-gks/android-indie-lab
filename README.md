@@ -1,5 +1,20 @@
 # Android Indie Lab
 
+## 最新版のAPK
+
+| アプリ | 通常版 | preview 版 | 過去の版 |
+| --- | --- | --- | --- |
+| 公害防止（水質） | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/pollution-study.apk) | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/pollution-study-preview.apk) | [一覧](https://github.com/kmr-gks/android-indie-lab/releases?q=pollution-study&expanded=true) |
+| エネルギー管理士 | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/energy-manager.apk) | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/energy-manager-preview.apk) | [一覧](https://github.com/kmr-gks/android-indie-lab/releases?q=energy-manager&expanded=true) |
+| Color Sort Factory | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/color-sort-factory.apk) | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/color-sort-factory-preview.apk) | [一覧](https://github.com/kmr-gks/android-indie-lab/releases?q=color-sort-factory&expanded=true) |
+| Roll & Escape | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/roll-escape.apk) | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/roll-escape-preview.apk) | [一覧](https://github.com/kmr-gks/android-indie-lab/releases?q=roll-escape&expanded=true) |
+| 水質・排水計算 | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/water-calculator.apk) | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/water-calculator-preview.apk) | [一覧](https://github.com/kmr-gks/android-indie-lab/releases?q=water-calculator&expanded=true) |
+| 折り本・コピー本 | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/booklet-maker.apk) | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/booklet-maker-preview.apk) | [一覧](https://github.com/kmr-gks/android-indie-lab/releases?q=booklet-maker&expanded=true) |
+| 電験三種 計算ドリル | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/denken3-calculation.apk) | [APK](https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/denken3-calculation-preview.apk) | [一覧](https://github.com/kmr-gks/android-indie-lab/releases?q=denken3-calculation&expanded=true) |
+
+- 公害防止（水質）とエネルギー管理士の通常版は確認済みの問題を収録し、preview 版は未確認の問題も収録します。両版のアプリ ID と署名は同じで、インストールすると上書きになります。
+- ほかの5アプリの preview 版は動作確認用です。アプリ ID に `.preview` が付き、通常版と並べてインストールできます。2つのゲームは全ステージを最初から選べ、電験三種は未確認の問題も出題します。
+
 ## 資格学習アプリ
 
 | アプリ | 収録内容 | Google Play | プライバシーポリシー |
@@ -41,7 +56,9 @@ GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行
 | 公害防止管理者（水質関係） | 公害防止管理者 水質 問題演習 `<version>` | `pollution-study-v<version>` |
 | エネルギー管理士 | エネルギー管理士 問題演習 `<version>` | `energy-manager-v<version>` |
 
-`<version>` は `0.1.<実行番号>` です。リリースノートの比較元は同じアプリの直前のバージョンのタグです。初回は比較リンクなしのリリースノートを掲載します。再実行時は、対象コミット・名前・ファイルが一致する公開済み Release を飛ばします。最後に公開した資格アプリの Release が GitHub の Latest になります。
+`<version>` は `0.1.<実行番号>` です。リリースノートの比較元は同じアプリの直前のバージョンのタグです。初回は比較リンクなしのリリースノートを掲載します。再実行時は、対象コミット・名前・ファイルが一致する公開済み Release を飛ばします。
+
+アプリのリリース用ワークフローが成功すると、各アプリの公開済み Release からバージョン番号が最大のものを選び、署名済み APK 2種を固定タグ `latest-apk` の「最新APK」にまとめます。GitHub Releases の Latest はこの Release を指します。
 
 GitHub はフォークからの `pull_request` に署名用 Secrets を渡さないため、リリースには同じリポジトリ内のブランチからの PR を使います。
 
@@ -74,6 +91,7 @@ GitHub はフォークからの `pull_request` に署名用 Secrets を渡さな
 - [共通の学習基盤](shared/qualification-learning)に出題・採点・履歴・画面を置きます。
 - [資格データ](content/qualifications)に資格ID、科目、問題と解説を置きます。ファイル名は資格IDに合わせ、五択の `correctAnswer` は0始まりで指定します。公開用の問題は人による確認後に `reviewStatus` を `verified` に更新します。現在の27問（公害防止管理者は五択6問、エネルギー管理士は五択14問と空欄大問7問）は本アプリ用に独自に作成した問題です。
 - 新しいアプリのモジュール名とディレクトリは [modules.gradle](modules.gradle) の `include` と `projectDir` に追加します。モジュールを追加する最初の PR にリリース用のワークフロー設定も含めます。
+- 新しいアプリは [APK 更新スクリプト](.github/scripts/update-latest-apks.sh)の一覧と、この README の「最新版のAPK」の表に追加します。新しいリリース用ワークフローは [APK 更新ワークフロー](.github/workflows/update-latest-apks.yml)の `workflow_run` にも追加します。
 - 各アプリの `build.gradle` にアプリ ID とデータフォルダを指定し、`study_app.json` に収録資格 ID とポリシー URL を指定します。別アプリも [Gradle 共通設定](gradle/qualification-app.gradle)、共通マニフェスト、ランチャー定義と学習基盤を利用できます。表示名・アイコンの色と図柄・収録データをアプリに置き、リリースするアプリは [ワークフロー](.github/workflows/release-on-merge.yml)の `paths` と `QUALIFICATION_APPS` に追加します。共通基盤は複数資格の収録にも対応しています。
 
 科目名は各試験の実施団体の資料を参照しました。[産業環境管理協会の国家試験案内](https://www.jemai.or.jp/polconman/examination/past.html)・[省エネルギーセンターの受験の手引](https://www.eccj.or.jp/mgr1/test_guide/test_guide.pdf)

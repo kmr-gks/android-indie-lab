@@ -16,6 +16,6 @@
 
 `python3 apps/color-sort-factory/tools/generate_stages.py` は固定シードで候補を作り、最短手数を調べて `Stages.kt` 用のデータを出力します。`--report` を付けるとステージの一覧と各仕掛けの比較結果を表示します。出荷順は順番を解除した場合、コンベアは先頭以外の球から取り始めて以降も自由に取得できる場合と比較します。
 
-ゲーム本体、ゲーム用のリリース workflow、共通の Gradle 設定の変更を含む PR が `main` にマージされると、マージコミットから資格アプリと同じ鍵で各 APK と AAB を署名し、検証後に `color-sort-factory-v0.1.<実行番号>` で公開します。添付は `color-sort-factory-<version>.apk`、`color-sort-factory-<version>.aab`、`color-sort-factory-<version>-preview.apk` です。GitHub Releases の Latest は資格アプリのリリースを指します。
+ゲーム本体、ゲーム用のリリース workflow、共通の Gradle 設定の変更を含む PR が `main` にマージされると、マージコミットから資格アプリと同じ鍵で各 APK と AAB を署名し、検証後に `color-sort-factory-v0.1.<実行番号>` で公開します。添付は `color-sort-factory-<version>.apk`、`color-sort-factory-<version>.aab`、`color-sort-factory-<version>-preview.apk` です。GitHub Releases の Latest は、各アプリの通常版と preview 版をまとめた「最新APK」（`latest-apk`）を指します。
 
 「CSF 試遊版」は全60ステージを最初から選べる開発者の確認用です。通常版と同時にインストールでき、進捗は別に保存されます。Google Play には提出しません。
