@@ -10,7 +10,11 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSInteger
+import com.tom_roush.pdfbox.cos.COSNull
+import com.tom_roush.pdfbox.cos.COSObject
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -150,36 +154,9 @@ class PdfImpositionTest {
     }
 
     @Test fun hiddenLayersAreExcludedFromFullAndPartialRenderedProofs() {
-        val source = File(directory, "layers.pdf")
-        PDDocument().use { document ->
-            document.version = 1.5f
-            val layers = PDOptionalContentProperties()
-            val visible = PDOptionalContentGroup("Visible")
-            val hidden = PDOptionalContentGroup("Hidden")
-            layers.addGroup(visible)
-            layers.addGroup(hidden)
-            layers.setGroupEnabled(hidden, false)
+        val source = layeredPdf("layers") { _, properties, _ ->
             // A broken panel ordering does not prevent preservation of the visibility settings.
-            (layers.cosObject.getDictionaryObject(COSName.D) as COSDictionary)
-                .setName(COSName.ORDER, "Broken")
-            document.documentCatalog.ocProperties = layers
-            repeat(8) {
-                val page = PDPage(PDRectangle(148f, 210f))
-                document.addPage(page)
-                PDPageContentStream(document, page).use { stream ->
-                    stream.beginMarkedContent(COSName.OC, visible)
-                    stream.color(Color.RED)
-                    stream.addRect(20f, 20f, 40f, 40f)
-                    stream.fill()
-                    stream.endMarkedContent()
-                    stream.beginMarkedContent(COSName.OC, hidden)
-                    stream.color(Color.MAGENTA)
-                    stream.addRect(80f, 80f, 40f, 40f)
-                    stream.fill()
-                    stream.endMarkedContent()
-                }
-            }
-            document.save(source)
+            (properties.getDictionaryObject(COSName.D) as COSDictionary).setName(COSName.ORDER, "Broken")
         }
         for (extent in Extent.entries) {
             val result = proof(source, Options(extent = extent))
@@ -216,16 +193,142 @@ class PdfImpositionTest {
         }
     }
 
-    @Test fun unusableVisibilitySettingsExplainWhyNoPdfWasProduced() {
-        val source = fixture(4)
-        val broken = File(directory, "broken-layers.pdf")
-        PDDocument.load(source).use { document ->
-            document.documentCatalog.cosObject.setName(COSName.OCPROPERTIES, "Broken")
-            document.save(broken)
+    @Test fun danglingLayerReferencesDoNotPreventExportOrShowHiddenContent() {
+        val source = layeredPdf("dangling") { _, properties, visible ->
+            val defaults = properties.getDictionaryObject(COSName.D) as COSDictionary
+            val on = COSArray().apply { add(visible.cosObject) }
+            defaults.setItem(COSName.ON, on)
+            val arrays = listOf(properties.getDictionaryObject(COSName.OCGS), on,
+                defaults.getDictionaryObject(COSName.OFF))
+            arrays.forEach { (it as COSArray).add(COSInteger.get(987654321)) }
         }
-        val problem = assertThrows(PdfProblem::class.java) { proof(broken) }
-        assertTrue(problem.message.orEmpty().contains("レイヤーの表示設定"))
-        assertFalse(directory.listFiles().orEmpty().any { it.name.startsWith("proof-") })
+        // Make the placeholder an unresolved indirect reference, keeping the xref offsets intact.
+        val raw = source.readText(Charsets.ISO_8859_1)
+        assertEquals(3, Regex("987654321").findAll(raw).count())
+        source.writeText(raw.replace("987654321", "98765 0 R"), Charsets.ISO_8859_1)
+        PDDocument.load(source).use { document ->
+            val properties = document.documentCatalog.ocProperties.cosObject
+            val defaults = properties.getDictionaryObject(COSName.D) as COSDictionary
+            for (entry in listOf(properties.getDictionaryObject(COSName.OCGS),
+                defaults.getDictionaryObject(COSName.ON), defaults.getDictionaryObject(COSName.OFF))) {
+                val array = entry as COSArray
+                assertTrue(array.get(array.size() - 1) is COSObject)
+                assertNull(array.getObject(array.size() - 1))
+            }
+        }
+        assertLayerRendering(source, hiddenVisible = false)
+    }
+
+    @Test fun unlistedOffGroupKeepsItsSettingAndMatchesTheSourceRendering() {
+        val source = layeredPdf("unlisted") { _, properties, visible ->
+            properties.setItem(COSName.OCGS, COSArray().apply { add(visible.cosObject) })
+        }
+        val original = Bitmap.createBitmap(296, 420, Bitmap.Config.ARGB_8888)
+        val hiddenVisible = try {
+            ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                PdfRenderer(descriptor).use { renderer ->
+                    renderer.openPage(0).use { page ->
+                        original.eraseColor(Color.WHITE)
+                        page.render(original, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    }
+                }
+            }
+            assertTrue(hasColor(original, Color.RED))
+            hasColor(original, Color.MAGENTA)
+        } finally {
+            original.recycle()
+        }
+        assertLayerRendering(source, hiddenVisible) { export ->
+            PDDocument.load(export).use { document ->
+                val properties = document.documentCatalog.ocProperties.cosObject
+                val groups = properties.getDictionaryObject(COSName.OCGS) as COSArray
+                val defaults = properties.getDictionaryObject(COSName.D) as COSDictionary
+                val off = defaults.getDictionaryObject(COSName.OFF) as COSArray
+                assertEquals(1, groups.size())
+                assertEquals(1, off.size())
+                assertEquals("Hidden", (off.getObject(0) as COSDictionary).getString(COSName.NAME))
+            }
+        }
+    }
+
+    @Test fun emptyNullNonDictionaryAndMissingDefaultLayerSettingsCanBeExported() {
+        for (name in listOf("empty", "null", "name", "missing-default")) {
+            val source = layeredPdf(name) { catalog, properties, _ ->
+                when (name) {
+                    "empty" -> catalog.setItem(COSName.OCPROPERTIES, COSDictionary())
+                    "null" -> catalog.setItem(COSName.OCPROPERTIES, COSNull.NULL)
+                    "name" -> catalog.setName(COSName.OCPROPERTIES, "Broken")
+                    else -> properties.removeItem(COSName.D)
+                }
+            }
+            assertLayerRendering(source, hiddenVisible = true)
+        }
+    }
+
+    @Test fun defaultOffKeepsOnlyExplicitlyEnabledLayerVisible() {
+        val source = layeredPdf("base-off") { _, properties, visible ->
+            val defaults = properties.getDictionaryObject(COSName.D) as COSDictionary
+            defaults.setName(COSName.getPDFName("BaseState"), "OFF")
+            defaults.removeItem(COSName.OFF)
+            defaults.setItem(COSName.ON, COSArray().apply { add(visible.cosObject) })
+        }
+        assertLayerRendering(source, hiddenVisible = false)
+    }
+
+    private fun assertLayerRendering(
+        source: File,
+        hiddenVisible: Boolean,
+        checkExport: (File) -> Unit = {},
+    ) {
+        val result = proof(source)
+        try {
+            val image = ProofRenderer.render(result, book = false, index = 0)
+            try {
+                assertTrue(source.name, hasColor(image, Color.RED))
+                assertEquals(source.name, hiddenVisible, hasColor(image, Color.MAGENTA))
+                checkExport(result.export)
+            } finally {
+                image.recycle()
+            }
+        } finally {
+            result.delete()
+        }
+    }
+
+    private fun layeredPdf(
+        name: String,
+        configure: (COSDictionary, COSDictionary, PDOptionalContentGroup) -> Unit,
+    ): File {
+        val source = File(directory, "$name.pdf")
+        PDDocument().use { document ->
+            document.version = 1.5f
+            val layers = PDOptionalContentProperties()
+            val visible = PDOptionalContentGroup("Visible")
+            val hidden = PDOptionalContentGroup("Hidden")
+            layers.addGroup(visible)
+            layers.addGroup(hidden)
+            layers.setGroupEnabled(hidden, false)
+            document.documentCatalog.ocProperties = layers
+            configure(document.documentCatalog.cosObject, layers.cosObject, visible)
+            repeat(8) {
+                val page = PDPage(PDRectangle(148f, 210f))
+                document.addPage(page)
+                PDPageContentStream(document, page).use { stream ->
+                    stream.beginMarkedContent(COSName.OC, visible)
+                    stream.color(Color.RED)
+                    stream.addRect(20f, 20f, 40f, 40f)
+                    stream.fill()
+                    stream.endMarkedContent()
+                    stream.beginMarkedContent(COSName.OC, hidden)
+                    stream.color(Color.MAGENTA)
+                    stream.addRect(80f, 80f, 40f, 40f)
+                    stream.fill()
+                    stream.endMarkedContent()
+                }
+            }
+            document.save(source)
+        }
+        return source
     }
 
     @Test fun inputErrorsAndAnnotationWarning() {
