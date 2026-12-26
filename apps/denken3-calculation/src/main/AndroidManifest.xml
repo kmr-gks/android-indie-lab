@@ -2,10 +2,11 @@
     xmlns:tools="http://schemas.android.com/tools">
     <application
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/DrillTheme"
-        tools:ignore="DataExtractionRules">
+        tools:ignore="DataExtractionRules,UnusedAttribute">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
