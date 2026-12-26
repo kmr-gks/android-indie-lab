@@ -2,6 +2,7 @@ package jp.androidindielab.rollescape
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.Build
@@ -38,6 +39,7 @@ private val controls = ControlColors(
 
 class RollActivity : Activity() {
     private enum class Screen { SELECT, PLAY, PAUSED, RESULT }
+    private data class RetainedRun(val stage: Int, val run: RollRun, val started: Boolean, val clock: FixedClock)
 
     private lateinit var preferences: SharedPreferences
     private lateinit var progress: RollProgress
@@ -77,14 +79,15 @@ class RollActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        preferences = getSharedPreferences("roll.progress", MODE_PRIVATE)
-        // A malformed preferences file can throw on some platform versions.
-        val saved: Map<String, *> = try {
-            preferences.all
-        } catch (_: IllegalStateException) {
-            emptyMap<String, Any>()
+        val retained = lastNonConfigurationInstance as? RetainedRun
+        if (savedInstanceState == null && retained == null && !isTaskRoot &&
+            intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        ) {
+            finish()
+            return
         }
-        progress = RollProgress(saved, resources.getBoolean(R.bool.roll_preview))
+        preferences = getSharedPreferences("roll.progress", MODE_PRIVATE)
+        progress = RollProgress(readPreferences() ?: emptyMap<String, Any>(), resources.getBoolean(R.bool.roll_preview))
         soundEnabled = progress.soundEnabled
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::backFromGame)
@@ -92,13 +95,29 @@ class RollActivity : Activity() {
         selectionStage = savedInstanceState?.getInt("selectionStage", -1) ?: -1
         selectionOffset = savedInstanceState?.getInt("selectionOffset") ?: 0
         selectionFocus = savedInstanceState?.getInt("selectionFocus", -1) ?: -1
-        val stage = savedInstanceState?.getInt("stage", -1) ?: -1
+        val stage = retained?.stage ?: savedInstanceState?.getInt("stage", -1) ?: -1
         if (!progress.unlocked(stage)) {
             showSelection()
         } else {
             val restoredResult = savedInstanceState?.getInt("result") ?: 0
-            openStage(stage, if (restoredResult > 0) Screen.RESULT else Screen.PAUSED, restoredResult)
+            openStage(stage, if (restoredResult > 0) Screen.RESULT else Screen.PAUSED, restoredResult, retained)
         }
+    }
+
+    private fun readPreferences(): Map<String, *>? {
+        // A malformed preferences file can throw on some platform versions.
+        return try {
+            preferences.all
+        } catch (_: IllegalStateException) {
+            null
+        }
+    }
+
+    override fun onRetainNonConfigurationInstance(): Any? {
+        if (screen != Screen.PLAY && screen != Screen.PAUSED) return null
+        stopFrames()
+        run.onEvent = null
+        return RetainedRun(index, run, started, clock)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -224,6 +243,7 @@ class RollActivity : Activity() {
         courses.indices.firstOrNull { progress.unlocked(it) && progress.best(it) == 0 } ?: courses.lastIndex
 
     private fun rememberSelection() {
+        if (!::selection.isInitialized || !selection.isLaidOut) return
         val scrollY = selection.scrollY
         val first = stageButtons.indexOfFirst { rowTop(it) + it.height > scrollY }
         if (first < 0) return
@@ -276,15 +296,21 @@ class RollActivity : Activity() {
 
     }
 
-    private fun openStage(stage: Int, initial: Screen = Screen.PLAY, restoredResult: Int = 0) {
+    private fun openStage(
+        stage: Int,
+        initial: Screen = Screen.PLAY,
+        restoredResult: Int = 0,
+        retained: RetainedRun? = null,
+    ) {
         stopFrames()
         index = stage
-        clock = FixedClock()
-        started = false
+        clock = retained?.clock ?: FixedClock()
+        started = retained?.started ?: false
         shownTenths = -1
         resultTicks = restoredResult
         screen = initial
-        run = RollRun(courses[index], ::onRollEvent)
+        run = retained?.run ?: RollRun(courses[index])
+        run.onEvent = ::onRollEvent
         board = RollBoard(this, run) {
             if (!started && screen == Screen.PLAY) {
                 started = true
@@ -423,8 +449,12 @@ class RollActivity : Activity() {
     private fun onRollEvent(event: RollEvent) {
         if (event == RollEvent.CLEAR) {
             resultTicks = run.ticks
-            if (progress.record(index, resultTicks)) {
-                preferences.edit().putInt(RollProgress.recordKey(index), resultTicks).apply()
+            // Activity instances can hold different snapshots of the same preferences.
+            readPreferences()?.let { saved ->
+                progress = RollProgress(saved, resources.getBoolean(R.bool.roll_preview))
+                if (progress.record(index, resultTicks)) {
+                    preferences.edit().putInt(RollProgress.recordKey(index), resultTicks).apply()
+                }
             }
             screen = Screen.RESULT
             stopFrames()

@@ -279,15 +279,13 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
         if (!takesInput) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (event.x < left || event.x > left + 12 * scale ||
-                    event.y < top || event.y > top + 16 * scale
-                ) return false
-                parent.requestDisallowInterceptTouchEvent(true)
-                anchorX = event.x
-                anchorY = event.y
-                activePointer = event.getPointerId(0)
+                if (!takePointer(event, event.actionIndex)) return false
                 advanceBeforeInput()
-                invalidate()
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (activePointer == MotionEvent.INVALID_POINTER_ID && takePointer(event, event.actionIndex)) {
+                    advanceBeforeInput()
+                }
             }
             MotionEvent.ACTION_MOVE -> {
                 val index = event.findPointerIndex(activePointer)
@@ -301,10 +299,34 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
                 }
             }
             MotionEvent.ACTION_POINTER_UP -> {
-                if (event.getPointerId(event.actionIndex) == activePointer) finishGesture()
+                val lifted = event.actionIndex
+                if (event.getPointerId(lifted) == activePointer) {
+                    advanceBeforeInput()
+                    if (takesInput) {
+                        for (index in 0 until event.pointerCount) {
+                            if (index != lifted && takePointer(event, index)) return true
+                        }
+                    }
+                    releaseTilt()
+                }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> finishGesture()
         }
+        return true
+    }
+
+    private fun takePointer(event: MotionEvent, index: Int): Boolean {
+        val x = event.getX(index)
+        val y = event.getY(index)
+        if (scale <= 0f || x < left || x > left + BOARD_WIDTH * scale ||
+            y < top || y > top + BOARD_HEIGHT * scale
+        ) return false
+        parent.requestDisallowInterceptTouchEvent(true)
+        activePointer = event.getPointerId(index)
+        anchorX = x
+        anchorY = y
+        run.tilt(0.0, 0.0)
+        invalidate()
         return true
     }
 

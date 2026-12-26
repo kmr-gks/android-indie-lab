@@ -15,7 +15,7 @@ private const val RESPAWN_TICKS = TICKS_PER_SECOND / 2
 
 internal enum class RollEvent { IMPACT, FALL, CLEAR }
 
-internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> Unit = {}) {
+internal class RollRun(val course: Course, var onEvent: ((RollEvent) -> Unit)? = null) {
     var x = course.start.x
         private set
     var y = course.start.y
@@ -104,7 +104,7 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
         }
         if (inside(course.exit, EXIT_RADIUS)) {
             cleared = true
-            onEvent(RollEvent.CLEAR)
+            onEvent?.invoke(RollEvent.CLEAR)
         }
     }
 
@@ -168,7 +168,7 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
     private fun impact(speed: Double) {
         if (abs(speed) >= 1.0 && ticks - lastImpact >= TICKS_PER_SECOND / 8) {
             lastImpact = ticks
-            onEvent(RollEvent.IMPACT)
+            onEvent?.invoke(RollEvent.IMPACT)
         }
     }
 
@@ -180,7 +180,7 @@ internal class RollRun(val course: Course, private val onEvent: (RollEvent) -> U
         y = course.start.y
         velocityX = 0.0
         velocityY = 0.0
-        onEvent(RollEvent.FALL)
+        onEvent?.invoke(RollEvent.FALL)
     }
 
     private fun advanceShuttles(seconds: Double): Boolean {

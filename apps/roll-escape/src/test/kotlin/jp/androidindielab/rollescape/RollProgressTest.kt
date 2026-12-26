@@ -34,6 +34,18 @@ class RollProgressTest {
         assertTrue((11..29).none(progress::unlocked))
     }
 
+    @Test fun latestSavedRecordsRejectSlowerClearAndRestoreUnlocks() {
+        val saved = mapOf(RollProgress.recordKey(0) to 940, RollProgress.recordKey(1) to 2100)
+        val progress = RollProgress(saved, preview = false)
+        assertFalse(progress.record(0, 1552))
+        assertFalse(progress.record(0, 940))
+        assertEquals(940, progress.best(0))
+        assertEquals(2100, progress.best(1))
+        assertTrue(progress.unlocked(2))
+        assertTrue(progress.record(0, 939))
+        assertEquals(939, progress.best(0))
+    }
+
     @Test fun starsHaveInclusiveDeadlines() {
         val course = courses.first()
         assertEquals(3, course.stars(course.goldSeconds * TICKS_PER_SECOND))
