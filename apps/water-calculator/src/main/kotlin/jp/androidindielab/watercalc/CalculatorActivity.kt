@@ -152,7 +152,10 @@ class CalculatorActivity : Activity() {
 
     private fun fieldView(field: InputField): LinearLayout {
         val group = column()
-        val input = EditText(this).apply {
+        val input = object : EditText(this) {
+            override fun onTextContextMenuItem(id: Int): Boolean =
+                super.onTextContextMenuItem(if (id == android.R.id.paste) android.R.id.pasteAsPlainText else id)
+        }.apply {
             id = View.generateViewId()
             isSaveEnabled = false
             setSingleLine()
