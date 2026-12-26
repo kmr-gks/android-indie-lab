@@ -39,7 +39,7 @@ internal class FactoryLane(
     override fun getAccessibilityClassName(): CharSequence =
         if (isConveyor) Button::class.java.name else super.getAccessibilityClassName()
 
-    fun show(game: SortGame, isHint: Boolean = false) {
+    fun show(game: SortGame, isHint: Boolean = false, moving: Boolean = false) {
         if (visibility != VISIBLE) return
         val balls = if (isConveyor) game.conveyor else game.stage.shipping
         val shipped = if (isConveyor) 0 else game.shipped
@@ -47,7 +47,7 @@ internal class FactoryLane(
         tokens.show(balls, shipped)
         isSelected = selected
         if (isConveyor) {
-            isEnabled = balls.isNotEmpty() && !game.cleared
+            isEnabled = moving || (balls.isNotEmpty() && !game.cleared)
         }
         val accent = when {
             selected || isHint -> 0xFFFFD479.toInt()

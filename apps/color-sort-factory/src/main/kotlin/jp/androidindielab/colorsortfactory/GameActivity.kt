@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Bundle
+import android.text.Layout
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -14,6 +15,7 @@ import android.widget.TextView
 import jp.androidindielab.gameui.dp
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import kotlin.math.ceil
 
 class GameActivity : Activity() {
     private lateinit var preferences: SharedPreferences
@@ -81,11 +83,11 @@ class GameActivity : Activity() {
             columns.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(select, LinearLayout.LayoutParams(-1, dp(48)))
+                addView(select, LinearLayout.LayoutParams(-1, -2))
                 addView(title)
                 addView(feedback, LinearLayout.LayoutParams(-1, 0, 1f))
                 addView(controls, LinearLayout.LayoutParams(-1, -2))
-            }, LinearLayout.LayoutParams(dp(168), -1).apply { marginStart = dp(6) })
+            }, LinearLayout.LayoutParams(landscapeControlsWidth(select), -1).apply { marginStart = dp(6) })
             content.addView(columns, LinearLayout.LayoutParams(-1, 0, 1f))
         } else {
             content.addView(LinearLayout(this).apply {
@@ -125,6 +127,26 @@ class GameActivity : Activity() {
 
     private fun feedbackWithSaveWarning(message: String): String =
         getString(R.string.feedback_with_warning, message, getString(R.string.save_failed))
+
+    private fun landscapeControlsWidth(select: Button): Int {
+        fun width(button: Button, label: Int): Int =
+            ceil(Layout.getDesiredWidth(getText(label), button.paint)).toInt() +
+                button.compoundPaddingLeft + button.compoundPaddingRight
+
+        // The two buttons in the row have equal widths, including after the stage is cleared.
+        val rowButtonWidth = maxOf(
+            width(undo, R.string.undo),
+            width(reset, R.string.reset),
+            width(reset, R.string.again),
+        )
+        return maxOf(
+            dp(168),
+            width(select, R.string.stage_select),
+            2 * rowButtonWidth + dp(6),
+            width(hintButton, R.string.hint),
+            width(next, R.string.next_stage),
+        )
+    }
 
     private fun createControls(): LinearLayout {
         undo = factoryControl(R.string.undo) { changeBoard(game::undo) }
@@ -207,7 +229,9 @@ class GameActivity : Activity() {
     }
 
     private fun tap(index: Int) {
-        if (board.moving || game.cleared) return
+        // Ending on the UI thread runs the previous move's render before handling this tap.
+        board.finishAnimation()
+        if (game.cleared || (index == game.conveyorSource && game.conveyor.isEmpty())) return
         board.removeCallbacks(clearRejection)
         rejectedTube = null
         nextShipment = null
@@ -231,6 +255,7 @@ class GameActivity : Activity() {
     }
 
     private fun changeBoard(change: () -> Unit) {
+        if (game.cleared && board.moving) return
         clearFeedback()
         solution = null
         board.finishAnimation()
@@ -294,7 +319,7 @@ class GameActivity : Activity() {
     private fun render() {
         board.show(game, rejectedTube, hint)
         shipping.show(game)
-        conveyor.show(game, hint?.from == game.conveyorSource)
+        conveyor.show(game, isHint = hint?.from == game.conveyorSource, moving = board.moving)
         showingResult = game.cleared && !board.moving
         val finalStage = game.stage.number == Stages.all.size
         val suggested = hint
@@ -312,7 +337,9 @@ class GameActivity : Activity() {
         }
         val feedback = if (saveFailed) feedbackWithSaveWarning(message) else message
         if (status.text != feedback) status.text = feedback
-        undo.isEnabled = game.moves > 0
+        val finishing = game.cleared && board.moving
+        undo.isEnabled = game.moves > 0 && !finishing
+        reset.isEnabled = !finishing
         hintButton.visibility = if (showingResult) View.INVISIBLE else View.VISIBLE
         hintButton.isEnabled = !game.cleared && !board.moving && request == null
         next.visibility = if (showingResult && !finalStage) View.VISIBLE else View.INVISIBLE

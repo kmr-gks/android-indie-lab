@@ -20,6 +20,7 @@ class FactoryActivity : Activity() {
     private lateinit var summary: TextView
     private lateinit var scroll: ScrollView
     private var launching = false
+    private var resumedOnce = false
     private var initialPosition = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,6 +89,9 @@ class FactoryActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // The initial resume can still be part of the launch started in onCreate.
+        if (resumedOnce) launching = false
+        resumedOnce = true
         val progress = readProgress()
         stages.forEachIndexed { index, button ->
             val stage = Stages.all[index]
@@ -145,11 +149,6 @@ class FactoryActivity : Activity() {
                 return true
             }
         })
-    }
-
-    override fun onStop() {
-        launching = false
-        super.onStop()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
