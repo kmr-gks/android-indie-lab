@@ -35,7 +35,9 @@ import java.util.Locale
 private const val PRIVACY_POLICY_URL = "https://kmr-gks.github.io/android-indie-lab/booklet-maker/privacy/"
 private const val OPEN_PDF = 1
 private const val SAVE_PDF = 2
-private const val OPEN_IMAGES = 3
+internal const val OPEN_IMAGES = 3
+internal const val ADD_IMAGES = 4
+private const val LOST_IMAGE_ORDER = "アプリが終了したため、追加前の画像と順番は失われました。"
 internal const val INK = 0xFF192C29.toInt()
 internal const val TEAL = 0xFF145E55.toInt()
 private const val SURFACE = 0xFFF4F7F3.toInt()
@@ -51,7 +53,10 @@ class MainActivity : Activity() {
     private lateinit var order: LinearLayout
     private lateinit var container: FrameLayout
     private var pageList: ListView? = null
-    private var orderPosition = 0
+    private var orderHeader: LinearLayout? = null
+    private var orderFooter: LinearLayout? = null
+    private var compactOrder = false
+    private var orderPosition = -1
     private var orderTop = 0
     private var pageFocus: PageFocus? = null
 
@@ -76,6 +81,7 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         session = lastNonConfigurationInstance as? BookletSession ?: BookletSession(applicationContext)
         detailed = state?.getBoolean("details") ?: false
+        compactOrder = state?.getBoolean("compactOrder") ?: false
         scroll = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(SURFACE)
@@ -83,13 +89,41 @@ class MainActivity : Activity() {
         body = column().apply { setPadding(dp(20), dp(16), dp(20), dp(28)) }
         root = body
         scroll.addView(body)
-        order = column().apply { setPadding(dp(20), dp(16), dp(20), dp(12)) }
+        order = object : LinearLayout(this) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val header = orderHeader
+                val footer = orderFooter
+                if (header != null && footer != null) {
+                    val width = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+                    val exactWidth = MeasureSpec.makeMeasureSpec(width.coerceAtLeast(0), MeasureSpec.EXACTLY)
+                    val wrapHeight = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+                    header.measure(exactWidth, wrapHeight)
+                    footer.measure(exactWidth, wrapHeight)
+                    val available = MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom -
+                        header.measuredHeight - footer.measuredHeight
+                    val compact = available < dp(150)
+                    if (compact != compactOrder) post {
+                        if (orderHeader === header && order.isShown && compact != compactOrder) {
+                            rememberOrderPosition()
+                            // Keep the heading visible when entering the list at its top.
+                            if (compact && orderPosition == 0 && orderTop == 0) orderPosition = -1
+                            compactOrder = compact
+                            paintOrder()
+                        }
+                    }
+                }
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }.apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(16), dp(20), dp(12))
+        }
         container = FrameLayout(this).apply {
             setBackgroundColor(SURFACE)
             addView(scroll, FrameLayout.LayoutParams(-1, -1))
             addView(order, FrameLayout.LayoutParams(-1, -1))
         }
-        orderPosition = state?.getInt("orderPosition") ?: 0
+        orderPosition = state?.getInt("orderPosition", -1) ?: -1
         orderTop = state?.getInt("orderTop") ?: 0
         ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -115,6 +149,7 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         rememberOrderPosition()
+        outState.putBoolean("compactOrder", compactOrder)
         outState.putInt("orderPosition", orderPosition)
         outState.putInt("orderTop", orderTop)
         outState.putBoolean("details", detailed)
@@ -148,15 +183,13 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == OPEN_IMAGES) {
-            if (!session.pickingImages) return
-            session.pickingImages = false
-            if (resultCode == RESULT_OK && data != null) {
-                val uris = data.clipData?.let { clips ->
+        if (requestCode == OPEN_IMAGES || requestCode == ADD_IMAGES) {
+            val uris = if (resultCode == RESULT_OK && data != null) {
+                data.clipData?.let { clips ->
                     (0 until clips.itemCount).mapNotNull { clips.getItemAt(it).uri }
                 } ?: listOfNotNull(data.data)
-                if (uris.isNotEmpty()) session.openImages(uris.distinct())
-            }
+            } else emptyList()
+            session.receiveImages(uris.distinct(), adding = requestCode == ADD_IMAGES)
             return
         }
         if (resultCode != RESULT_OK) return
@@ -167,15 +200,17 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun openIntent(intent: Intent, request: Int? = null) {
+    private fun openIntent(intent: Intent, request: Int? = null): Boolean {
         try {
             if (request == null) startActivity(intent) else {
                 @Suppress("DEPRECATION")
                 startActivityForResult(intent, request)
             }
+            return true
         } catch (_: ActivityNotFoundException) {
             AlertDialog.Builder(this).setMessage("操作を開けません。PDFを扱えるアプリが端末にあるか確認してください。")
                 .setPositiveButton("閉じる", null).show()
+            return false
         }
     }
 
@@ -186,20 +221,24 @@ class MainActivity : Activity() {
 
     private fun pickImages() {
         if (session.screen == Screen.HOME) {
-            orderPosition = 0
+            orderPosition = -1
             orderTop = 0
         }
-        session.pickingImages = true
-        openIntent(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("image/*")
-            .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/png", "image/jpeg"))
-            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), OPEN_IMAGES)
+        // Android returns the request code even when the session has been recreated.
+        val request = if (session.images.isEmpty()) OPEN_IMAGES else ADD_IMAGES
+        if (openIntent(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("image/*")
+                .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/png", "image/jpeg"))
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), request)) {
+            session.expectImages()
+        }
     }
 
     private fun rememberOrderPosition() {
         pageList?.let {
-            orderPosition = it.firstVisiblePosition
-            orderTop = it.getChildAt(0)?.top ?: 0
+            val first = it.getChildAt(0) ?: return
+            orderPosition = it.firstVisiblePosition - it.headerViewsCount
+            orderTop = first.top
         }
     }
 
@@ -220,6 +259,8 @@ class MainActivity : Activity() {
         if (paintedScreen == Screen.ORDER) {
             rememberOrderPosition()
             order.removeAllViews()
+            orderHeader = null
+            orderFooter = null
             pageList = null
         }
         order.visibility = View.GONE
@@ -294,6 +335,7 @@ class MainActivity : Activity() {
     private fun home(disabled: Boolean) {
         heading(getString(R.string.app_name))
         text("PDFを印刷して折るだけで、本の形に。自宅やコンビニで印刷できる用紙を作ります。")
+        if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING, live = true)
         button("PDFを選ぶ", disabled, primary = true, action = ::pick)
         button("画像を選ぶ", disabled, action = ::pickImages)
         button("見本で試す", disabled) { session.open(null) }
@@ -313,13 +355,15 @@ class MainActivity : Activity() {
         val busy = session.busy
         val focus = pageFocus
         pageFocus = null
-        root = order
-        root.removeAllViews()
+        order.removeAllViews()
+        val header = column()
+        root = header
         heading("ページの順番")
         text("${pages.size}ページ / 最大200ページ")
+        if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING, live = true)
         session.error?.let { text(it, color = WARNING, live = true) }
         session.status?.let { text(it, live = true) }
-        progress = busy?.let { text(it, live = true) }
+        progress = busy?.takeUnless { compactOrder }?.let { text(it, live = true) }
         if (session.imageIssues.isNotEmpty()) {
             val issues = session.imageIssues
             button("読み込めなかった画像（${issues.size}件）") {
@@ -330,89 +374,106 @@ class MainActivity : Activity() {
         val list = ListView(this).apply {
             divider = null
             itemsCanFocus = true
-            adapter = object : BaseAdapter() {
-                override fun getCount() = pages.size
-                override fun getItem(position: Int) = pages[position]
-                override fun getItemId(position: Int) = position.toLong()
-                override fun isEnabled(position: Int) = false
+        }
+        val rows = object : BaseAdapter() {
+            override fun getCount() = pages.size
+            override fun getItem(position: Int) = pages[position]
+            override fun getItemId(position: Int) = position.toLong()
+            override fun isEnabled(position: Int) = false
 
-                override fun getView(position: Int, recycled: View?, parent: ViewGroup): View {
-                    val page = getItem(position)
-                    val oldRoot = root
-                    val row = column().apply {
-                        setPadding(dp(8), dp(6), dp(8), dp(2))
-                        setBackgroundColor(0xffffffff.toInt())
-                    }
-                    root = row
-                    val header = LinearLayout(this@MainActivity).apply { gravity = Gravity.CENTER_VERTICAL }
-                    row.addView(header)
-                    val thumbnail = ImageView(this@MainActivity).apply {
-                        setImageBitmap(BitmapFactory.decodeFile(page.thumbnail.path))
-                        scaleType = ImageView.ScaleType.FIT_CENTER
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                        setBackgroundColor(TINT)
-                    }
-                    header.addView(thumbnail, LinearLayout.LayoutParams(dp(48), dp(56)))
-                    val label = column().apply { setPadding(dp(12), 0, 0, 0) }
-                    header.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
-                    root = label
-                    text("${position + 1}ページ", 16, bold = true)
-                    text(page.name, 14).apply {
-                        maxLines = 2
-                        ellipsize = TextUtils.TruncateAt.END
-                    }
-                    root = row
-                    group(LinearLayout.HORIZONTAL) {
-                        val actions = root
-                        fun control(title: String, action: Int, disabled: Boolean, edit: () -> Unit) {
-                            button(title, busy != null || disabled) {
-                                val view = actions.getChildAt(action)
-                                val info = view.createAccessibilityNodeInfo()
-                                val target = when (action) {
-                                    0 -> position - 1
-                                    1 -> position + 1
-                                    else -> position.coerceAtMost(pages.lastIndex - 1)
-                                }
-                                pageFocus = PageFocus(target, action, view.isFocused, info.isAccessibilityFocused)
-                                @Suppress("DEPRECATION")
-                                info.recycle()
-                                edit()
-                            }.apply {
-                                textSize = 14f
-                                setPadding(dp(3), dp(8), dp(3), dp(8))
-                                contentDescription = "${position + 1}ページ、$title"
-                            }
-                        }
-                        control("前へ移動", 0, position == 0) { session.moveImage(position, position - 1) }
-                        control("後ろへ移動", 1, position == pages.lastIndex) {
-                            session.moveImage(position, position + 1)
-                        }
-                        control("削除", 2, false) { session.removeImage(position) }
-                    }
-                    root = oldRoot
-                    return row
+            override fun getView(position: Int, recycled: View?, parent: ViewGroup): View {
+                val page = getItem(position)
+                val oldRoot = root
+                val row = column().apply {
+                    setPadding(dp(8), dp(6), dp(8), dp(2))
+                    setBackgroundColor(0xffffffff.toInt())
                 }
+                root = row
+                val header = LinearLayout(this@MainActivity).apply { gravity = Gravity.CENTER_VERTICAL }
+                row.addView(header)
+                val thumbnail = ImageView(this@MainActivity).apply {
+                    setImageBitmap(BitmapFactory.decodeFile(page.thumbnail.path))
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    setBackgroundColor(TINT)
+                }
+                header.addView(thumbnail, LinearLayout.LayoutParams(dp(48), dp(56)))
+                val label = column().apply { setPadding(dp(12), 0, 0, 0) }
+                header.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
+                root = label
+                text("${position + 1}ページ", 16, bold = true)
+                text(page.name, 14).apply {
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                }
+                root = row
+                group(LinearLayout.HORIZONTAL) {
+                    val actions = root
+                    fun control(title: String, action: Int, disabled: Boolean, edit: () -> Unit) {
+                        button(title, busy != null || disabled) {
+                            val view = actions.getChildAt(action)
+                            val info = view.createAccessibilityNodeInfo()
+                            val target = when (action) {
+                                0 -> position - 1
+                                1 -> position + 1
+                                else -> position.coerceAtMost(pages.lastIndex - 1)
+                            }
+                            pageFocus = PageFocus(target, action, view.isFocused, info.isAccessibilityFocused)
+                            @Suppress("DEPRECATION")
+                            info.recycle()
+                            edit()
+                        }.apply {
+                            textSize = 14f
+                            setPadding(dp(3), dp(8), dp(3), dp(8))
+                            contentDescription = "${position + 1}ページ、$title"
+                        }
+                    }
+                    control("前へ移動", 0, position == 0) { session.moveImage(position, position - 1) }
+                    control("後ろへ移動", 1, position == pages.lastIndex) {
+                        session.moveImage(position, position + 1)
+                    }
+                    control("削除", 2, false) { session.removeImage(position) }
+                }
+                root = oldRoot
+                return row
             }
         }
-        pageList = list
-        root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
-        if (busy != null) button("中止", action = session::cancel)
-        else {
+        val footer = column()
+        root = footer
+        if (busy != null) {
+            if (compactOrder) progress = text(busy, live = true)
+            button("中止", action = session::cancel)
+        } else {
             group(LinearLayout.HORIZONTAL) {
                 button("画像を追加", pages.size >= MAX_IMAGE_PAGES, action = ::pickImages)
                 button("ホームに戻る", action = session::home)
             }
             button("この順番で進む", pages.isEmpty(), primary = true, action = session::useImages)
         }
-        if (pages.isNotEmpty()) {
-            val position = orderPosition.coerceIn(0, pages.lastIndex)
-            if (focus != null && focus.row >= 0 && focus.row < position) list.setSelectionFromTop(focus.row, 0)
-            else list.setSelectionFromTop(position, orderTop)
-            if (focus != null && focus.row in pages.indices) {
+        orderHeader = header
+        orderFooter = footer
+        if (compactOrder) {
+            // Keep positions selectable so ListView can restore offsets in keyboard mode.
+            list.addHeaderView(header)
+            list.addFooterView(footer)
+        } else order.addView(header, LinearLayout.LayoutParams(-1, -2))
+        list.adapter = rows
+        pageList = list
+        order.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (!compactOrder) order.addView(footer, LinearLayout.LayoutParams(-1, -2))
+
+        if (list.count > 0) {
+            val headerCount = list.headerViewsCount
+            val previous = orderPosition + headerCount
+            val position = previous.coerceIn(0, list.count - 1)
+            val focusPosition = focus?.row?.takeIf { it in pages.indices }?.plus(headerCount)
+            if (focusPosition != null && focusPosition < position) list.setSelectionFromTop(focusPosition, 0)
+            else list.setSelectionFromTop(position, if (position == previous) orderTop else 0)
+            if (focus != null && focusPosition != null) {
                 list.post {
                     if (pageList !== list) return@post
                     if (!restorePageFocus(list, focus)) {
-                        list.setSelection(focus.row)
+                        list.setSelectionFromTop(focusPosition, 0)
                         list.post { restorePageFocus(list, focus) }
                     }
                 }
@@ -424,7 +485,7 @@ class MainActivity : Activity() {
     @SuppressLint("AccessibilityFocus") // Restore the focus of the control just used to move this page.
     private fun restorePageFocus(list: ListView, focus: PageFocus): Boolean {
         if (pageList !== list) return false
-        val row = list.getChildAt(focus.row - list.firstVisiblePosition) as? LinearLayout ?: return false
+        val row = list.getChildAt(focus.row + list.headerViewsCount - list.firstVisiblePosition) as? LinearLayout ?: return false
         val actions = row.getChildAt(1) as LinearLayout
         val view = actions.getChildAt(focus.action).takeIf { it.isEnabled }
             ?: actions.getChildAt(1 - focus.action)?.takeIf { it.isEnabled }

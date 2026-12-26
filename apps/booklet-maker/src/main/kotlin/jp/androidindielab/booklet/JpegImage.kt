@@ -24,7 +24,7 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
     DataOutputStream(encoded.outputStream().buffered()).use { output ->
         output.writeShort(0xffd8)
         var marker = readMarker(input)
-        while (marker != 0xd9) {
+        while (marker >= 0 && marker != 0xd9) {
             checkpoint()
             jpegCheck(marker in 0xc0..0xfe && marker !in 0xd0..0xd8)
             val length = input.readUnsignedShort() - 2
@@ -125,10 +125,15 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
                 output.writeShort(length + 2)
                 output.write(segment)
             }
-            marker = if (marker == 0xda) checkNotNull(coding).copy(input, output, segment, huffman, restart)
-                else readMarker(input)
+            if (marker == 0xda) checkNotNull(coding).copy(input, output, segment, huffman, restart)
+            marker = readMarker(input)
+            if (marker in 0xd0..0xd7) {
+                jpegCheck(scans > 0)
+                do { marker = readMarker(input) } while (marker in 0xd0..0xd7)
+                jpegCheck(marker == 0xd9 || marker < 0)
+            }
         }
-        jpegCheck(coding?.complete == true)
+        jpegCheck(coding?.complete == true && (marker == 0xd9 || coding.completeWithoutEoi))
         output.writeShort(0xffd9)
     }
     val header = frame ?: throw IOException("Missing JPEG frame")
@@ -151,10 +156,15 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
 }
 
 private fun readMarker(input: DataInputStream): Int {
-    jpegCheck(input.readUnsignedByte() == 0xff)
-    var marker: Int
-    do { marker = input.readUnsignedByte() } while (marker == 0xff)
-    return marker
+    var prefix = false
+    var bytes = 0
+    while (true) {
+        if (bytes++ % 65536 == 0) checkpoint()
+        val value = input.read()
+        if (value < 0) return value
+        if (prefix && value != 0 && value != 0xff) return value
+        prefix = value == 0xff
+    }
 }
 
 private fun ByteArray.startsWithAscii(prefix: String): Boolean =

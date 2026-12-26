@@ -34,6 +34,8 @@ internal class BookletSession(private val context: Context) {
     private var current: Future<*>? = null
     private var generation = 0
     private var closed = false
+    private var resumePreview = false
+    private var receivedImages = false
 
     var onChange: (() -> Unit)? = null
     var onShare: ((Intent) -> Unit)? = null
@@ -46,7 +48,8 @@ internal class BookletSession(private val context: Context) {
         private set
     var imageIssues: List<String> = emptyList()
         private set
-    var pickingImages = false
+    var imageOrderLost = false
+        private set
     var manuscript: Manuscript? = null
         private set
     var proof: Proof? = null
@@ -118,7 +121,20 @@ internal class BookletSession(private val context: Context) {
         }
     }.getOrNull()
 
-    fun openImages(uris: List<Uri>) {
+    fun expectImages() {
+        receivedImages = false
+    }
+
+    fun receiveImages(uris: List<Uri>, adding: Boolean) {
+        if (busy != null || receivedImages) return
+        receivedImages = true
+        val lostOrder = adding && images.isEmpty()
+        if (lostOrder) imageOrderLost = true
+        if (uris.isNotEmpty()) openImages(uris)
+        else if (lostOrder) changed()
+    }
+
+    private fun openImages(uris: List<Uri>) {
         screen = Screen.ORDER
         val available = MAX_IMAGE_PAGES - images.size
         val previousIssues = imageIssues
@@ -253,14 +269,15 @@ internal class BookletSession(private val context: Context) {
 
     val isRendering get() = busy == "ページを表示しています…"
 
-    fun showPage(book: Boolean = this.book, index: Int = this.index) {
+    fun showPage(book: Boolean = this.book, index: Int = this.index) = renderPage(book, index)
+
+    private fun renderPage(book: Boolean, index: Int, preserveMessages: Boolean = false) {
         val currentProof = proof ?: return
         this.book = book
         this.index = index
         bitmap = null
-        run("ページを表示しています…", discard = Bitmap::recycle, work = {
-            ProofRenderer.render(currentProof, book, index)
-        }) { bitmap = it }
+        run("ページを表示しています…", preserveMessages = preserveMessages, discard = Bitmap::recycle,
+            work = { ProofRenderer.render(currentProof, book, index) }) { bitmap = it }
     }
 
     fun settings() {
@@ -299,16 +316,17 @@ internal class BookletSession(private val context: Context) {
             run("保存しています…", work = { destination.recoverWithoutProof(uri) }) { error = it }
             return
         }
-        run("保存しています…", work = { destination.write(uri, file) }) {
-            status = "PDFを保存しました。"
+        run("保存しています…", resumePreview = true, work = { destination.write(uri, file) }) { verified ->
+            status = if (verified) "PDFを保存しました。"
+                else "書き込みは完了しました。保存先のファイルを開いて確認してください。"
         }
     }
 
     fun share() {
         val file = proof?.export ?: return
         val name = fileName()
-        run("共有するPDFを準備しています…", work = {
-            val folder = File(shared, UUID.randomUUID().toString())
+        val folder = File(shared, UUID.randomUUID().toString())
+        run("共有するPDFを準備しています…", resumePreview = true, discard = { folder.deleteRecursively() }, work = {
             if (!folder.mkdirs()) throw IOException()
             val copy = File(folder, name)
             try {
@@ -331,10 +349,17 @@ internal class BookletSession(private val context: Context) {
     }
 
     fun cancel() {
+        val redraw = resumePreview
         stop()
         error = null
         status = "中止しました。"
-        changed()
+        updateAfterWork(redraw)
+    }
+
+    private fun updateAfterWork(redraw: Boolean) {
+        if (redraw && screen == Screen.PROOF && proof != null && bitmap == null) {
+            renderPage(book, index, preserveMessages = true)
+        } else changed()
     }
 
     private fun deleteProof() {
@@ -348,6 +373,7 @@ internal class BookletSession(private val context: Context) {
         val old = images
         images = emptyList()
         imageIssues = emptyList()
+        imageOrderLost = false
         if (old.isNotEmpty()) worker.execute { old.forEach(ImagePage::delete) }
     }
 
@@ -363,6 +389,7 @@ internal class BookletSession(private val context: Context) {
         current?.cancel(true)
         current = null
         busy = null
+        resumePreview = false
     }
 
     fun close() {
@@ -376,13 +403,18 @@ internal class BookletSession(private val context: Context) {
         label: String,
         ioError: String = "PDFを処理できませんでした。ファイルが壊れていないか確認し、元のアプリでPDFを作り直してください。",
         discard: (T) -> Unit = {},
+        preserveMessages: Boolean = false,
+        resumePreview: Boolean = false,
         work: ((String) -> Unit) -> T,
         complete: (T) -> Unit,
     ) {
         stop()
         val token = generation
-        error = null
-        status = null
+        if (!preserveMessages) {
+            error = null
+            status = null
+        }
+        this.resumePreview = resumePreview
         busy = label
         current = worker.submit {
             try {
@@ -396,14 +428,13 @@ internal class BookletSession(private val context: Context) {
                 }
                 main.post {
                     if (!closed && generation == token) {
-                        busy = null
-                        current = null
-                        complete(result)
-                        changed()
+                        finishWork { complete(result) }
                     } else discard(result)
                 }
             } catch (_: CancellationException) {
-                // A cancelled job has already been superseded on the main thread.
+                main.post {
+                    if (!closed && generation == token) finishWork { status = "中止しました。" }
+                }
             } catch (failure: Exception) {
                 fail(token, when (failure) {
                     is PdfProblem -> failure.message ?: ioError
@@ -414,7 +445,7 @@ internal class BookletSession(private val context: Context) {
                             "保存先に書き込めませんでした。別の保存先を選んでください。"
                         }
                         when {
-                            !failure.wasEmpty -> "$message 保存先のファイルの内容が壊れた可能性があります。"
+                            !failure.wasEmpty || failure.cause is SavedLengthMismatch -> "$message 保存先のファイルの内容が壊れた可能性があります。"
                             !failure.removed -> "$message 書きかけのファイルは保存先から削除してください。"
                             else -> message
                         }
@@ -423,6 +454,8 @@ internal class BookletSession(private val context: Context) {
                         "空き容量が足りません。端末に空き容量を作るか、別の保存先を選んでください。"
                     } else ioError
                 })
+            } catch (_: StackOverflowError) {
+                fail(token, "PDFの構造が複雑すぎて読み込めません。元のアプリでPDFを作り直してください。")
             } catch (_: OutOfMemoryError) {
                 fail(token, "メモリが足りません。ほかのアプリを閉じるか、原稿を分けて試してください。")
             }
@@ -439,12 +472,18 @@ internal class BookletSession(private val context: Context) {
     private fun fail(token: Int, message: String) {
         main.post {
             if (!closed && generation == token) {
-                busy = null
-                current = null
-                error = message
-                changed()
+                finishWork { error = message }
             }
         }
+    }
+
+    private inline fun finishWork(complete: () -> Unit) {
+        val redraw = resumePreview
+        busy = null
+        current = null
+        resumePreview = false
+        complete()
+        updateAfterWork(redraw)
     }
 
     private companion object {

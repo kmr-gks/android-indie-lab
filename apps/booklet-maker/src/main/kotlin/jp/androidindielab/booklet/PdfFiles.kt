@@ -6,8 +6,10 @@ import android.graphics.Color
 import android.graphics.Matrix as ViewMatrix
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSStream
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.multipdf.PDFCloneUtility
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -114,6 +116,7 @@ internal class PdfFiles(private val scratch: File) {
                 PDDocument(memory()).use { output ->
                     if (input.version > output.version) output.version = input.version
                     val cloner = PDFCloneUtility(output)
+                    copyLayers(input, output, cloner)
                     val pages = input.pages.toList()
                     layout.faces.forEachIndexed { index, face ->
                         checkpoint()
@@ -147,6 +150,37 @@ internal class PdfFiles(private val scratch: File) {
             export.delete()
             throw failure
         }
+    }
+
+    private fun copyLayers(input: PDDocument, output: PDDocument, cloner: PDFCloneUtility) {
+        val catalog = input.documentCatalog.cosObject
+        val key = COSName.OCPROPERTIES
+        val properties = catalog.getDictionaryObject(key) as? COSDictionary ?: return
+        if (properties is COSStream) return
+        val defaults = properties.getDictionaryObject(COSName.D) as? COSDictionary
+        // Deleted layers can leave unresolved references in these arrays.
+        val groupLists = listOf(properties.getDictionaryObject(COSName.OCGS),
+            defaults?.getDictionaryObject(COSName.ON), defaults?.getDictionaryObject(COSName.OFF))
+        for (entry in groupLists) {
+            val groups = entry as? COSArray ?: continue
+            for (index in groups.size() - 1 downTo 0) {
+                checkpoint()
+                if (groups.getObject(index) == null) groups.remove(index)
+            }
+        }
+
+        val message = "PDFのレイヤーの表示設定を引き継げません。元のアプリでレイヤーを統合して書き出してください。"
+        // The same cloner interns OCGs shared by this dictionary and the pages' resources.
+        val copy = try {
+            cloner.cloneForNewDocument(properties)
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (_: Exception) {
+            throw PdfProblem(message)
+        } catch (_: StackOverflowError) {
+            throw PdfProblem(message)
+        }
+        output.documentCatalog.cosObject.setItem(key, copy)
     }
 
     private fun draw(

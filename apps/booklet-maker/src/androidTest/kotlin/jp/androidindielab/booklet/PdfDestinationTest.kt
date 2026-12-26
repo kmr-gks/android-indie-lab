@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.io.FileNotFoundException
 
-private const val AUTHORITY = "jp.androidindielab.booklet.test.documents"
+internal const val TEST_DOCUMENT_AUTHORITY = "jp.androidindielab.booklet.test.documents"
 
 @RunWith(AndroidJUnit4::class)
 class PdfDestinationTest {
@@ -32,6 +32,12 @@ class PdfDestinationTest {
     @Test fun replacingLargerDocumentTruncatesTheOldTail() {
         val uri = prepareDocument("existing", 301_056)
         destination.write(uri, export)
+        assertArrayEquals(export.readBytes(), read(uri))
+    }
+
+    @Test fun staleSizeOnPipeDoesNotDeleteSuccessfullyWrittenDocument() {
+        val uri = prepareDocument("stale-size", 0)
+        assertFalse(destination.write(uri, export))
         assertArrayEquals(export.readBytes(), read(uri))
     }
 
@@ -95,7 +101,7 @@ class PdfDestinationTest {
     }
 
     private fun prepareDocument(name: String, length: Int): Uri =
-        Uri.parse("content://$AUTHORITY/document/$name").also {
+        Uri.parse("content://$TEST_DOCUMENT_AUTHORITY/document/$name").also {
             resolver.call(it, "reset", name, Bundle().apply { putInt("length", length) })
         }
 

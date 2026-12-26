@@ -3,12 +3,15 @@ package jp.androidindielab.booklet;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.database.Cursor;
+import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
@@ -21,7 +24,8 @@ public final class SaveTestProvider extends ContentProvider {
     }
 
     private File file(String name) {
-        if (!Arrays.asList("existing", "empty", "no-truncate", "unreadable", "fail-empty", "fail-existing").contains(name)) {
+        if (!Arrays.asList("existing", "empty", "no-truncate", "unreadable", "fail-empty", "fail-existing",
+                "stale-size", "image", "bad-image", "deep-pdf").contains(name)) {
             throw new IllegalArgumentException(name);
         }
         return new File(getContext().getCacheDir(), "save-test-" + name);
@@ -33,6 +37,23 @@ public final class SaveTestProvider extends ContentProvider {
         File target = file(name);
         if ("r".equals(mode) && "unreadable".equals(name)) {
             throw new FileNotFoundException();
+        }
+        if ("r".equals(mode) && "stale-size".equals(name)) {
+            if (!target.exists()) {
+                throw new FileNotFoundException();
+            }
+            return openPipeHelper(uri, "application/pdf", null, target, (output, source, type, options, file) -> {
+                try (FileInputStream input = new FileInputStream(file);
+                     FileOutputStream stream = new FileOutputStream(output.getFileDescriptor())) {
+                    byte[] buffer = new byte[4096];
+                    int length;
+                    while ((length = input.read(buffer)) != -1) {
+                        stream.write(buffer, 0, length);
+                    }
+                } catch (IOException ignored) {
+                    // A reader can close early after testing whether the document is empty.
+                }
+            });
         }
         if (!"r".equals(mode) && name.startsWith("fail-")) {
             // Simulate damage after opening, followed by a write error.
@@ -54,8 +75,11 @@ public final class SaveTestProvider extends ContentProvider {
         Bundle result = new Bundle();
         switch (method) {
             case "reset":
-                byte[] data = new byte[extras.getInt("length")];
-                Arrays.fill(data, (byte) 66);
+                byte[] data = extras.getByteArray("bytes");
+                if (data == null) {
+                    data = new byte[extras.getInt("length")];
+                    Arrays.fill(data, (byte) 66);
+                }
                 write(file(arg), data);
                 return result;
             case "size":
@@ -85,7 +109,15 @@ public final class SaveTestProvider extends ContentProvider {
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection,
-                        String[] selectionArgs, String sortOrder) { return null; }
+                        String[] selectionArgs, String sortOrder) {
+        String name = uri.getLastPathSegment();
+        if ("stale-size".equals(name) || "image".equals(name) || "bad-image".equals(name)) {
+            MatrixCursor rows = new MatrixCursor(new String[]{OpenableColumns.SIZE, OpenableColumns.DISPLAY_NAME});
+            rows.addRow(new Object[]{0L, name + ".png"});
+            return rows;
+        }
+        return null;
+    }
 
     @Override public Uri insert(Uri uri, ContentValues values) { return null; }
 

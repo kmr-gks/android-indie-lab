@@ -34,9 +34,10 @@ internal class JpegScan(header: ByteArray, private val progressive: Boolean) {
     private val mcuHigh = (height + 8 * vMax - 1) / (8 * vMax)
 
     val complete get() = components.all { it.levels[0] >= 0 }
+    val completeWithoutEoi get() = components.all { component -> component.levels.all { it == 0 } }
 
     fun copy(input: DataInputStream, output: DataOutputStream, header: ByteArray,
-             tables: Array<JpegHuffman?>, restartInterval: Int): Int {
+             tables: Array<JpegHuffman?>, restartInterval: Int) {
         val count = header.u8(0)
         val start = header.u8(1 + 2 * count)
         val end = header.u8(2 + 2 * count)
@@ -82,7 +83,7 @@ internal class JpegScan(header: ByteArray, private val progressive: Boolean) {
             for (x in 0 until across) {
                 if (restartInterval > 0 && mcu != 0 && mcu % restartInterval == 0) {
                     jpegCheck(readers.all { it.skip == 0 })
-                    jpegCheck(bits.marker() == 0xd0 + restart)
+                    jpegCheck(bits.restartMarker() == 0xd0 + restart)
                     output.writeShort(0xffd0 + restart)
                     restart = (restart + 1) % 8
                 }
@@ -98,7 +99,6 @@ internal class JpegScan(header: ByteArray, private val progressive: Boolean) {
             }
         }
         jpegCheck(readers.all { it.skip == 0 })
-        return bits.marker()
     }
 
     private class BlockReader(
@@ -220,14 +220,13 @@ internal class JpegBits(private val source: DataInputStream, private val target:
         return value
     }
 
-    fun marker(): Int {
+    fun restartMarker(): Int {
         available = 0
         jpegCheck(source.readUnsignedByte() == 0xff)
         var code = source.readUnsignedByte()
         var fill = 0
         while (code == 0xff) {
             if (fill++ % 65536 == 0) checkpoint()
-            target.write(0xff)
             code = source.readUnsignedByte()
         }
         jpegCheck(code != 0)
