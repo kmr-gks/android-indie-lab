@@ -1,0 +1,14 @@
+include ':pollution-study', ':energy-manager', ':qualification-learning', ':color-sort-factory'
+project(':pollution-study').projectDir = file('apps/pollution-study')
+project(':energy-manager').projectDir = file('apps/energy-manager')
+project(':qualification-learning').projectDir = file('shared/qualification-learning')
+project(':color-sort-factory').projectDir = file('apps/color-sort-factory')
+include ':roll-escape', ':game-ui'
+project(':roll-escape').projectDir = file('apps/roll-escape')
+project(':game-ui').projectDir = file('shared/game-ui')
+include ':water-calculator'
+project(':water-calculator').projectDir = file('apps/water-calculator')
+include ':booklet-maker'
+project(':booklet-maker').projectDir = file('apps/booklet-maker')
+include ':denken3-calculation'
+project(':denken3-calculation').projectDir = file('apps/denken3-calculation')

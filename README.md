@@ -32,9 +32,9 @@ GitHub Actions は全ブランチへの push で `./gradlew lintDebug` を実行
 
 ## リリース
 
-`main` にマージした PR の変更が `.md` ファイル、`docs/` 以下、`apps/*/google-play/` 以下だけなら、アプリのリリースは実行しません。文書とリリース対象のファイルを一緒に変更した場合は、該当するアプリのリリースを実行します。
+`main` にマージした PR に、各ワークフローの `paths` に該当する変更があるとリリースが実行されます。全アプリのワークフローは `settings.gradle` などの共通ビルド設定とリリース用スクリプトを対象にし、モジュール一覧の `modules.gradle`、文書、Google Play の掲載素材を対象外にしています。資格学習アプリ以外のワークフローでは、資格アプリ専用の Gradle 設定も対象外です。
 
-資格学習アプリのワークフローは、文書やゲーム専用ファイルなどを除いた変更がある場合に起動します。マージコミットから両資格学習アプリの署名済み APK と AAB を用途別にビルドし、両アプリの8ファイルの検証がすべて成功してから、アプリ別の GitHub Release に4ファイルずつ公開します。
+資格学習アプリのワークフローは、資格データ、共通の学習基盤、いずれかの資格アプリ、共通ビルド設定、リリース用スクリプト、またはワークフロー自身の変更を対象にします。共通の学習基盤の単体テストと計装テストは対象外です。マージコミットから両資格学習アプリの署名済み APK と AAB を用途別にビルドし、両アプリの8ファイルの検証がすべて成功してから、アプリ別の GitHub Release に4ファイルずつ公開します。
 
 | アプリ | Release の名前 | タグ |
 | --- | --- | --- |
@@ -73,7 +73,8 @@ GitHub はフォークからの `pull_request` に署名用 Secrets を渡さな
 
 - [共通の学習基盤](shared/qualification-learning)に出題・採点・履歴・画面を置きます。
 - [資格データ](content/qualifications)に資格ID、科目、問題と解説を置きます。ファイル名は資格IDに合わせ、五択の `correctAnswer` は0始まりで指定します。公開用の問題は人による確認後に `reviewStatus` を `verified` に更新します。現在の27問（公害防止管理者は五択6問、エネルギー管理士は五択14問と空欄大問7問）は本アプリ用に独自に作成した問題です。
-- 各アプリの `build.gradle` にアプリ ID とデータフォルダを指定し、`study_app.json` に収録資格 ID とポリシー URL を指定します。別アプリも [Gradle 共通設定](gradle/qualification-app.gradle)、共通マニフェスト、ランチャー定義と学習基盤を利用できます。表示名・アイコンの色と図柄・収録データをアプリに置き、リリースするアプリは [ワークフロー](.github/workflows/release-on-merge.yml)の一覧に追加します。共通基盤は複数資格の収録にも対応しています。
+- 新しいアプリのモジュール名とディレクトリは [modules.gradle](modules.gradle) の `include` と `projectDir` に追加します。モジュールを追加する最初の PR にリリース用のワークフロー設定も含めます。
+- 各アプリの `build.gradle` にアプリ ID とデータフォルダを指定し、`study_app.json` に収録資格 ID とポリシー URL を指定します。別アプリも [Gradle 共通設定](gradle/qualification-app.gradle)、共通マニフェスト、ランチャー定義と学習基盤を利用できます。表示名・アイコンの色と図柄・収録データをアプリに置き、リリースするアプリは [ワークフロー](.github/workflows/release-on-merge.yml)の `paths` と `QUALIFICATION_APPS` に追加します。共通基盤は複数資格の収録にも対応しています。
 
 科目名は各試験の実施団体の資料を参照しました。[産業環境管理協会の国家試験案内](https://www.jemai.or.jp/polconman/examination/past.html)・[省エネルギーセンターの受験の手引](https://www.eccj.or.jp/mgr1/test_guide/test_guide.pdf)
 

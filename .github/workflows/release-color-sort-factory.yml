@@ -17,6 +17,8 @@ on:
       - 'settings.gradle'
       - 'gradle.properties'
       - 'gradle/**'
+      - '!gradle/qualification-app.gradle'
+      - '!gradle/qualification-app/**'
       - 'gradlew'
       - 'gradlew.bat'
       - '!**.md'

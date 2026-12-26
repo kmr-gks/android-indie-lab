@@ -34,7 +34,7 @@ class StudyHistoryTest {
         createVersionOne()
         val originalIndex = openLegacy().use { indexSchema(it) }
 
-        StudyHistory(context, legacyName).use { history ->
+        StudyHistory(context, legacyName).withHistory { history ->
             assertEquals(legacyAttemptsFor("water"), history.forQualification("water"))
             assertEquals(legacyAttemptsFor("energy"), history.forQualification("energy"))
             val migrated = history.readableDatabase
@@ -50,7 +50,7 @@ class StudyHistoryTest {
                 assertEquals(0, it.getInt(0))
             }
 
-            StudyHistory(context, freshName).use { fresh ->
+            StudyHistory(context, freshName).withHistory { fresh ->
                 val created = fresh.readableDatabase
                 assertEquals(2, created.version)
                 assertEquals(schemaRows(created, "PRAGMA table_info(attempts)"), schemaRows(migrated, "PRAGMA table_info(attempts)"))
@@ -69,7 +69,7 @@ class StudyHistoryTest {
                 throw SQLiteException("Simulated failure after adding blank_result")
             }
         }
-        failingHistory.use {
+        failingHistory.withHistory {
             val failure = assertThrows(SQLiteException::class.java) { it.writableDatabase }
             assertEquals("Simulated failure after adding blank_result", failure.message)
         }
@@ -79,7 +79,7 @@ class StudyHistoryTest {
             assertEquals(legacyAttempts, storedRows(db))
             assertEquals(originalSchema, schemaRows(db, "PRAGMA table_info(attempts)"))
         }
-        StudyHistory(context, legacyName).use { history ->
+        StudyHistory(context, legacyName).withHistory { history ->
             assertEquals(legacyAttemptsFor("water"), history.forQualification("water"))
         }
     }
@@ -89,7 +89,7 @@ class StudyHistoryTest {
         createVersionOne()
         openLegacy().use { it.version = 3 }
 
-        StudyHistory(context, legacyName).use { history ->
+        StudyHistory(context, legacyName).withHistory { history ->
             assertThrows(SQLiteException::class.java) { history.writableDatabase }
         }
         openLegacy().use { db ->
@@ -106,7 +106,7 @@ class StudyHistoryTest {
         val full = BlankResult.Scored(listOf(BlankAnswer(1, "a", "a"), BlankAnswer(max, "b", "b")))
         val partialAttempt = Attempt("water", "blank", false, 124L, partial)
         val fullAttempt = Attempt("water", "blank", true, 125L, full)
-        StudyHistory(context, freshName).use { history ->
+        StudyHistory(context, freshName).withHistory { history ->
             history.save(fiveChoice)
             history.save(partialAttempt)
             history.save(fullAttempt)
@@ -125,7 +125,7 @@ class StudyHistoryTest {
                 assertEquals(false, unanswered.getBoolean("isCorrect"))
             }
         }
-        StudyHistory(context, freshName).use { history ->
+        StudyHistory(context, freshName).withHistory { history ->
             val attempts = history.forQualification("water")
             assertEquals(listOf(fullAttempt, partialAttempt, fiveChoice), attempts)
             assertEquals(HistorySummary(4, 5, 0), attempts.summarizeScores())
@@ -137,7 +137,7 @@ class StudyHistoryTest {
         val fiveChoice = Attempt("water", "five", false, 123L)
         val score = BlankResult.Scored(listOf(BlankAnswer(1, "a", "a")))
         val blank = Attempt("water", "blank", true, 124L, score)
-        StudyHistory(context, freshName).use { history ->
+        StudyHistory(context, freshName).withHistory { history ->
             history.save(fiveChoice)
             history.save(blank)
             val corrupt = listOf(
@@ -163,6 +163,14 @@ class StudyHistoryTest {
                 attempts,
             )
             assertEquals(HistorySummary(1, 2, corrupt.size), attempts.summarizeScores())
+        }
+    }
+
+    private inline fun StudyHistory.withHistory(block: (StudyHistory) -> Unit) {
+        try {
+            block(this)
+        } finally {
+            close()
         }
     }
 

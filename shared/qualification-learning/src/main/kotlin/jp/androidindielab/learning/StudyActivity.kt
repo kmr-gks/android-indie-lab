@@ -1,5 +1,6 @@
 package jp.androidindielab.learning
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
@@ -12,6 +13,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.format.DateUtils
@@ -220,15 +222,16 @@ class StudyActivity : Activity() {
     }
 
     private fun showQuestion(current: Qualification, study: SubjectStudy, revealResult: Boolean) {
-        val question = study.current.question
+        val item = study.current
+        val question = item.question
         val subject = current.subjects.first { it.id == question.subjectId }
         startPage(subject.name, "${current.name}  ・  ${study.index + 1} / ${study.total} 問")
         if (!question.isReviewed) text("検証用の問題", size = 13f, color = MUTED, top = 10)
-        when (val item = study.current) {
-            is QuestionStudy.Choice -> showChoiceQuestion(item.session, revealResult)
-            is QuestionStudy.Blanks -> showBlankQuestion(item, revealResult) { submitAnswer { item.session.submit() } }
+        when (item) {
+            is QuestionStudy.Choice -> showChoiceQuestion(item, revealResult)
+            is QuestionStudy.Blanks -> showBlankQuestion(item, revealResult) { submitAnswer(item) { item.session.submit() } }
         }
-        if (study.current.isSubmitted) {
+        val advance = if (item.isSubmitted) {
             action(if (study.hasNext) "次の問題" else "学習を終える") {
                 selectedChoice = null
                 if (study.hasNext) {
@@ -240,13 +243,26 @@ class StudyActivity : Activity() {
                 }
                 render()
             }
+        } else {
+            null
         }
-        action("科目一覧へ", primary = false, onClick = ::openSubjects)
+        val subjects = action("科目一覧へ", primary = false, onClick = ::openSubjects)
+        if (revealResult) {
+            val ignoreTapsUntil = SystemClock.uptimeMillis() + RESULT_TAP_DELAY_MS
+            advance?.ignoreTouchesUntil(ignoreTapsUntil)
+            subjects.ignoreTouchesUntil(ignoreTapsUntil)
+        }
     }
 
-    private fun showChoiceQuestion(study: StudySession, revealResult: Boolean) {
-        val question = study.question
-        val answer = study.answer
+    // Consume the entire touch gesture. Normal touches and accessibility clicks use Button's click handling.
+    @SuppressLint("ClickableViewAccessibility")
+    private fun Button.ignoreTouchesUntil(deadline: Long) {
+        setOnTouchListener { _, event -> event.downTime < deadline }
+    }
+
+    private fun showChoiceQuestion(study: QuestionStudy.Choice, revealResult: Boolean) {
+        val question = study.session.question
+        val answer = study.session.answer
         text(question.prompt, size = 20f, bold = true, top = 10)
         if (answer == null) {
             showChoices(study)
@@ -267,9 +283,9 @@ class StudyActivity : Activity() {
         }
     }
 
-    private fun showChoices(study: StudySession) {
+    private fun showChoices(study: QuestionStudy.Choice) {
         val group = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
-        study.question.choices.forEachIndexed { index, choice ->
+        study.session.question.choices.forEachIndexed { index, choice ->
             val option = RadioButton(this).apply {
                 id = View.generateViewId()
                 tag = index
@@ -287,7 +303,7 @@ class StudyActivity : Activity() {
 
         val submit = action("回答する") {
             val choice = selectedChoice ?: return@action
-            submitAnswer { study.submit(choice) }
+            submitAnswer(study) { study.session.submit(choice) }
         }
         submit.isEnabled = selectedChoice != null
         group.setOnCheckedChangeListener { _, checkedId ->
@@ -296,7 +312,8 @@ class StudyActivity : Activity() {
         }
     }
 
-    private fun submitAnswer(save: () -> Unit) {
+    private fun submitAnswer(question: QuestionStudy, save: () -> Unit) {
+        if (study?.current !== question || question.isSubmitted) return
         try {
             save()
         } catch (exception: SQLiteException) {
@@ -331,7 +348,28 @@ class StudyActivity : Activity() {
             }
         }
         action("科目一覧へ", primary = false, onClick = ::openSubjects)
+        if (attempts.isEmpty()) return
+
         val questions = current.questions.associateBy { it.id }
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        add(rows, 0)
+        val more = action("さらに表示", primary = false)
+        var displayed = 0
+        fun appendNextPage() {
+            val end = displayed + minOf(HISTORY_PAGE_SIZE, attempts.size - displayed)
+            appendHistoryRows(rows, attempts.subList(displayed, end), questions)
+            displayed = end
+            more.visibility = if (displayed < attempts.size) View.VISIBLE else View.GONE
+        }
+        more.setOnClickListener { appendNextPage() }
+        appendNextPage()
+    }
+
+    private fun appendHistoryRows(
+        rows: LinearLayout,
+        attempts: List<Attempt>,
+        questions: Map<String, StudyQuestion>,
+    ) {
         attempts.forEach { attempt ->
             val date = DateUtils.formatDateTime(this, attempt.answeredAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
             val (label, color) = when (val result = attempt.blankResult) {
@@ -346,9 +384,12 @@ class StudyActivity : Activity() {
                 }
                 BlankResult.Unreadable -> "成績を読み込めませんでした" to MUTED
             }
-            text("$label  ・  $date", size = 13f, color = color, top = 16)
+            text("$label  ・  $date", size = 13f, color = color, top = 16, parent = rows)
             val question = questions[attempt.questionId]
-            text(if (question is BlankQuestion) question.displayPrompt() else question?.prompt ?: attempt.questionId)
+            text(
+                if (question is BlankQuestion) question.displayPrompt() else question?.prompt ?: attempt.questionId,
+                parent = rows,
+            )
         }
     }
 
@@ -411,13 +452,14 @@ class StudyActivity : Activity() {
         bold: Boolean = false,
         color: Int = INK,
         top: Int = 6,
+        parent: LinearLayout = page,
     ): TextView = TextView(this).apply {
         text = label
         textSize = size
         setTextColor(color)
         setLineSpacing(dp(4).toFloat(), 1f)
         if (bold) setTypeface(typeface, Typeface.BOLD)
-        add(this, top)
+        add(this, top, parent)
     }
 
     internal fun action(label: String, primary: Boolean = true, onClick: (() -> Unit)? = null): Button =
@@ -441,14 +483,16 @@ class StudyActivity : Activity() {
             add(this, 12)
         }
 
-    private fun add(view: View, top: Int) {
+    private fun add(view: View, top: Int, parent: LinearLayout = page) {
         view.useJapaneseGlyphs()
-        page.addView(view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) })
+        parent.addView(view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) })
     }
 
     internal fun dp(value: Int): Int = (resources.displayMetrics.density * value).roundToInt()
 
     internal companion object {
+        private const val RESULT_TAP_DELAY_MS = 500L
+        private const val HISTORY_PAGE_SIZE = 50
         const val LAST_QUALIFICATION = "last_qualification"
         const val ACCENT = 0xFF10665B.toInt()
         const val INK = 0xFF1A2B28.toInt()

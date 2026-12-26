@@ -37,6 +37,19 @@ class StudySessionTest {
     }
 
     @Test
+    fun leavesAnswerUnsubmittedWhenSavingFailsAndAllowsRetry() {
+        history.failSave = true
+        assertThrows(IllegalStateException::class.java) { session.submit(1) }
+        assertNull(session.answer)
+        assertTrue(history.attempts.isEmpty())
+
+        history.failSave = false
+        session.submit(1)
+        assertEquals(1, session.answer)
+        assertEquals(listOf(Attempt("qualification", "first", true, 123L)), history.attempts)
+    }
+
+    @Test
     fun movesToNextQuestionOnlyAfterAnsweringAndClearsAnswer() {
         assertEquals(firstQuestion, session.question)
         assertEquals(0, session.index)
@@ -86,8 +99,10 @@ class StudySessionTest {
 
     private class RecordingHistory : History {
         val attempts = mutableListOf<Attempt>()
+        var failSave = false
 
         override fun save(attempt: Attempt) {
+            check(!failSave) { "Simulated save failure" }
             attempts.add(attempt)
         }
 
