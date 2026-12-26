@@ -14,6 +14,7 @@ import android.os.PatternMatcher
 import android.text.Spanned
 import android.text.TextPaint
 import android.view.View
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.RadioButton
@@ -87,6 +88,9 @@ class RestorationCheck : Instrumentation() {
         recreate()
         click("解答する")
         shot("answer")
+        pressDeviceBack()
+        checkDialogButton("続ける")
+        check(texts().any { it.startsWith("正答") })
         click("戻る")
         checkDialogButton("続ける")
         check(texts().any { it.startsWith("正答") })
@@ -198,6 +202,11 @@ class RestorationCheck : Instrumentation() {
         click("公式一覧")
         shot("formula-index")
         click("戻る")
+        click("公式一覧")
+        pressDeviceBack()
+        check(texts().containsAll(listOf("電験三種 計算ドリル", "10問に挑戦"))) {
+            "端末の戻るキーで公式一覧からホームに戻れません。"
+        }
         click("記録の消去")
         shot("clear-dialog")
         checkDialogButton("キャンセル")
@@ -212,6 +221,12 @@ class RestorationCheck : Instrumentation() {
         check(browser.hits == 1)
         removeMonitor(browser)
         shot("home-bottom")
+    }
+
+    private fun pressDeviceBack() {
+        sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        waitForIdleSync()
+        uiAutomation.waitForIdle(320, 5_000)
     }
 
     private fun checkDialogButton(text: String) {

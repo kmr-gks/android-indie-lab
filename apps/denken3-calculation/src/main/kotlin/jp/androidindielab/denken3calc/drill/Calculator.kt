@@ -17,6 +17,7 @@ internal enum class Key(val label: String, val spoken: String = label) {
 internal class Calculator {
     private val arithmetic = MathContext.DECIMAL128
     private val viewPrecision = MathContext(12, RoundingMode.HALF_UP)
+    private val decimalDisplayMinimum = BigDecimal("0.000001")
     private var entry = "0"
     private var value = BigDecimal.ZERO
     private var entering = false
@@ -157,8 +158,15 @@ internal class Calculator {
     private fun format(result: BigDecimal): String {
         val rounded = result.round(viewPrecision).stripTrailingZeros()
         if (rounded.signum() == 0) return "0"
-        val plain = rounded.toPlainString()
-        if (plain.count(Char::isDigit) <= 12) return plain
+        val magnitude = result.abs()
+        if (magnitude < BigDecimal.ONE) {
+            if (magnitude >= decimalDisplayMinimum || result.stripTrailingZeros().scale() <= 11) {
+                return result.setScale(11, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+            }
+        } else {
+            val plain = rounded.toPlainString()
+            if (plain.count(Char::isDigit) <= 12) return plain
+        }
         val exponent = rounded.precision() - rounded.scale() - 1
         return rounded.round(MathContext(8, RoundingMode.HALF_UP)).stripTrailingZeros().toString().let {
             if ('E' in it) it else "${rounded.scaleByPowerOfTen(-exponent).round(MathContext(8))}E$exponent"

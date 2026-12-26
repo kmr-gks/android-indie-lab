@@ -1,6 +1,6 @@
 # 電験三種 計算ドリルの Google Play 提出メモ
 
-端末の表示名とストア掲載名は「電験三種 計算ドリル」、通常版のアプリ ID は `jp.androidindielab.denken3calc` です。2026年12月25日にユーザーが表示名、掲載名、アプリ ID を確定しました。preview 版の ID は `jp.androidindielab.denken3calc.preview` です。[日本語の掲載文](store-listing.md)と[GitHub Release v0.1.3](https://github.com/kmr-gks/android-indie-lab/releases/tag/denken3-calculation-v0.1.3) の通常版の署名済み AAB を提出に使います。
+端末の表示名とストア掲載名は「電験三種 計算ドリル」、通常版のアプリ ID は `jp.androidindielab.denken3calc` です。2026年12月25日にユーザーが表示名、掲載名、アプリ ID を確定しました。preview 版の ID は `jp.androidindielab.denken3calc.preview` です。[日本語の掲載文](store-listing.md)と、この修正のマージ後に作られる次の GitHub Release（v0.1.4以降）の通常版の署名済み AAB を提出に使います。[v0.1.3](https://github.com/kmr-gks/android-indie-lab/releases/tag/denken3-calculation-v0.1.3) は、Android 13〜15の端末の戻る操作と電卓の小数表示に不具合があるため、提出対象外です。
 
 ## 提出前のチェックリスト
 
@@ -12,6 +12,8 @@
 - [x] 2026年12月25日、v0.1.3 の通常版 APK のアプリ ID が `jp.androidindielab.denken3calc`、versionCode が `3` であり、権限の宣言がないことを確認した。
 - [x] 2026年12月25日、v0.1.3 のアプリ内リンクからブラウザーが開くことと、公開ポリシーの URL が HTTP 200 を返すことを確認した。
 - [x] v0.1.3 の出題範囲と機能を掲載文・画像と照合した。4科目52種類の出題、内蔵電卓、解説、公式一覧、結果、復習の記載や画像は通常版の機能と一致する。
+- [ ] 提出予定の次のReleaseで、端末の戻る操作（ホームへの復帰と練習終了の確認）と、電卓の小数・指数表示を確認する。
+- [ ] 提出予定の次のReleaseの通常版 AAB・APK で、アプリ ID、versionCode、署名、権限宣言を確認する。
 - [ ] ユーザーが Play Console に掲載文、画像、ポリシー URL を登録し、対象年齢（18歳以上のみ）などの申告と日本のみの配信設定を行う。
 - [ ] アカウントに適用される[テスト要件](https://support.google.com/googleplay/android-developer/answer/14151465?hl=ja)を満たし、ユーザーが審査に提出する。
 
