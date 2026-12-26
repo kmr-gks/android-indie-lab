@@ -48,6 +48,11 @@ fun Activity.heading(value: CharSequence, size: Float = 20f, color: Int) = body(
     if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
 }
 
+private fun actionColors(enabled: Int, disabled: Int) = ColorStateList(
+    arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+    intArrayOf(disabled, enabled),
+)
+
 fun Activity.action(value: CharSequence, accent: Int, primary: Boolean = false, handler: () -> Unit) =
     Button(this, null, if (primary) android.R.attr.buttonStyle else android.R.attr.borderlessButtonStyle).apply {
         text = value
@@ -55,8 +60,9 @@ fun Activity.action(value: CharSequence, accent: Int, primary: Boolean = false, 
         minHeight = dp(48)
         minimumHeight = dp(48)
         textSize = 16f
-        setTextColor(if (primary) Color.WHITE else accent)
-        if (primary) backgroundTintList = ColorStateList.valueOf(accent)
+        val disabledText = 0xFF616161.toInt()
+        setTextColor(actionColors(if (primary) Color.WHITE else accent, disabledText))
+        if (primary) backgroundTintList = actionColors(accent, 0xFFE0E0E0.toInt())
         setOnClickListener { handler() }
     }
 
