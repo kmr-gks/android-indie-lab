@@ -46,14 +46,22 @@ internal class CalculationText(private val resources: TextResources) {
             resources.get(R.string.input_line, resources.get(R.string.field_dose_basis), resources.get(it.text))
         })
 
-        return listOf(
-            resources.get(content.name),
-            (listOf(resources.get(R.string.inputs)) + inputs).joinToString("\n"),
-            (listOf(resources.get(R.string.result)) + result.outputs.map { output(it.quantity) }).joinToString("\n"),
-            (listOf(resources.get(R.string.steps)) + steps(content, state, result)).joinToString("\n"),
-            resources.get(R.string.calculated_at, time),
-            resources.get(Notice.REFERENCE_VALUES.text),
-        ).joinToString("\n\n")
+        return buildList {
+            add(resources.get(content.name))
+            add((listOf(resources.get(R.string.inputs)) + inputs).joinToString("\n"))
+            add((listOf(resources.get(R.string.result)) + result.outputs.map { output(it.quantity) }).joinToString("\n"))
+            add((listOf(resources.get(R.string.steps)) + steps(content, state, result)).joinToString("\n"))
+            add(resources.get(R.string.calculated_at, time))
+            if (result.warnings.isNotEmpty()) {
+                val warningLines = listOf(resources.get(R.string.warning)) +
+                    result.warnings.map { warning(content, it) } + resources.get(R.string.warning_scope)
+                add(warningLines.joinToString("\n"))
+            }
+            if (Notice.CHECK_MIXING_SAFETY in result.notices) {
+                add(resources.get(Notice.CHECK_MIXING_SAFETY.text))
+            }
+            add(resources.get(Notice.REFERENCE_VALUES.text))
+        }.joinToString("\n\n")
     }
 
     fun error(error: InputError): String = when (error.kind) {
@@ -76,7 +84,8 @@ internal class CalculationText(private val resources: TextResources) {
             WarningKind.CONCENTRATION_ABOVE_RANGE -> R.string.warning_concentration
             WarningKind.DENSITY_OUTSIDE_RANGE -> R.string.warning_density
         }
-        return resources.get(template, resources.get(content.fieldLabel(field)), output(warning.quantity))
+        val value = withUnit(NumberFormat.formatExact(warning.quantity.value), warning.quantity.unit)
+        return resources.get(template, resources.get(content.fieldLabel(field)), value)
     }
 
     private fun withUnit(value: String, unit: MeasureUnit?): String {

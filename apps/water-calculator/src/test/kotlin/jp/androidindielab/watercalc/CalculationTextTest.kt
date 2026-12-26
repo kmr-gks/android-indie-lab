@@ -59,8 +59,7 @@ class CalculationTextTest {
 
         assertTrue(shared.startsWith("薬品注入量\n\n入力値\n流量 25.0000 m³/h"))
         assertTrue(shared.contains("注入率の基準 製品（薬液）として\n\n結果\n1.25 L/h\n20.83 mL/min\n\n途中式"))
-        assertTrue(shared.contains("計算日時 2026/12/25 13:30:00 JST"))
-        assertTrue(shared.endsWith("結果は参考値です。現場の管理基準、製品の表示とSDSを優先してください。"))
+        assertTrue(shared.endsWith("計算日時 2026/12/25 13:30:00 JST\n\n$MIXING_SAFETY\n\n$REFERENCE_VALUES"))
         assertFalse(shared.contains("unused"))
         assertFalse(shared.contains("有効成分基準の注入量"))
     }
@@ -74,19 +73,65 @@ class CalculationTextTest {
         val result = success(content, state)
         assertFalse(text.steps(content, state, result).any { it.startsWith("原液の濃度（mg/L）") })
         assertTrue(text.steps(content, state, result).contains("濃度の換算 5 g/L × 1,000 ＝ 5,000 mg/L"))
-        assertFalse(text.share(content, state, result, "12:00").contains("unused"))
+        val shared = text.share(content, state, result, "12:00")
+        assertTrue(shared.endsWith("計算日時 12:00\n\n$MIXING_SAFETY\n\n$REFERENCE_VALUES"))
+        assertFalse(shared.contains("unused"))
     }
 
-    @Test fun formatsInputErrorsAndWarningsInInternalUnits() {
+    @Test fun shareIncludesAllInputWarningsAndTheirScope() {
+        val content = content("bod_mlss_load")
+        val state = InputState(values = mapOf("bod" to "50,000.40", "flow" to "100", "volume" to "50", "mlss" to "499.96"))
+        val shared = text.share(content, state, success(content, state), "12:00")
+
+        assertEquals(
+            listOf(
+                "入力値と単位を確認してください",
+                "流入BOD 50,000.4 mg/L（入力確認の上限は50,000 mg/L）",
+                "MLSS 499.96 mg/L（入力確認の目安は500〜20,000 mg/L）",
+                "この範囲はアプリの入力確認用です。水質や運転の基準ではありません。",
+                "",
+                REFERENCE_VALUES,
+            ).joinToString("\n"),
+            shared.substringAfter("計算日時 12:00\n\n"),
+        )
+        assertFalse(shared.contains(MIXING_SAFETY))
+    }
+
+    @Test fun shareOmitsWarningsAndMixingNoticeForOrdinaryResult() {
+        val content = content("pollutant_load")
+        val state = InputState(values = mapOf("concentration" to "200", "flow" to "100"))
+        val shared = text.share(content, state, success(content, state), "12:00")
+
+        assertEquals(REFERENCE_VALUES, shared.substringAfter("計算日時 12:00\n\n"))
+        assertFalse(shared.contains("入力値と単位を確認してください"))
+        assertFalse(shared.contains(MIXING_SAFETY))
+    }
+
+    @Test fun formatsInputErrorsAndLabels() {
         assertEquals("24以下で入力してください。", text.error(InputError(InputErrorKind.ABOVE_MAXIMUM, BigDecimal("24"))))
         assertEquals("SV30（%）", text.inputLabel("SV30", MeasureUnit.VOLUME_PERCENT))
+    }
+
+    @Test fun mlssWarningsKeepUnroundedValuesInInternalUnits() {
         val content = content("svi")
-        val state = InputState(
-            values = mapOf("sv30" to "30", "mlss" to "0.4"),
-            units = mapOf("sv30" to MeasureUnit.VOLUME_PERCENT, "mlss" to MeasureUnit.G_PER_L),
+        val cases = listOf(
+            Triple("499.96", MeasureUnit.MG_PER_L, "MLSS 499.96 mg/L（入力確認の目安は500〜20,000 mg/L）"),
+            Triple("20,000.4", MeasureUnit.MG_PER_L, "MLSS 20,000.4 mg/L（入力確認の目安は500〜20,000 mg/L）"),
+            Triple("0.499960", MeasureUnit.G_PER_L, "MLSS 499.96 mg/L（入力確認の目安は500〜20,000 mg/L）"),
+            Triple("0.000000001", MeasureUnit.G_PER_L, "MLSS 0.000001 mg/L（入力確認の目安は500〜20,000 mg/L）"),
         )
+        for ((input, unit, expected) in cases) {
+            val state = InputState(values = mapOf("sv30" to "200", "mlss" to input), units = mapOf("mlss" to unit))
+            val warning = success(content, state).warnings.single()
+            assertEquals(expected, text.warning(content, warning))
+        }
+    }
+
+    @Test fun densityWarningKeepsUnroundedValue() {
+        val content = content("concentration_conversion")
+        val state = InputState(values = mapOf("value" to "1", "density" to "2.0001"))
         val warning = success(content, state).warnings.single()
-        assertEquals("MLSS 400 mg/L（入力確認の目安は500〜20,000 mg/L）", text.warning(content, warning))
+        assertEquals("密度 2.0001 g/mL（入力確認の目安は0.8〜2.0）", text.warning(content, warning))
     }
 
     @Test fun everyCalculatorAndInputHasACatalogEntry() {
@@ -105,6 +150,9 @@ class CalculationTextTest {
         content.calculator.calculate(state) as CalculationResult.Success
 
     companion object {
+        private const val MIXING_SAFETY = "この計算は、混ぜても安全なことを示すものではありません。混合の順序、発熱、有毒ガスの危険をSDSで確認してください。"
+        private const val REFERENCE_VALUES = "結果は参考値です。現場の管理基準、製品の表示とSDSを優先してください。"
+
         // Load the same templates used by Android without an Android runtime or a second copy of the strings.
         private val resources: TextResources by lazy {
             val xml = File("src/main/res/values/strings.xml")

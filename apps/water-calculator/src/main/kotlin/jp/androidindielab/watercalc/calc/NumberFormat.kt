@@ -11,8 +11,10 @@ object NumberFormat {
         if (value.abs() < thousand) value.round(significantDigits)
         else value.setScale(0, RoundingMode.HALF_UP)
 
-    fun format(value: BigDecimal): String {
-        val plain = round(value).stripTrailingZeros().toPlainString()
+    fun format(value: BigDecimal): String = formatExact(round(value))
+
+    internal fun formatExact(value: BigDecimal): String {
+        val plain = value.stripTrailingZeros().toPlainString()
         val sign = if (plain.startsWith('-')) "-" else ""
         val unsigned = plain.removePrefix("-")
         val integer = unsigned.substringBefore('.')
