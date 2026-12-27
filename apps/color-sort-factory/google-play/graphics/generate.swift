@@ -16,7 +16,7 @@ func color(_ rgb: UInt32) -> CGColor {
 }
 
 func writePNG(
-    _ name: String, width: Int, height: Int, alpha: CGImageAlphaInfo,
+    _ name: String, in output: URL = directory, width: Int, height: Int, alpha: CGImageAlphaInfo,
     draw: (CGContext, CGRect) -> Void
 ) {
     guard let context = CGContext(
@@ -28,7 +28,7 @@ func writePNG(
     context.scaleBy(x: 1, y: -1)
     draw(context, CGRect(x: 0, y: 0, width: width, height: height))
 
-    let url = directory.appendingPathComponent(name)
+    let url = output.appendingPathComponent(name)
     guard let image = context.makeImage(),
           let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)
     else { fatalError("Cannot create image for \(name)") }
@@ -56,36 +56,6 @@ func polygon(_ context: CGContext, _ points: [CGPoint], _ rgb: UInt32) {
 }
 
 let ink: UInt32 = 0x101A24
-
-writePNG("icon-512.png", width: 512, height: 512, alpha: .premultipliedLast) { context, bounds in
-    // The legacy launcher's 108-unit mark at its original scale, with a full-bleed background for Play.
-    fill(context, bounds, ink)
-    context.scaleBy(x: bounds.width / 108, y: bounds.height / 108)
-    context.translateBy(x: 54, y: 54)
-    context.scaleBy(x: 1.5, y: 1.5)
-    context.translateBy(x: -54, y: -54)
-
-    fill(context, CGRect(x: 32, y: 66, width: 44, height: 8), 0x405D72)
-    context.setStrokeColor(color(0xE0EAF0))
-    context.setLineWidth(4)
-    for (left, right) in [(35.0, 54.0), (61.0, 73.0)] {
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: left, y: 43))
-        path.addLine(to: CGPoint(x: left, y: 60))
-        path.addQuadCurve(to: CGPoint(x: left + 5, y: 65), control: CGPoint(x: left, y: 65))
-        path.addLine(to: CGPoint(x: right - 5, y: 65))
-        path.addQuadCurve(to: CGPoint(x: right, y: 60), control: CGPoint(x: right, y: 65))
-        path.addLine(to: CGPoint(x: right, y: 43))
-        context.addPath(path)
-        context.strokePath()
-    }
-    circle(context, x: 44.5, y: 37.5, radius: 5.5, rgb: 0xFFCF64)
-    circle(context, x: 44.5, y: 54, radius: 6, rgb: 0xFFCF64)
-    polygon(context, [CGPoint(x: 67.5, y: 48), CGPoint(x: 73.5, y: 59), CGPoint(x: 61.5, y: 59)], 0x79DBEF)
-    for x in [36, 51, 66] {
-        fill(context, CGRect(x: x, y: 69, width: 5, height: 2), ink)
-    }
-}
 
 // Colors and glyph geometry from FactoryBoard.BallPainter.
 enum Ball: UInt32 {
@@ -188,4 +158,51 @@ writePNG("feature-graphic.png", width: 1024, height: 500, alpha: .noneSkipLast) 
     circle(context, x: 791, y: 184, radius: 3, rgb: 0x9EBCCA)
     circle(context, x: 804, y: 196, radius: 3, rgb: 0x9EBCCA)
     Ball.red.draw(context, x: 740, y: 165)
+}
+
+if CommandLine.arguments.contains("--site") {
+    let iconURL = directory.appendingPathComponent("icon-512.png")
+    guard let iconSource = CGImageSourceCreateWithURL(iconURL as CFURL, nil),
+          let launcher = CGImageSourceCreateImageAtIndex(iconSource, 0, nil)
+    else { fatalError("Run python3 tools/app-icons/generate.py first") }
+
+    func icon(_ context: CGContext, in rect: CGRect) {
+        let radius = rect.width * 0.22
+        context.saveGState()
+        context.addPath(CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
+        context.clip()
+        context.translateBy(x: rect.minX, y: rect.maxY)
+        context.scaleBy(x: 1, y: -1)
+        context.interpolationQuality = .high
+        context.draw(launcher, in: CGRect(origin: .zero, size: rect.size))
+        context.restoreGState()
+    }
+
+    func label(_ context: CGContext, _ value: String, x: CGFloat, baseline: CGFloat, size: CGFloat, rgb: UInt32,
+               font: String = "HelveticaNeue") {
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: value, attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName(font as CFString, size, nil),
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(rgb)
+        ]))
+        context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+        context.textPosition = CGPoint(x: x, y: baseline)
+        CTLineDraw(line, context)
+    }
+
+    let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: temporary) }
+    writePNG("privacy.png", in: temporary, width: 1200, height: 630, alpha: .noneSkipLast) { context, bounds in
+        fill(context, bounds, 0x132C3D)
+        icon(context, in: CGRect(x: 72, y: 193, width: 244, height: 244))
+        label(context, "Privacy Policy", x: 360, baseline: 347, size: 84, rgb: 0xFFFFFF)
+    }
+    let assets = directory.appendingPathComponent("../../../../site/assets").standardizedFileURL
+    let command = Process()
+    command.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    command.arguments = ["cwebp", "-quiet", "-q", "88", temporary.appendingPathComponent("privacy.png").path,
+                         "-o", assets.appendingPathComponent("color-sort-factory-privacy-share.webp").path]
+    try command.run()
+    command.waitUntilExit()
+    guard command.terminationStatus == 0 else { fatalError("Cannot write the privacy share image") }
 }

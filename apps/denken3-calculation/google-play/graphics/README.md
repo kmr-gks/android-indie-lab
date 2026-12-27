@@ -12,10 +12,17 @@
 
 作業用ポートを指定し、AVD名を確認してから `adb -s emulator-<port> exec-out screencap -p` で保存します。保存時は RGB に変換し、アルファなし24ビット PNG にします。スクリーンショットの合成、切り抜き、リサイズは行いません。出題の数値は撮影時と異なることがあります。
 
-リポジトリのルートで次を実行すると、ランチャーの図柄に合わせた512×512 pxのアイコンと、既存のスクリーンショットを使った1024×500 pxのフィーチャー グラフィックを再生成できます。
+## アイコン・フィーチャー グラフィック・サイト画像
+
+カラーの原画は [icon.svg](icon.svg)、テーマアイコンの単色原画は [icon-monochrome.svg](icon-monochrome.svg) です。
+
+macOS で Python 3、Swift、`cwebp` を使います。リポジトリのルートで次を実行します。
 
 ```sh
-swift apps/denken3-calculation/google-play/graphics/generate.swift
+python3 tools/app-icons/generate.py
+swift apps/denken3-calculation/google-play/graphics/generate.swift --site
 ```
 
-`cwebp` が使える環境では、末尾に `--site` を付けると、サイト用のアイコン、画面写真、1200×630 pxの共有画像2枚も再生成できます。
+最初のコマンドは7アプリの Android リソース、Google Play 用の `icon-512.png`、サイト用の144×144 pxのアイコンを生成します。`--check` を付けると、Android の生成済み XML を照合できます。
+
+`--site` を付けると、フィーチャー グラフィックに加え、サイト用の共有画像と画面写真の WebP も生成します。 共有画像の寸法は1200×630 pxです。

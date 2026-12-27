@@ -8,6 +8,8 @@ apps/<app>/google-play/
 ├── submission-notes.md
 └── graphics/
     ├── README.md
+    ├── icon.svg
+    ├── icon-monochrome.svg
     ├── icon-512.png
     ├── feature-graphic.png
     └── screenshots/

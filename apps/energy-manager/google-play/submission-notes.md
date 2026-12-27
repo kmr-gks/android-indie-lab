@@ -57,6 +57,8 @@
 
 [アイコン](graphics/icon-512.png)、[フィーチャー グラフィック](graphics/feature-graphic.png)、[スクリーンショット](graphics/screenshots/)を登録する。
 
+フィーチャー グラフィックの代替テキスト案は「エネルギー管理士のタイトルと、「MPa」表記のある圧力計のアイコン」。
+
 撮影条件と再生成手順は[画像の README](graphics/README.md)を参照。画像の規格は[画像の要件](../../../docs/google-play/README.md#画像の要件)を参照。
 
 ## 提出前の確認
