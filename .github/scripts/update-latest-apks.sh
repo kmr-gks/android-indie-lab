@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo=${GH_REPO:?Set GH_REPO to owner/repository}
 tag=latest-apk
-title='最新APK'
+title='最新版のAPKとAAB'
 release_api="repos/$repo/releases"
 release_url="https://github.com/$repo/releases"
 download_url="$release_url/download/$tag"
@@ -19,13 +19,13 @@ current=$(jq -ce --arg tag "$tag" '
   | if length > 1 then error("Multiple releases found for " + $tag) else first // {} end
 ' <<< "$releases")
 
-notes='| アプリ | 版 | 通常版 | preview 版 |
-| --- | --- | --- | --- |'
+notes='| アプリ | 版 | 通常APK | preview APK | AAB |
+| --- | --- | --- | --- | --- |'
 asset_names=()
 source_tags=()
 source_names=()
 
-# Validate every source APK before making any changes to the release.
+# Validate every source asset before making any changes to the release.
 while IFS='|' read -r module app_name normal_suffix; do
   source_release=$(jq -ce --arg prefix "$module-v" '
     map(select(.draft == false and .prerelease == false)
@@ -38,16 +38,11 @@ while IFS='|' read -r module app_name normal_suffix; do
   source_tag=$(jq -r '.tag_name' <<< "$source_release")
   version=$(jq -r '.version' <<< "$source_release")
 
-  for suffix in "$normal_suffix" -preview; do
-    source_name="$module-$version$suffix.apk"
+  while IFS='|' read -r source_name asset_name; do
     source_asset=$(jq -ce --arg name "$source_name" '
       .assets[] | select(.name == $name and .state == "uploaded" and .size > 0)
-    ' <<< "$source_release") || fail "Missing, incomplete or empty APK in $source_tag: $source_name"
+    ' <<< "$source_release") || fail "Missing, incomplete or empty asset in $source_tag: $source_name"
 
-    asset_name="$module.apk"
-    if [[ "$suffix" == -preview ]]; then
-      asset_name="$module-preview.apk"
-    fi
     index=${#asset_names[@]}
     asset_names+=("$asset_name")
     digest=$(jq -r '.digest // empty' <<< "$source_asset")
@@ -58,9 +53,13 @@ while IFS='|' read -r module app_name normal_suffix; do
     fi
     source_tags[index]=$source_tag
     source_names[index]=$source_name
-  done
+  done <<ASSETS
+$module-$version$normal_suffix.apk|$module.apk
+$module-$version-preview.apk|$module-preview.apk
+$module-$version$normal_suffix.aab|$module.aab
+ASSETS
 
-  notes+=$'\n'"| $app_name | [$version]($release_url/tag/$source_tag) | [APK]($download_url/$module.apk) | [APK]($download_url/$module-preview.apk) |"
+  notes+=$'\n'"| $app_name | [$version]($release_url/tag/$source_tag) | [APK]($download_url/$module.apk) | [APK]($download_url/$module-preview.apk) | [AAB]($download_url/$module.aab) |"
 done <<'APPS'
 pollution-study|公害防止管理者 水質 問題演習|-play
 energy-manager|エネルギー管理士 問題演習|-play
@@ -81,7 +80,7 @@ if (( ${#source_names[@]} == 0 )) && [[ -z "$extra_asset_ids" ]] &&
   ' <<< "$current" > /dev/null; then
   if latest=$(gh api "$release_api/latest" --jq '.tag_name' 2>&1); then
     if [[ "$latest" == "$tag" ]]; then
-      echo "Release $tag already has the expected APKs and is Latest"
+      echo "Release $tag already has the expected APKs and AABs and is Latest"
       exit 0
     fi
   elif [[ "$latest" != *'HTTP 404'* ]]; then
@@ -89,7 +88,7 @@ if (( ${#source_names[@]} == 0 )) && [[ -z "$extra_asset_ids" ]] &&
   fi
 fi
 
-# Stage all changed APKs before replacing any published download.
+# Stage all changed assets before replacing any published download.
 temp_dir=$(mktemp -d)
 trap 'rm -rf "$temp_dir"' EXIT
 upload_paths=()
@@ -97,7 +96,7 @@ for i in "${!source_names[@]}"; do
   source_name=${source_names[i]}
   path="$temp_dir/${asset_names[i]}"
   gh release download "${source_tags[i]}" --pattern "$source_name" --output "$path"
-  [[ -s "$path" ]] || fail "Downloaded an empty APK: $source_name"
+  [[ -s "$path" ]] || fail "Downloaded an empty asset: $source_name"
   upload_paths+=("$path")
 done
 
