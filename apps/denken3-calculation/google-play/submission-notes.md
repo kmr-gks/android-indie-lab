@@ -1,8 +1,8 @@
 # 電験三種 計算ドリルの Google Play 提出メモ
 
-端末の表示名とストア掲載名は「電験三種 計算ドリル」、通常版のアプリ ID は `jp.androidindielab.denken3calc` です。2026年12月25日にユーザーが表示名、掲載名、アプリ ID を確定しました。preview 版の ID は `jp.androidindielab.denken3calc.preview` です。[日本語の掲載文](store-listing.md)と、この修正のマージ後に作られる次の GitHub Release（v0.1.4以降）の通常版の署名済み AAB を提出に使います。[v0.1.3](https://github.com/kmr-gks/android-indie-lab/releases/tag/denken3-calculation-v0.1.3) は、Android 13〜15の端末の戻る操作と電卓の小数表示に不具合があるため、提出対象外です。
+端末の表示名とストア掲載名は「電験三種 計算ドリル」、通常版のアプリ ID は `jp.androidindielab.denken3calc` です。2026年12月25日にユーザーが表示名、掲載名、アプリ ID を確定しました。preview 版の ID は `jp.androidindielab.denken3calc.preview` です。[日本語の掲載文](store-listing.md)と通常版 v0.1.6 の署名済み AAB を提出し、2026年12月27日に [Google Play](https://play.google.com/store/apps/details?id=jp.androidindielab.denken3calc) で公開されました。[v0.1.3](https://github.com/kmr-gks/android-indie-lab/releases/tag/denken3-calculation-v0.1.3) は、Android 13〜15の端末の戻る操作と電卓の小数表示に不具合があるため、提出対象外です。
 
-## 提出前のチェックリスト
+## 提出・公開の確認記録
 
 - [x] 2026年12月25日にユーザーが[例題52問](../../../docs/denken3-calculation/question-review.md)の内容を確認し、全問の公開を了承した。52ひな型を `verified` にした。
 - [x] 表示名・掲載名「電験三種 計算ドリル」とアプリ ID `jp.androidindielab.denken3calc` は2026年12月25日にユーザーが確定した。
@@ -12,10 +12,10 @@
 - [x] 2026年12月25日、v0.1.3 の通常版 APK のアプリ ID が `jp.androidindielab.denken3calc`、versionCode が `3` であり、権限の宣言がないことを確認した。
 - [x] 2026年12月25日、v0.1.3 のアプリ内リンクからブラウザーが開くことと、公開ポリシーの URL が HTTP 200 を返すことを確認した。
 - [x] v0.1.3 の出題範囲と機能を掲載文・画像と照合した。4科目52種類の出題、内蔵電卓、解説、公式一覧、結果、復習の記載や画像は通常版の機能と一致する。
-- [ ] 提出予定の次のReleaseで、端末の戻る操作（ホームへの復帰と練習終了の確認）と、電卓の小数・指数表示を確認する。
-- [ ] 提出予定の次のReleaseの通常版 AAB・APK で、アプリ ID、versionCode、署名、権限宣言を確認する。
-- [ ] ユーザーが Play Console に掲載文、画像、ポリシー URL を登録し、対象年齢（18歳以上のみ）などの申告と日本のみの配信設定を行う。
-- [ ] アカウントに適用される[テスト要件](https://support.google.com/googleplay/android-developer/answer/14151465?hl=ja)を満たし、ユーザーが審査に提出する。
+- [x] 2026年12月26日、v0.1.4 の公開版 APK を API 37 のエミュレーターで動かし、端末の戻る操作（ホームへの復帰と練習終了の確認）、電卓の小数表示（1÷3、√）、v0.1.3 からの更新時の学習記録の保持を確認した。同日、ユーザーが実機で戻る操作を確認し、問題はなかった。指数表示は単体テストで確認済みで、公開版の画面では未確認。
+- [x] 2026年12月27日、v0.1.6 の公開版 APK のアプリ ID が `jp.androidindielab.denken3calc`、versionCode が `6`、versionName が `0.1.6` で、権限の宣言がないことを確認した。APK と AAB は v0.1.4 と同じ証明書で署名されていた。v0.1.6 はエミュレーターと実機での動作が未確認。v0.1.4 からのアプリの変更は共通ボタンの無効状態の配色のみで、[PR #68](https://github.com/kmr-gks/android-indie-lab/pull/68) で API 24 と API 37 の表示を確認した。
+- [x] 2026年12月27日にユーザーから審査への提出と公開の報告を受けた。Play Console での個々の申告内容は未確認。
+- [x] 2026年12月27日、Google Play での公開を確認した。
 
 ## 申告の根拠
 
