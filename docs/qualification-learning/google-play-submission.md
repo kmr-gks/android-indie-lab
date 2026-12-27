@@ -6,6 +6,7 @@
 
 | 項目 | 回答の根拠と提出時の扱い |
 | --- | --- |
+| 政府関連の情報 | 国家資格を扱うため、詳しい説明に `.go.jp` の情報源の URL と、国・行政機関・試験実施団体を代表しない旨を必ず書く。行政アプリの申告は「いいえ」。[政府関連の情報を提供するアプリの要件](https://support.google.com/googleplay/android-developer/answer/9514050?hl=ja) |
 | データセーフティ | 提出ビルドが現行の実装と同じなら、アプリによるデータの収集・共有は「なし」。学習履歴はアプリ専用の SQLite に保存し、解答中の状態は Android の画面状態に保持される。問題は同梱 JSON から読み込む。アプリと学習モジュールのマニフェストに通信権限の宣言はなく、コードに通信・送信処理はない。配布用の依存は共通学習モジュール、Kotlin 標準ライブラリとそのアノテーション依存。JUnit、外部の org.json、AndroidX Test Runner はテスト用。端末内処理のみでもフォームとポリシー URL は必要。内部テストのみに限定される場合はフォームの例外がある。[データセーフティ](https://support.google.com/googleplay/android-developer/answer/10787469?hl=ja) |
 | 保存・削除・バックアップ | Android 設定でアプリのストレージを消去するか、アンインストールすると端末内のデータが削除される。アカウントの作成機能がないため、アカウント削除フローは対象外。マニフェストは `android:allowBackup="false"`。Android 12 以降の一部端末では OS の端末間移行が行われる場合がある。[ユーザーデータ](https://support.google.com/googleplay/android-developer/answer/10144311?hl=ja)・[Android 12 のバックアップと復元](https://developer.android.com/about/versions/12/behavior-changes-12?hl=ja#backup-restore) |
 | 広告 | 「広告を含まない」。広告表示コードと広告 SDK がない。[アプリの審査の準備](https://support.google.com/googleplay/android-developer/answer/9859455?hl=ja) |
@@ -24,6 +25,7 @@
 
 ## 提出前の共通確認
 
+- [ ] 詳しい説明に記載した情報源の URL がすべて開けることと、国・行政機関・試験実施団体を代表しない旨の免責文があることを確認する。
 - [ ] アプリ別の提出メモで指定した同一 Release の Play 用 APK と AAB を使用する。提出用 AAB のアプリ ID、`versionCode`、署名、統合済みマニフェスト、配布用依存を確認する。新規スマートフォン向けアプリの対象 API は 36 以上で、両アプリの `targetSdk` は 37。Play App Signing を設定し、アップロード鍵で署名した AAB を提出する。[対象 API レベルの要件](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja)・[Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ja)
 - [ ] プライバシーポリシーが認証なしで読めることを確認し、Play Console に登録する。APK の科目一覧からポリシーを開き、最終ビルドでのデータの扱いと申告内容を照合する。
 - [ ] アプリ別の掲載文、スマートフォンのスクリーンショット、512×512 px の 32 ビット PNG アイコン（上限 1024 KB）、1024×500 px のアルファなし 24 ビット PNG フィーチャー グラフィックを登録する。[プレビュー素材の要件](https://support.google.com/googleplay/android-developer/answer/9866151?hl=ja)
