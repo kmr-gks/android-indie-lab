@@ -1,15 +1,8 @@
-# Google Play 掲載文
+# 折り本・コピー本メーカー の Google Play 掲載文
 
-| 項目 | 設定 |
-| --- | --- |
-| アプリ名 | 折り本・コピー本メーカー 中綴じ面付け |
-| アプリ ID | `jp.androidindielab.booklet` |
-| 種別・カテゴリ | アプリ・ツール |
-| 価格 | 無料 |
-| 配信国 | 日本のみ |
-| 掲載言語 | 日本語（ja-JP）のみ |
-| ウェブサイト | https://kmr-gks.github.io/android-indie-lab/booklet-maker/ |
-| プライバシーポリシー | https://kmr-gks.github.io/android-indie-lab/booklet-maker/privacy/ |
+## アプリ名
+
+折り本・コピー本メーカー 中綴じ面付け
 
 ## 短い説明
 

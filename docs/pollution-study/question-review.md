@@ -15,7 +15,7 @@
 
 問題数：6問（空欄問題は大問単位）
 
-元データ：[pollution_control.json](../../../content/qualifications/pollution-control/pollution_control.json)
+元データ：[pollution_control.json](../../content/qualifications/pollution-control/pollution_control.json)
 
 ### 水質概論
 

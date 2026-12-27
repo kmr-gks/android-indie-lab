@@ -1,4 +1,4 @@
-# Google Play ストア掲載文（日本語）
+# Color Sort Factory の Google Play 掲載文
 
 ## アプリ名
 

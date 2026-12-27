@@ -1,6 +1,25 @@
-# 水質・排水計算の Google Play 提出メモ
+# 水質・排水計算 の Google Play 提出メモ
 
-端末での表示名は「水質・排水計算」、Google Play のストア掲載名は「水質・排水計算 水処理の現場用」です。通常版のアプリ ID は `jp.androidindielab.watercalc` です。確認用の preview 版は同じ表示名で、アプリ ID の末尾に `.preview` が付きます。Google Play には通常版の署名済み AAB と[日本語の掲載文](store-listing.md)を提出します。
+## 概要
+
+| 項目 | 内容 |
+| --- | --- |
+| 掲載名 | 水質・排水計算 水処理の現場用 |
+| 端末での表示名 | 水質・排水計算 |
+| アプリID | `jp.androidindielab.watercalc` |
+| 提出するファイル | 署名済みの通常版 `water-calculator-<version>.aab` |
+| 確認に使うAPK | 同じ GitHub Release の通常版 `water-calculator-<version>.apk` |
+| 価格・広告・課金 | 無料、広告なし、アプリ内課金なし |
+| 配信国 | 日本のみ |
+| プライバシーポリシーのURL | [公開ページ](https://kmr-gks.github.io/android-indie-lab/water-calculator/privacy/) |
+
+日本語の[掲載文](store-listing.md)を使用する。
+
+preview 版の表示名は通常版と同じで、アプリ ID の末尾に `.preview` が付く。
+
+## 公開状況
+
+この文書には公開の記録なし
 
 ## 申告の根拠
 
@@ -20,9 +39,9 @@
 3. 一覧に戻り「SVI」を選びます。SV30 に「200」mL/L、MLSS に「2000」mg/L を入力し「計算する」を押します。結果は「100 mL/g」です。
 4. 一覧下部の「計算の根拠と注意」と「プライバシーポリシー」を開けます。外部ページの閲覧にはブラウザーとネット接続が必要です。
 
-## Play Console で確認する項目
+## Play Console で決める項目
 
-- 対象年齢の案は18歳以上。工場、浄化槽、下水の処理担当者向けの実務ツールとして、想定する利用者の年齢層を確定する。[対象ユーザーとコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja)
+- 対象年齢は未決定。案は18歳以上。工場、浄化槽、下水の処理担当者向けの実務ツールとして、想定する利用者の年齢層を確定する。[対象ユーザーとコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja)
 - コンテンツのレーティングは IARC 質問票に実装に沿って回答する。アプリ内に利用者同士の交流、投稿の公開、広告、購入はない。外部資料へのリンクと Android の共有機能を踏まえ、質問ごとの定義を確認する。[コンテンツのレーティング](https://support.google.com/googleplay/android-developer/answer/9859655?hl=ja)
 - 行政機関との関係の申告では、行政機関による開発・委託・提携や行政サービスの提供がないことを確認する。一方で、埼玉県の資料を参照しているため、掲載文とアプリ内に出典を示し、掲載文に行政機関と関係がない旨を明記する。[行政情報を伝えるアプリの要件](https://support.google.com/googleplay/android-developer/answer/9514050?hl=ja)
 - カテゴリは「ツール」、価格は無料、言語は日本語、配信国は日本のみ。開発者アカウントに適用されるテスト条件も確認する。[個人アカウントのテスト要件](https://support.google.com/googleplay/android-developer/answer/14151465?hl=ja)
@@ -33,9 +52,7 @@
 | --- | --- |
 | アイコン | [icon-512.png](graphics/icon-512.png)。512×512 px、アルファ付き32ビット PNG、1024 KB 以下。ランチャーと同じ図柄。 |
 | フィーチャー グラフィック | [feature-graphic.png](graphics/feature-graphic.png)。1024×500 px、アルファなし24ビット PNG。代替テキスト案「水質・排水計算のタイトルと、BOD容積負荷の結果と途中式」。 |
-| スマートフォン用スクリーンショット | 下記の5枚。日本語の preview APK の実画面、縦1080×1920 px、アルファなし24ビット PNG。 |
-
-macOS で `swift apps/water-calculator/google-play/graphics/generate.swift` を実行すると、アイコンとフィーチャー グラフィックを再生成できます。撮影条件とサイト画像の生成手順は[画像の README](graphics/README.md)を参照してください。[Google Play の画像要件](https://support.google.com/googleplay/android-developer/answer/9866151?hl=ja)
+| スマートフォン用スクリーンショット | 下記の5枚。 |
 
 | 掲載順 | 画面 |
 | --- | --- |
@@ -45,7 +62,9 @@ macOS で `swift apps/water-calculator/google-play/graphics/generate.swift` を�
 | 4 | [薬品注入量](graphics/screenshots/04-chemical-dose.png)（設計書第7節 #14） |
 | 5 | [濃度の換算](graphics/screenshots/05-concentration.png)（設計書第7節 #18） |
 
-## 提出前のチェックリスト
+撮影条件と再生成手順は[画像の README](graphics/README.md)を参照。画像の規格は[画像の要件](../../../docs/google-play/README.md#画像の要件)を参照。
+
+## 提出前の確認
 
 - [x] 端末での表示名「水質・排水計算」とアプリ ID `jp.androidindielab.watercalc` は2026年12月25日にユーザーが確定した。
 - [x] ストア掲載名は「水質・排水計算 水処理の現場用」に確定（2026年12月25日）。

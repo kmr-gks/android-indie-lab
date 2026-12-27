@@ -1,8 +1,27 @@
-# Google Play 提出メモ
+# 折り本・コピー本メーカー の Google Play 提出メモ
 
-提出内容は [掲載文](store-listing.md) を参照。公開用のアプリ ID は `jp.androidindielab.booklet`。カテゴリは「ツール」、価格は無料、配信は日本のみ。掲載の既定言語は日本語（ja-JP）で、追加の翻訳素材は登録しない。
+## 概要
 
-## アプリのコンテンツと申告の案
+| 項目 | 内容 |
+| --- | --- |
+| 掲載名 | 折り本・コピー本メーカー 中綴じ面付け |
+| 端末での表示名 | 折り本・コピー本メーカー |
+| アプリID | `jp.androidindielab.booklet` |
+| 提出するファイル | 署名済みの通常版 `booklet-maker-<version>.aab` |
+| 確認に使うAPK | 同じ GitHub Release の通常版 `booklet-maker-<version>.apk` |
+| 価格・広告・課金 | 無料、広告なし、アプリ内課金なし |
+| 配信国 | 日本のみ |
+| プライバシーポリシーのURL | [公開ページ](https://kmr-gks.github.io/android-indie-lab/booklet-maker/privacy/) |
+
+日本語の[掲載文](store-listing.md)を使用する。
+
+カテゴリは「ツール」。掲載の既定言語は日本語（ja-JP）で、追加の翻訳素材は登録しない。[紹介ページ](https://kmr-gks.github.io/android-indie-lab/booklet-maker/)
+
+## 公開状況
+
+この文書には公開の記録なし
+
+## 申告の根拠
 
 | 項目 | 回答案と根拠 |
 | --- | --- |
@@ -16,14 +35,6 @@
 
 公式資料は [アプリの審査準備](https://support.google.com/googleplay/android-developer/answer/9859455?hl=ja)、[データセーフティ](https://support.google.com/googleplay/android-developer/answer/10787469?hl=ja)、[ユーザーデータ](https://support.google.com/googleplay/android-developer/answer/10144311?hl=ja)、[コンテンツ レーティング](https://support.google.com/googleplay/android-developer/answer/9859655?hl=ja)、[ターゲット API](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja) を参照。
 
-## 対象年齢
-
-2026年12月25日に、ユーザーが Google Play の対象年齢を「18歳以上のみ」と決定した。原稿を自分で用意して印刷・製本する人向けの実用ツールであるため、Play Console では「18歳以上」だけを選択する。
-
-Play Console の「未成年のアクセスを制限する」設定は、年齢制限が必要な内容がないため「制限しない」を案とし、提出時にユーザーが確認する。
-
-対象年齢と IARC のコンテンツ レーティングは別の申告。公式資料は [ターゲット ユーザーとアプリのコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja) と [ファミリー ポリシー](https://support.google.com/googleplay/android-developer/answer/9893335?hl=ja) を参照。
-
 ## 審査用の操作手順
 
 1. ホームで「見本で試す」を押す。8ページの見本が読み込まれ、「本の作り方を設定」が開く。
@@ -31,10 +42,17 @@ Play Console の「未成年のアクセスを制限する」設定は、年齢�
 3. 「本の順」で「次へ」を押し、右に2ページ目、左に3ページ目があることを確認する。「用紙の順」に切り替え、両面印刷に使う4面を確認する。
 4. 「保存」で Android の保存画面を開き、端末内の保存場所を選ぶ。「共有」では Android の共有先一覧が開く。
 5. 「設定に戻る」で「8ページ折り本」を選んで再度「仕上がりを確認」を押す。「用紙の順」で1面を確認し、「印刷と折り方」で折り目と切り込みの図を確認する。
-
 6. ホームに戻り、「画像を選ぶ」で端末にあるPNG・JPEGを複数選ぶ。「ページの順番」でサムネイルを見ながら前後に移動し、「この順番で進む」を押す。設定で印刷解像度を確認し、同じ手順で印刷用PDFを保存・共有する。
 
-## 画像（掲載順）
+## Play Console で決める項目
+
+2026年12月25日に、ユーザーが Google Play の対象年齢を「18歳以上のみ」と決定した。原稿を自分で用意して印刷・製本する人向けの実用ツールであるため、Play Console では「18歳以上」だけを選択する。
+
+Play Console の「未成年のアクセスを制限する」設定は、年齢制限が必要な内容がないため「制限しない」を案とし、提出時にユーザーが確認する。
+
+対象年齢と IARC のコンテンツ レーティングは別の申告。公式資料は [ターゲット ユーザーとアプリのコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja) と [ファミリー ポリシー](https://support.google.com/googleplay/android-developer/answer/9893335?hl=ja) を参照。
+
+## 画像
 
 | 素材 | ファイル | 内容 |
 | --- | --- | --- |
@@ -47,9 +65,9 @@ Play Console の「未成年のアクセスを制限する」設定は、年齢�
 | スマートフォン 5 | [05-cover-sheet.png](graphics/screenshots/05-cover-sheet.png) | 表紙だけを書き出すときの用紙の表 |
 | スマートフォン 6 | [06-image-order.png](graphics/screenshots/06-image-order.png) | PNG原稿のサムネイルとページの並べ替え |
 
-スマートフォン用はすべて1080×1920 px。規格は [プレビュー素材の要件](https://support.google.com/googleplay/android-developer/answer/9866151?hl=ja) を参照。撮影・再生成手順は [画像の README](graphics/README.md) を参照。
+撮影条件と再生成手順は[画像の README](graphics/README.md)を参照。画像の規格は[画像の要件](../../../docs/google-play/README.md#画像の要件)を参照。
 
-## 提出前のチェックリスト
+## 提出前の確認
 
 - [x] 掲載名と短い説明の文字数、掲載用PNGの寸法・アルファ・容量を確認する。
 - [x] デバッグ版とリリース版のAPKで要求権限が0件であることを確認する。

@@ -15,7 +15,7 @@
 
 問題数：21問（空欄問題は大問単位）
 
-元データ：[energy_manager.json](../../../content/qualifications/energy-manager/energy_manager.json)
+元データ：[energy_manager.json](../../content/qualifications/energy-manager/energy_manager.json)
 
 ### エネルギー総合管理及び法規（必須基礎）
 

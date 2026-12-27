@@ -1,4 +1,4 @@
-# Google Play 掲載文（日本語）
+# Roll & Escape の Google Play 掲載文
 
 ## アプリ名
 
