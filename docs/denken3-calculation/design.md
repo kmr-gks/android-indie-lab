@@ -120,8 +120,8 @@
 - 全問が `draft` だった公開承認前に、ローカルのテスト署名でAPI 24にインストールした。releaseは公開できる問題の確認中、previewは内容確認前の問題を含む試用版の案内を表示することを確認した。
 - 水質・排水計算について、API 24でホームと汚濁負荷量の入力画面を変更前後で比較した。スクリーンショットと画面要素の出力が一致した。
 
-## 公開までに確認すること
+## Google Play 公開と確認状況
 
 2026年12月25日、[GitHub Release v0.1.3](https://github.com/kmr-gks/android-indie-lab/releases/tag/denken3-calculation-v0.1.3) の通常版で4科目の出題をエミュレーターで確認した。ユーザーによるエミュレーターと実機での動作確認でも問題はなかった。通常版 AAB・APK の確認結果と、アプリ内リンクから公開済みプライバシーポリシーへの遷移確認は[提出メモ](../../apps/denken3-calculation/google-play/submission-notes.md)に記録した。掲載文と画像は v0.1.3 の機能と照合済み。
 
-公開前に、ユーザーが Play Console で掲載文、画像、ポリシー URL を登録し、対象年齢（18歳以上のみ）などの申告、日本のみの配信設定、アカウントに適用されるテストと審査提出を行う。端末でのTalkBackによる通し操作は未確認。
+2026年12月27日に v0.1.6 を [Google Play](https://play.google.com/store/apps/details?id=jp.androidindielab.denken3calc) で公開した。v0.1.4 の動作確認と v0.1.6 の成果物の確認は提出メモに記録した。端末での TalkBack による通し操作は未確認。
