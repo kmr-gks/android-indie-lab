@@ -86,9 +86,11 @@ GitHub はフォークからの `pull_request` に署名用 Secrets を渡さな
 
 `verified` の問題と、その問題がある科目・資格だけが同梱されます。確認済みの問題が1問もない場合はビルドが失敗します。
 
-各アプリの科目一覧から対応するプライバシーポリシーを開けます。Play Console の申告と手順は[共通の提出ガイド](docs/qualification-learning/google-play-submission.md)を参照してください。
+各アプリの科目一覧から対応するプライバシーポリシーを開けます。Play Console の申告と手順は[共通の提出ガイド](docs/google-play/README.md)を参照してください。
 
 ## 資格とアプリの追加
+
+新しいアプリの公開情報は [Google Play の公開資料](docs/google-play/README.md) に示す構成で置きます。
 
 - [共通の学習基盤](shared/qualification-learning)に出題・採点・履歴・画面を置きます。
 - [資格データ](content/qualifications)に資格ID、科目、問題と解説を置きます。ファイル名は資格IDに合わせ、五択の `correctAnswer` は0始まりで指定します。公開用の問題は人による確認後に `reviewStatus` を `verified` に更新します。現在の27問（公害防止管理者は五択6問、エネルギー管理士は五択14問と空欄大問7問）は本アプリ用に独自に作成した問題です。

@@ -99,7 +99,7 @@ def generate(app, sources):
         lines.extend([
             f"## {qualification['name']}（{category}）", "",
             f"問題数：{len(questions)}問（空欄問題は大問単位）", "",
-            f"元データ：[{path.name}](../../../{source_link})", "",
+            f"元データ：[{path.name}](../../{source_link})", "",
         ])
         remaining = {question["id"] for question in questions}
         if len(remaining) != len(questions) or seen_ids.intersection(remaining):
@@ -131,12 +131,13 @@ def main():
         sources[path.stem] = path
     for module in APPS:
         app = ROOT / "apps" / module
-        output = app / "google-play/question-review.md"
+        output = ROOT / "docs" / module / "question-review.md"
         generated = generate(app, sources)
         if args.check:
             if not output.exists() or output.read_text(encoding="utf-8") != generated:
-                parser.exit(1, f"{module}/google-play/question-review.md differs from the qualification JSON output\n")
+                parser.exit(1, f"{output.relative_to(ROOT)} differs from the qualification JSON output\n")
         else:
+            output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(generated, encoding="utf-8")
 
 
