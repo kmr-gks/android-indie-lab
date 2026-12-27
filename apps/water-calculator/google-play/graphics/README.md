@@ -4,10 +4,17 @@
 
 [提出メモ](../submission-notes.md)の計算例を入力し、結果と途中式が見える位置で `adb -s emulator-<port> exec-out screencap -p` を実行します。撮影後は RGB に変換し、アルファなし24ビット PNG にします。掲載用のスクリーンショットに合成やリサイズは行っていません。
 
-リポジトリのルートで以下を実行すると、既存のスクリーンショットを使ってアイコンとフィーチャー グラフィックを再生成できます。
+## アイコン・フィーチャー グラフィック・サイト画像
+
+カラーの原画は [icon.svg](icon.svg)、テーマアイコンの単色原画は [icon-monochrome.svg](icon-monochrome.svg) です。
+
+macOS で Python 3、Swift、`cwebp` を使います。リポジトリのルートで次を実行します。
 
 ```sh
-swift apps/water-calculator/google-play/graphics/generate.swift
+python3 tools/app-icons/generate.py
+swift apps/water-calculator/google-play/graphics/generate.swift --site
 ```
 
-`cwebp` が使える環境では `--site` を付けると、サイト用のスクリーンショット、アイコン、1200×630 px の共有画像も再生成できます。
+最初のコマンドは7アプリの Android リソース、Google Play 用の `icon-512.png`、サイト用の144×144 pxのアイコンを生成します。`--check` を付けると、Android の生成済み XML を照合できます。
+
+`--site` を付けると、フィーチャー グラフィックに加え、サイト用の共有画像と画面写真の WebP も生成します。 共有画像の寸法は1200×630 pxです。

@@ -55,33 +55,23 @@ func text(_ context: CGContext, _ value: String, x: CGFloat, baseline: CGFloat, 
     CTLineDraw(line, context)
 }
 
+let launcher: CGImage = {
+    let url = directory.appendingPathComponent("icon-512.png")
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    else { fatalError("Run python3 tools/app-icons/generate.py first") }
+    return image
+}()
+
 func icon(_ context: CGContext, in rect: CGRect) {
-    fill(context, rect, teal)
+    let radius = rect.width * 0.22
     context.saveGState()
-    context.translateBy(x: rect.minX, y: rect.minY)
-    context.scaleBy(x: rect.width / 108, y: rect.height / 108)
-    // Match ic_folded_paper.xml on the launcher background.
-    func paper(_ points: [CGPoint], _ rgb: UInt32) {
-        context.setFillColor(color(rgb))
-        context.addLines(between: points)
-        context.closePath()
-        context.fillPath()
-    }
-    paper([CGPoint(x: 32, y: 33), CGPoint(x: 55, y: 40), CGPoint(x: 76, y: 33),
-           CGPoint(x: 76, y: 71), CGPoint(x: 55, y: 78), CGPoint(x: 32, y: 71)], 0xFAF4DD)
-    paper([CGPoint(x: 55, y: 40), CGPoint(x: 76, y: 33),
-           CGPoint(x: 76, y: 71), CGPoint(x: 55, y: 78)], 0xD5E8E0)
-    context.setStrokeColor(color(teal))
-    context.setLineWidth(2)
-    let strokes: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-        (55, 40, 55, 78), (38, 47, 49, 51), (38, 55, 49, 59),
-        (61, 50, 70, 47), (61, 58, 70, 55),
-    ]
-    for (x1, y1, x2, y2) in strokes {
-        context.move(to: CGPoint(x: x1, y: y1))
-        context.addLine(to: CGPoint(x: x2, y: y2))
-    }
-    context.strokePath()
+    context.addPath(CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
+    context.clip()
+    context.translateBy(x: rect.minX, y: rect.maxY)
+    context.scaleBy(x: 1, y: -1)
+    context.interpolationQuality = .high
+    context.draw(launcher, in: CGRect(origin: .zero, size: rect.size))
     context.restoreGState()
 }
 
@@ -102,20 +92,14 @@ func drawScreen(_ context: CGContext, _ image: CGImage, x: CGFloat, y: CGFloat, 
     context.restoreGState()
 }
 
-func writeWebP(_ input: URL, _ filename: String, resize: Int? = nil) throws {
+func writeWebP(_ input: URL, _ filename: String) throws {
     let command = Process()
     command.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-    let dimensions = resize.map { ["-resize", String($0), String($0)] } ?? []
-    command.arguments = ["cwebp", "-quiet", "-q", "88"] + dimensions
+    command.arguments = ["cwebp", "-quiet", "-q", "88"]
         + [input.path, "-o", assets.appendingPathComponent(filename).path]
     try command.run()
     command.waitUntilExit()
     guard command.terminationStatus == 0 else { fatalError("Cannot write \(filename)") }
-}
-
-let launcher = directory.appendingPathComponent("icon-512.png")
-writePNG(launcher, 512, 512, alpha: .premultipliedLast) { context in
-    icon(context, in: CGRect(x: 0, y: 0, width: 512, height: 512))
 }
 
 let spread = screenshot("01-book-spread")
@@ -156,7 +140,6 @@ if CommandLine.arguments.contains("--site") {
     }
     try writeWebP(share, "booklet-maker-share.webp")
     try writeWebP(privacy, "booklet-maker-privacy-share.webp")
-    try writeWebP(launcher, "booklet-maker-icon.webp", resize: 144)
     try writeWebP(spread, "booklet-maker-spread.webp")
     try writeWebP(screenshot("02-folded-sheet"), "booklet-maker-folded-sheet.webp")
     try writeWebP(screenshot("03-saddle-settings"), "booklet-maker-settings.webp")

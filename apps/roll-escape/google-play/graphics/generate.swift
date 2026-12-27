@@ -20,7 +20,7 @@ func color(_ rgb: UInt32) -> CGColor {
     )
 }
 
-func writePNG(_ name: String, _ width: Int, _ height: Int, alpha: CGImageAlphaInfo,
+func writePNG(_ name: String, in output: URL = directory, _ width: Int, _ height: Int, alpha: CGImageAlphaInfo,
               draw: (CGContext) -> Void) {
     guard let context = CGContext(
         data: nil, width: width, height: height, bitsPerComponent: 8,
@@ -32,7 +32,7 @@ func writePNG(_ name: String, _ width: Int, _ height: Int, alpha: CGImageAlphaIn
 
     guard let image = context.makeImage(),
           let destination = CGImageDestinationCreateWithURL(
-            directory.appendingPathComponent(name) as CFURL, "public.png" as CFString, 1, nil
+            output.appendingPathComponent(name) as CFURL, "public.png" as CFString, 1, nil
           ) else { fatalError("Cannot write \(name)") }
     CGImageDestinationAddImage(destination, image, nil)
     guard CGImageDestinationFinalize(destination) else { fatalError("Cannot finish \(name)") }
@@ -67,22 +67,6 @@ func title(_ context: CGContext, _ text: String, x: CGFloat, baseline: CGFloat, 
     context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
     context.textPosition = CGPoint(x: x, y: baseline)
     CTLineDraw(line, context)
-}
-
-// The same 108-unit geometry as ic_roll_foreground.xml.
-func launcherMark(_ context: CGContext) {
-    polygon(context, 0x393054, [(23, 39), (60, 23), (86, 60), (49, 83)])
-    polygon(context, peach, [(25, 40), (60, 25), (67, 35), (63, 38), (58, 31), (32, 42),
-                             (50, 74), (77, 57), (72, 50), (76, 47), (85, 59), (48, 82)])
-    polygon(context, mint, [(58, 48), (72, 38), (70, 35), (80, 35), (77, 44), (75, 41), (61, 52)])
-    circle(context, 46, 48, 8, 0xFFD6AD)
-    circle(context, 43.5, 46, 2.5, paper)
-}
-
-writePNG("icon-512.png", 512, 512, alpha: .premultipliedLast) { context in
-    rectangle(context, CGRect(x: 0, y: 0, width: 512, height: 512), background)
-    context.scaleBy(x: 512 / 108.0, y: 512 / 108.0)
-    launcherMark(context)
 }
 
 writePNG("feature-graphic.png", 1024, 500, alpha: .noneSkipLast) { context in
@@ -133,4 +117,53 @@ writePNG("feature-graphic.png", 1024, 500, alpha: .noneSkipLast) { context in
     circle(context, -29, 32, 26, 0x100D1A)
     circle(context, -32, 27, 25, peach)
     circle(context, -40, 20, 8, paper)
+}
+
+if CommandLine.arguments.contains("--site") {
+    let iconURL = directory.appendingPathComponent("icon-512.png")
+    guard let iconSource = CGImageSourceCreateWithURL(iconURL as CFURL, nil),
+          let launcher = CGImageSourceCreateImageAtIndex(iconSource, 0, nil)
+    else { fatalError("Run python3 tools/app-icons/generate.py first") }
+
+    func icon(_ context: CGContext, in rect: CGRect) {
+        let radius = rect.width * 0.22
+        context.saveGState()
+        context.addPath(CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
+        context.clip()
+        context.translateBy(x: rect.minX, y: rect.maxY)
+        context.scaleBy(x: 1, y: -1)
+        context.interpolationQuality = .high
+        context.draw(launcher, in: CGRect(origin: .zero, size: rect.size))
+        context.restoreGState()
+    }
+
+    func label(_ context: CGContext, _ value: String, x: CGFloat, baseline: CGFloat, size: CGFloat, rgb: UInt32,
+               font: String = "HelveticaNeue") {
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: value, attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName(font as CFString, size, nil),
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(rgb)
+        ]))
+        context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+        context.textPosition = CGPoint(x: x, y: baseline)
+        CTLineDraw(line, context)
+    }
+
+    let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: temporary) }
+    writePNG("privacy.png", in: temporary, 1200, 630, alpha: .noneSkipLast) { context in
+        rectangle(context, CGRect(x: 0, y: 0, width: 1200, height: 630), background)
+        icon(context, in: CGRect(x: 116, y: 240, width: 150, height: 150))
+        rectangle(context, CGRect(x: 352, y: 230, width: 54, height: 3), mint)
+        label(context, "Roll & Escape", x: 352, baseline: 356, size: 82, rgb: paper, font: "HelveticaNeue-Bold")
+        label(context, "プライバシーポリシー", x: 352, baseline: 437, size: 43, rgb: paper, font: "HiraginoSans-W6")
+    }
+    let assets = directory.appendingPathComponent("../../../../site/assets").standardizedFileURL
+    let command = Process()
+    command.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    command.arguments = ["cwebp", "-quiet", "-q", "88", temporary.appendingPathComponent("privacy.png").path,
+                         "-o", assets.appendingPathComponent("roll-escape-privacy-share.webp").path]
+    try command.run()
+    command.waitUntilExit()
+    guard command.terminationStatus == 0 else { fatalError("Cannot write the privacy share image") }
 }

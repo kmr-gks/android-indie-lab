@@ -35,10 +35,17 @@ gs -q -dNOPAUSE -dBATCH -sDEVICE=png16m -r144 \
 
 ## アイコン・フィーチャー グラフィック・サイト画像
 
-macOS でリポジトリのルートから次を実行します。アイコンは Android のランチャーの図柄と配色を使っています。フィーチャー グラフィックにはスクリーンショット01を使用します。
+カラーの原画は [icon.svg](icon.svg)、テーマアイコンの単色原画は [icon-monochrome.svg](icon-monochrome.svg) です。
+
+原画の数字は Zen Maru Gothic（SIL Open Font License 1.1）の字形を輪郭に変換して使用しています。
+
+macOS で Python 3、Swift、`cwebp` を使います。リポジトリのルートで次を実行します。
 
 ```sh
-swift apps/booklet-maker/google-play/graphics/generate.swift
+python3 tools/app-icons/generate.py
+swift apps/booklet-maker/google-play/graphics/generate.swift --site
 ```
 
-`cwebp` が利用できる環境では、`--site` を付けると `site/assets/` の紹介用画面写真・アイコン・1200×630 pxの共有画像も生成できます。
+最初のコマンドは7アプリの Android リソース、Google Play 用の `icon-512.png`、サイト用の144×144 pxのアイコンを生成します。`--check` を付けると、Android の生成済み XML を照合できます。
+
+`--site` を付けると、フィーチャー グラフィックに加え、サイト用の共有画像と画面写真の WebP も生成します。 共有画像の寸法は1200×630 pxです。

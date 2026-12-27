@@ -54,24 +54,23 @@ func text(_ context: CGContext, _ value: String, x: CGFloat, baseline: CGFloat, 
     CTLineDraw(line, context)
 }
 
+let launcher: CGImage = {
+    let url = directory.appendingPathComponent("icon-512.png")
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    else { fatalError("Run python3 tools/app-icons/generate.py first") }
+    return image
+}()
+
 func icon(_ context: CGContext, in rect: CGRect) {
-    fill(context, rect, blue)
+    let radius = rect.width * 0.22
     context.saveGState()
-    context.translateBy(x: rect.minX, y: rect.minY)
-    context.scaleBy(x: rect.width / 108, y: rect.height / 108)
-    // Reproduce the launcher vector in ic_drill.xml.
-    let outline = CGMutablePath()
-    outline.addRoundedRect(in: CGRect(x: 34, y: 30, width: 40, height: 48), cornerWidth: 5, cornerHeight: 5)
-    outline.addRect(CGRect(x: 39, y: 35, width: 30, height: 38))
-    context.setFillColor(color(0xFFFFFF))
-    context.addPath(outline)
-    context.fillPath(using: .evenOdd)
-    fill(context, CGRect(x: 44, y: 41, width: 20, height: 11), 0xC6D1FF)
-    for (y, height) in [(58, 5), (66, 4)] {
-        for x in [44, 56] {
-            fill(context, CGRect(x: x, y: y, width: 8, height: height), 0xC6D1FF)
-        }
-    }
+    context.addPath(CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
+    context.clip()
+    context.translateBy(x: rect.minX, y: rect.maxY)
+    context.scaleBy(x: 1, y: -1)
+    context.interpolationQuality = .high
+    context.draw(launcher, in: CGRect(origin: .zero, size: rect.size))
     context.restoreGState()
 }
 
@@ -92,20 +91,14 @@ func drawScreen(_ context: CGContext, _ image: CGImage, x: CGFloat, y: CGFloat, 
     context.restoreGState()
 }
 
-func writeWebP(_ input: URL, _ filename: String, resize: Int? = nil) throws {
+func writeWebP(_ input: URL, _ filename: String) throws {
     let command = Process()
     command.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-    let dimensions = resize.map { ["-resize", String($0), String($0)] } ?? []
-    command.arguments = ["cwebp", "-quiet", "-q", "88"] + dimensions
+    command.arguments = ["cwebp", "-quiet", "-q", "88"]
         + [input.path, "-o", assets.appendingPathComponent(filename).path]
     try command.run()
     command.waitUntilExit()
     guard command.terminationStatus == 0 else { fatalError("Cannot write \(filename)") }
-}
-
-let launcher = directory.appendingPathComponent("icon-512.png")
-writePNG(launcher, 512, 512, alpha: .premultipliedLast) { context in
-    icon(context, in: CGRect(x: 0, y: 0, width: 512, height: 512))
 }
 
 let calculator = screenshot("02-calculator")
@@ -140,7 +133,6 @@ if CommandLine.arguments.contains("--site") {
     }
     try writeWebP(share, "denken3-calculation-share.webp")
     try writeWebP(privacy, "denken3-calculation-privacy-share.webp")
-    try writeWebP(launcher, "denken3-calculation-icon.webp", resize: 144)
     for (input, name) in [
         ("02-calculator", "calculator"),
         ("03-explanation", "explanation"),

@@ -56,8 +56,8 @@ Play Console の「未成年のアクセスを制限する」設定は、年齢�
 
 | 素材 | ファイル | 内容 |
 | --- | --- | --- |
-| アイコン 512×512 | [icon-512.png](graphics/icon-512.png) | ランチャーと同じ開いた冊子の図柄 |
-| フィーチャー グラフィック 1024×500 | [feature-graphic.png](graphics/feature-graphic.png) | アプリ名と本の見開き |
+| アイコン 512×512 | [icon-512.png](graphics/icon-512.png) | 赤い背景に、ページ番号と折り線が印刷された用紙 |
+| フィーチャー グラフィック 1024×500 | [feature-graphic.png](graphics/feature-graphic.png) | アプリ名、ページ番号入りの用紙を描いたアイコン、本の見開き画面 |
 | スマートフォン 1 | [01-book-spread.png](graphics/screenshots/01-book-spread.png) | 右綴じの本を見開きで確認 |
 | スマートフォン 2 | [02-folded-sheet.png](graphics/screenshots/02-folded-sheet.png) | 8ページ折り本の片面印刷用紙 |
 | スマートフォン 3 | [03-saddle-settings.png](graphics/screenshots/03-saddle-settings.png) | 中綴じの作り方、綴じ方向、用紙、出力範囲 |

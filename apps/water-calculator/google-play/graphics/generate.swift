@@ -54,31 +54,23 @@ func text(_ context: CGContext, _ value: String, x: CGFloat, baseline: CGFloat, 
     CTLineDraw(line, context)
 }
 
-func icon(_ context: CGContext, in rect: CGRect) {
-    fill(context, rect, blue)
-    context.saveGState()
-    context.translateBy(x: rect.minX, y: rect.minY)
-    context.scaleBy(x: rect.width / 108, y: rect.height / 108)
-    // Reproduce the launcher vector in ic_calculator.xml.
-    let mark = CGMutablePath()
-    mark.addRoundedRect(in: CGRect(x: 33, y: 29, width: 42, height: 50), cornerWidth: 5, cornerHeight: 5)
-    mark.addRect(CGRect(x: 39, y: 34, width: 30, height: 21))
-    for y in [60, 70] {
-        for x in [40, 51, 62] {
-            mark.addRect(CGRect(x: x, y: y, width: 7, height: 5))
-        }
-    }
-    context.setFillColor(color(0xFFFFFF))
-    context.addPath(mark)
-    context.fillPath(using: .evenOdd)
+let launcher: CGImage = {
+    let url = directory.appendingPathComponent("icon-512.png")
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    else { fatalError("Run python3 tools/app-icons/generate.py first") }
+    return image
+}()
 
-    context.move(to: CGPoint(x: 54, y: 36))
-    context.addCurve(to: CGPoint(x: 61, y: 47), control1: CGPoint(x: 56, y: 40), control2: CGPoint(x: 61, y: 44))
-    context.addCurve(to: CGPoint(x: 54, y: 53), control1: CGPoint(x: 61, y: 50.5), control2: CGPoint(x: 58, y: 53))
-    context.addCurve(to: CGPoint(x: 47, y: 47), control1: CGPoint(x: 50, y: 53), control2: CGPoint(x: 47, y: 50.5))
-    context.addCurve(to: CGPoint(x: 54, y: 36), control1: CGPoint(x: 47, y: 44), control2: CGPoint(x: 52, y: 40))
-    context.closePath()
-    context.fillPath()
+func icon(_ context: CGContext, in rect: CGRect) {
+    let radius = rect.width * 0.22
+    context.saveGState()
+    context.addPath(CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
+    context.clip()
+    context.translateBy(x: rect.minX, y: rect.maxY)
+    context.scaleBy(x: 1, y: -1)
+    context.interpolationQuality = .high
+    context.draw(launcher, in: CGRect(origin: .zero, size: rect.size))
     context.restoreGState()
 }
 
@@ -99,20 +91,14 @@ func drawScreen(_ context: CGContext, _ image: CGImage, x: CGFloat, y: CGFloat, 
     context.restoreGState()
 }
 
-func writeWebP(_ input: URL, _ filename: String, resize: Int? = nil) throws {
+func writeWebP(_ input: URL, _ filename: String) throws {
     let command = Process()
     command.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-    let dimensions = resize.map { ["-resize", String($0), String($0)] } ?? []
-    command.arguments = ["cwebp", "-quiet", "-q", "88"] + dimensions
+    command.arguments = ["cwebp", "-quiet", "-q", "88"]
         + [input.path, "-o", assets.appendingPathComponent(filename).path]
     try command.run()
     command.waitUntilExit()
     guard command.terminationStatus == 0 else { fatalError("Cannot write \(filename)") }
-}
-
-let launcher = directory.appendingPathComponent("icon-512.png")
-writePNG(launcher, 512, 512, alpha: .premultipliedLast) { context in
-    icon(context, in: CGRect(x: 0, y: 0, width: 512, height: 512))
 }
 
 let bod = screenshot("01-bod-volume-load")
@@ -147,7 +133,6 @@ if CommandLine.arguments.contains("--site") {
     }
     try writeWebP(share, "water-calculator-share.webp")
     try writeWebP(privacy, "water-calculator-privacy-share.webp")
-    try writeWebP(launcher, "water-calculator-icon.webp", resize: 144)
     try writeWebP(bod, "water-calculator-bod.webp")
     try writeWebP(screenshot("02-calculator-list"), "water-calculator-list.webp")
     try writeWebP(screenshot("03-svi"), "water-calculator-svi.webp")
