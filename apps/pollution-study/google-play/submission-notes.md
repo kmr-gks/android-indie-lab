@@ -19,7 +19,7 @@
 
 ## 公開状況
 
-[計画書](../../../android_app_development_project_master_plan.md#a-資格学習アプリと共通基盤)の2026年12月25日時点の記録は「審査結果待ち」。[紹介ページ](../../../site/pollution-study/index.html)には [Google Play で公開中](https://play.google.com/store/apps/details?id=jp.androidindielab.pollutionstudy) と記載されている。
+通常版 v0.1.29 は [Google Play](https://play.google.com/store/apps/details?id=jp.androidindielab.pollutionstudy) で公開済み（2026年12月27日確認）。[紹介ページ](../../../site/pollution-study/index.html)
 
 ## 申告の根拠
 
