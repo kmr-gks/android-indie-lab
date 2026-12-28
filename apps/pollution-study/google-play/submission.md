@@ -71,8 +71,8 @@ https://www.jemai.or.jp/polconman/examination/index.html
 | プライバシーポリシー | `https://kmr-gks.github.io/android-indie-lab/pollution-study/privacy/` |
 | アプリへのアクセス | 制限なし |
 | 広告 | 広告を含まない |
-| コンテンツのレーティング | 未決定。提出版に沿って IARC 質問票に回答。 |
-| 対象年齢 | 未決定。想定する受験者に合わせて選択。 |
+| コンテンツのレーティング | 公開時に申告済み。選択した内容はこの文書に記録なし。 |
+| 対象年齢 | 公開時に申告済み。選択した内容はこの文書に記録なし。 |
 | データセーフティ | 収集なし・共有なし |
 | 行政アプリ | いいえ |
 
@@ -132,8 +132,7 @@ https://www.jemai.or.jp/polconman/examination/index.html
 
 ### 未決定の項目
 
-- 対象年齢
-- IARC 質問票の回答
+なし
 
 ### 提出前の確認
 
