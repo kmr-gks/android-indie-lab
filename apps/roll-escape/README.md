@@ -31,6 +31,6 @@
 
 ## Google Play と公開サイト
 
-- [ストア掲載文](google-play/store-listing.md)、[提出メモ](google-play/submission-notes.md)、[掲載画像](google-play/graphics/)
+- [Google Play 提出資料](google-play/submission.md)、[掲載画像](google-play/graphics/)
 - [アプリ紹介ページ](../../site/roll-escape/index.html)と[プライバシーポリシー](../../site/roll-escape/privacy/index.html)のソース
 - [公開用プライバシーポリシー](https://kmr-gks.github.io/android-indie-lab/roll-escape/privacy/)
