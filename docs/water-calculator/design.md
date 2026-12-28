@@ -183,7 +183,7 @@ BOD負荷 200 mg/L × 100 m³/日 × 1,000 L/m³ ÷ 1,000,000 mg/kg ＝ 20 kg/�
 ```text
 apps/water-calculator/
 ├── build.gradle
-├── google-play/                 # 掲載文、提出メモ、画像
+├── google-play/                 # Google Play 提出資料と画像
 └── src/
     ├── main/AndroidManifest.xml
     ├── main/res/values/strings.xml
@@ -321,7 +321,7 @@ R3の計算例は水1 m³と10 m³に入れる量なので、1時間に同じ水
 
 1. **計算**　モジュールと `calc`、単体テスト、起動できる最小の画面、`preview` ビルド、`release-water-calculator.yml`、`release-on-merge.yml` の除外を含める。最初のマージから、GitHub Actionsでバージョンを上げ、アプリ名とバージョンを含むGitHub Releaseに署名済みの `release` APK・AABと `.preview` APKを公開する。第7節の計算例がすべて合い、マージ後にワークフローが成功して、GitHub Releaseに3つのファイルがそろったことを確認できれば完了。
 2. **画面**　一覧、計算、根拠と注意、共有、アイコン。第7節のエミュレーターでの確認が済めば完了。
-3. **公開の準備**　公開サイトに紹介ページとプライバシーポリシーを追加し、Google Play向けの掲載文と画像、提出メモを用意できれば完了。
+3. **公開の準備**　公開サイトに紹介ページとプライバシーポリシーを追加し、Google Play 向けの[提出資料](../../apps/water-calculator/google-play/submission.md)と画像を用意できれば完了。
 
 2番目以降も、アプリに影響するPRを `main` にマージするたびに、バージョンを上げて初回と同じ形式で公開する。
 
