@@ -89,6 +89,10 @@ class MainActivity : Activity() {
         }
         session = retained ?: BookletSession(applicationContext)
         pickingImages = state?.getBoolean("pickingImages") ?: false
+        choosingDestination = state?.getBoolean("destination") ?: false
+        if (state?.getString("workingProcess")?.let { it != BookletSession.processId } == true &&
+            !pickingImages && !choosingDestination
+        ) session.reportLostWork()
         detailed = state?.getBoolean("details") ?: false
         compactOrder = state?.getBoolean("compactOrder") ?: false
         scroll = ScrollView(this).apply {
@@ -180,6 +184,10 @@ class MainActivity : Activity() {
         outState.putInt("orderPosition", orderPosition)
         outState.putInt("orderTop", orderTop)
         outState.putBoolean("pickingImages", pickingImages)
+        outState.putBoolean("destination", choosingDestination)
+        if (session.manuscript != null || session.images.isNotEmpty() || session.canUndo || session.busy != null) {
+            outState.putString("workingProcess", BookletSession.processId)
+        }
         outState.putBoolean("details", detailed)
         outState.putInt("scroll", scroll.scrollY)
         super.onSaveInstanceState(outState)
@@ -241,6 +249,13 @@ class MainActivity : Activity() {
             session.receiveImages(uris.distinct(), adding = requestCode == ADD_IMAGES)
             return
         }
+        if (requestCode == SAVE_PDF) {
+            choosingDestination = false
+            if (session.proof == null && (resultCode != RESULT_OK || data?.data == null)) {
+                session.reportLostWork()
+                paint()
+            }
+        }
         if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         when (requestCode) {
@@ -276,6 +291,7 @@ class MainActivity : Activity() {
             .setType("application/pdf"), OPEN_PDF)
     }
 
+    private var choosingDestination = false
     private var pickingImages = false
 
     private fun pickImages() {
@@ -429,6 +445,7 @@ class MainActivity : Activity() {
 
     private fun home(disabled: Boolean) {
         heading(getString(R.string.app_name))
+        if (session.lostWork) text("作業中にアプリが終了しました。原稿を選び直してください。", color = WARNING)
         text("PDFを印刷して折るだけで、本の形に。自宅やコンビニで印刷できる用紙を作ります。")
         if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING)
         button("PDFを選ぶ", disabled, primary = true, action = ::pick)
@@ -788,7 +805,7 @@ class MainActivity : Activity() {
         val actions = mutableListOf<Button>()
         group(LinearLayout.HORIZONTAL) {
             actions += button("保存", primary = true) {
-                openIntent(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                choosingDestination = openIntent(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/pdf").putExtra(Intent.EXTRA_TITLE, session.fileName()), SAVE_PDF)
             }
             actions += button("共有", action = session::share)

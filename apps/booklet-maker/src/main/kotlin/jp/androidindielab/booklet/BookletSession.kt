@@ -117,6 +117,13 @@ internal class BookletSession(private val context: Context) {
         }
     }
 
+    var lostWork = false
+        private set
+
+    fun reportLostWork() {
+        lostWork = true
+    }
+
     fun deliverShare() {
         val callback = onShare ?: return
         val share = pendingShare ?: return
@@ -507,6 +514,7 @@ internal class BookletSession(private val context: Context) {
             status = null
         }
         this.resumePreview = resumePreview
+        lostWork = false
         this.operation = operation
         val signal = CancellationSignal()
         providerSignal = signal.takeIf { provider }
@@ -604,10 +612,10 @@ internal class BookletSession(private val context: Context) {
         updateAfterWork(redraw)
     }
 
-    private companion object {
+    companion object {
         // A provider can ignore interruption indefinitely. Never queue new work behind it.
-        val providers = ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS, SynchronousQueue())
-        val cancellations = ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS, SynchronousQueue(),
+        private val providers = ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS, SynchronousQueue())
+        private val cancellations = ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS, SynchronousQueue(),
             ThreadPoolExecutor.DiscardPolicy())
         val processId: String = UUID.randomUUID().toString()
     }
