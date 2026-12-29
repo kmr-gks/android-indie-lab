@@ -269,6 +269,16 @@ class MainActivity : Activity() {
         }
     }
 
+    @SuppressLint("AppBundleLocaleChanges") // Only selects Japanese glyphs for framework widgets.
+    private fun dialogBuilder(): AlertDialog.Builder {
+        val localized = android.view.ContextThemeWrapper(this, R.style.BookletTheme)
+        localized.applyOverrideConfiguration(android.content.res.Configuration().apply {
+            fontScale = 0f
+            setLocale(Locale.JAPAN)
+        })
+        return AlertDialog.Builder(localized)
+    }
+
     private fun openIntent(intent: Intent, request: Int? = null): Boolean {
         try {
             if (request == null) startActivity(intent) else {
@@ -280,7 +290,7 @@ class MainActivity : Activity() {
             val message = if (request == OPEN_IMAGES || request == ADD_IMAGES)
                 "画像を選べるアプリが見つかりません。"
             else "PDFを扱えるアプリが見つかりません。"
-            AlertDialog.Builder(this).setMessage(message)
+            dialogBuilder().setMessage(message)
                 .setPositiveButton("閉じる", null).show()
             return false
         }
@@ -288,7 +298,7 @@ class MainActivity : Activity() {
 
     private fun returnHome() {
         if (session.images.isEmpty() && !session.canUndo) return session.home()
-        AlertDialog.Builder(this).setTitle("ホームに戻りますか？")
+        dialogBuilder().setTitle("ホームに戻りますか？")
             .setMessage("取り込んだ画像と順番を破棄します。元の画像は残ります。")
             .setNegativeButton("キャンセル", null)
             .setPositiveButton("破棄して戻る") { _, _ -> session.home() }.show()
@@ -481,9 +491,10 @@ class MainActivity : Activity() {
     private fun moveDialog(focus: PageFocus, count: Int) {
         val field = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            textLocale = Locale.JAPAN
             hint = "1〜${count}ページ"
         }
-        val dialog = AlertDialog.Builder(this).setTitle("何ページ目へ移動しますか？")
+        val dialog = dialogBuilder().setTitle("何ページ目へ移動しますか？")
             .setView(column().apply {
                 setPadding(dp(24), 0, dp(24), 0)
                 addView(field)
@@ -931,7 +942,7 @@ class MainActivity : Activity() {
         val scroller = ScrollView(this)
         scroller.addView(root)
         root = old
-        AlertDialog.Builder(this).setTitle(title).setView(scroller).setPositiveButton("閉じる", null).show()
+        dialogBuilder().setTitle(title).setView(scroller).setPositiveButton("閉じる", null).show()
     }
 
     private fun margin(label: String, value: Int, disabled: Boolean, update: (Int) -> Unit) {
@@ -986,7 +997,7 @@ class MainActivity : Activity() {
     ) {
         button("$label　${describe(selected)}　▾", disabled) {
             rememberFocus(label)
-            val dialog = AlertDialog.Builder(this).setTitle(label).setSingleChoiceItems(
+            val dialog = dialogBuilder().setTitle(label).setSingleChoiceItems(
                 values.map(describe).toTypedArray(), values.indexOf(selected),
             ) { picker, index ->
                 picker.dismiss()
