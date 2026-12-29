@@ -805,6 +805,7 @@ class MainActivity : Activity() {
         for ((tab, selected) in listOf(views.book to book, views.sheets to !book)) {
             tab.isSelected = selected
             tab.isEnabled = canTurnPage()
+            tab.alpha = if (tab.isEnabled) 1f else 0.54f
             tab.setTextColor(if (selected) 0xFFFFFFFF.toInt() else TEAL)
             tab.backgroundTintList = ColorStateList.valueOf(if (selected) TEAL else TINT)
         }
@@ -818,7 +819,10 @@ class MainActivity : Activity() {
             views.cancel.visibility = if (cancel) View.VISIBLE else View.GONE
             if (cancel) scroll.post { scroll.smoothScrollTo(0, views.cancel.bottom - scroll.height) }
         }
-        views.actions.forEach { it.isEnabled = canTurnPage() }
+        views.actions.forEach {
+            it.isEnabled = canTurnPage()
+            it.alpha = if (it.isEnabled) 1f else 0.54f
+        }
         val message = session.error ?: session.status ?: session.busy.takeUnless { session.isRendering }
         if (views.message.text.toString() != message.orEmpty()) {
             views.message.text = message.orEmpty()
@@ -959,7 +963,7 @@ class MainActivity : Activity() {
             minimumHeight = dp(48)
             setPadding(dp(12), dp(10), dp(12), dp(10))
             isEnabled = !disabled
-            alpha = if (disabled && !primary) 0.54f else 1f
+            alpha = if (disabled) 0.54f else 1f
             setOnClickListener { action() }
         }
         addButton(button)
