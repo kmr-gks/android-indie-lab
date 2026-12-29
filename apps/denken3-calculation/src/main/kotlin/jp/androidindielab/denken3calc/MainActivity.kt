@@ -304,11 +304,12 @@ class MainActivity : Activity() {
         val content = column(10)
         val viewport = pageScroll().apply { addView(content) }
         scroll = viewport
-        val split = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val split = landscape &&
             resources.configuration.screenWidthDp >= 540 && calculatorOpen
         val frame = column()
         val panes = if (split) LinearLayout(this) else StackedQuestionPanes(this)
-        panes.addView(viewport, if (split) LinearLayout.LayoutParams(0, -1, 1.45f)
+        panes.addView(viewport, if (split) LinearLayout.LayoutParams(0, -1, 0.39f)
             else LinearLayout.LayoutParams(-1, 0, 1f))
         frame.addView(panes, LinearLayout.LayoutParams(-1, 0, 1f))
         frame.append(control(if (calculatorOpen) "電卓を閉じる" else "電卓を開く") {
@@ -316,8 +317,8 @@ class MainActivity : Activity() {
             render(viewport.scrollY)
         })
         if (calculatorOpen) {
-            val calculatorPane = calculatorPanel()
-            panes.addView(calculatorPane, if (split) LinearLayout.LayoutParams(0, -1, 1f)
+            val calculatorPane = calculatorPanel(compact = landscape && resources.configuration.screenWidthDp >= 330)
+            panes.addView(calculatorPane, if (split) LinearLayout.LayoutParams(0, -1, 0.61f)
                 else LinearLayout.LayoutParams(-1, -2))
             calculatorScroll?.let { keys -> keys.post { keys.scrollTo(0, calculatorY) } }
         }
@@ -391,7 +392,7 @@ class MainActivity : Activity() {
                 drill.attempt = 0
                 drill.choice = -1
                 drill.answer = -1
-                render()
+                render(calculatorY = calculatorScroll?.scrollY ?: 0)
             }, 5)
         }
         frame.useJapaneseGlyphs()
@@ -436,7 +437,7 @@ class MainActivity : Activity() {
         drill.attempt++
         drill.choice = -1
         drill.answer = -1
-        render()
+        render(calculatorY = calculatorScroll?.scrollY ?: 0)
     }
 
     private fun results(content: LinearLayout, drill: Session) = with(content) {
@@ -474,7 +475,7 @@ class MainActivity : Activity() {
         showAnswer(this, answer, template, question, drill.scores[reviewIndex] == 1)
     }
 
-    private fun calculatorPanel(): LinearLayout {
+    private fun calculatorPanel(compact: Boolean): LinearLayout {
         val panel = column(6).apply { background = roundedSurface(TINT, BORDER) }
         val pad = column()
         val display = monoLabel(calculator.display, 27f).apply {
@@ -493,7 +494,12 @@ class MainActivity : Activity() {
         }
         panel.append(header)
         update()
-        val rows = listOf(
+        val rows = if (compact) listOf(
+            listOf(Key.SEVEN, Key.EIGHT, Key.NINE, Key.DIVIDE, Key.MEMORY_CLEAR, Key.MEMORY_READ),
+            listOf(Key.FOUR, Key.FIVE, Key.SIX, Key.TIMES, Key.MEMORY_MINUS, Key.MEMORY_PLUS),
+            listOf(Key.ONE, Key.TWO, Key.THREE, Key.MINUS, Key.SIGN, Key.ROOT),
+            listOf(Key.ZERO, Key.POINT, Key.EQUALS, Key.PLUS, Key.ALL_CLEAR, Key.CLEAR),
+        ) else listOf(
             listOf(Key.MEMORY_CLEAR, Key.MEMORY_READ, Key.MEMORY_MINUS, Key.MEMORY_PLUS),
             listOf(Key.ALL_CLEAR, Key.CLEAR, Key.SIGN, Key.ROOT),
             listOf(Key.SEVEN, Key.EIGHT, Key.NINE, Key.DIVIDE),
@@ -503,6 +509,7 @@ class MainActivity : Activity() {
         )
         for (keys in rows) {
             val row = LinearLayout(this)
+            val margin = dp(if (compact) 1 else 2)
             for (key in keys) {
                 val button: Button = calculatorKey(key.label, primary = key == Key.EQUALS) {
                     calculator.press(key)
@@ -512,7 +519,7 @@ class MainActivity : Activity() {
                     minWidth = dp(48)
                     minimumWidth = dp(48)
                 }
-                row.addView(button, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
+                row.addView(button, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(margin, margin, margin, margin) })
             }
             pad.append(row)
         }
