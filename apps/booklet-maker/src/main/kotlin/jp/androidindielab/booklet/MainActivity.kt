@@ -762,6 +762,8 @@ class MainActivity : Activity() {
         val retry = button("もう一度表示") { session.showPage() }
         heading("PDFを書き出す", 20)
         text(session.fileName())
+        val bytes = checkNotNull(session.proof).export.length()
+        text("PDFの容量　" + android.text.format.Formatter.formatFileSize(this, bytes))
         val actions = mutableListOf<Button>()
         group(LinearLayout.HORIZONTAL) {
             actions += button("保存", primary = true) {

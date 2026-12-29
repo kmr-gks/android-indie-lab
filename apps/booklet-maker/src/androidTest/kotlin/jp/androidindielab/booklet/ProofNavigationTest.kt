@@ -47,6 +47,7 @@ class ProofNavigationTest {
             click(root, "仕上がりを確認")
             await(root) { view -> view is ImageView && view.contentDescription == "表紙　1ページ" }
             instrumentation.runOnMainSync {
+                assertTrue(allViews(root).filterIsInstance<TextView>().any { it.text.startsWith("PDFの容量　") })
                 val next = find(root, "次へ") as Button
                 val previous = find(root, "前へ") as Button
                 val preview = allViews(root).filterIsInstance<ImageView>().first { it.contentDescription == "表紙　1ページ" }
