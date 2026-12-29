@@ -287,7 +287,7 @@ internal class PdfFiles(private val scratch: File) {
     }
 
     private fun save(document: PDDocument, file: File) {
-        file.outputStream().use { sink ->
+        file.outputStream().buffered().use { sink ->
             document.save(object : FilterOutputStream(sink) {
                 override fun write(value: Int) {
                     checkpoint()
