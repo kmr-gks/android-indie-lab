@@ -18,6 +18,16 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
+internal enum class Operation(val label: String) {
+    OPEN("PDFを読み込んでいます…"),
+    IMPORT("画像を読み込んでいます…"),
+    COMPOSE("画像から原稿PDFを作っています…"),
+    IMPOSE("印刷用PDFを作っています…"),
+    RENDER("ページを表示しています…"),
+    SAVE("保存しています…"),
+    SHARE("共有するPDFを準備しています…"),
+}
+
 internal enum class Screen { HOME, ORDER, SETTINGS, PROOF }
 
 internal class BookletSession(private val context: Context) {
@@ -54,8 +64,10 @@ internal class BookletSession(private val context: Context) {
         private set
     var proof: Proof? = null
         private set
-    var busy: String? = null
+    var operation: Operation? = null
         private set
+    private var progress: String? = null
+    val busy get() = progress ?: operation?.label
     var error: String? = null
         private set
     var status: String? = null
@@ -90,7 +102,7 @@ internal class BookletSession(private val context: Context) {
         clearFiles()
         screen = Screen.HOME
         val binding = options.binding
-        run("PDFを読み込んでいます…", discard = { it.file.delete() }, work = {
+        run(Operation.OPEN, discard = { it.file.delete() }, work = {
             if (!working.isDirectory && !working.mkdirs()) throw IOException()
             val file = File.createTempFile("original-", ".pdf", working)
             try {
@@ -138,7 +150,7 @@ internal class BookletSession(private val context: Context) {
         screen = Screen.ORDER
         val available = MAX_IMAGE_PAGES - images.size
         val previousIssues = imageIssues
-        run("画像を読み込んでいます…", discard = { it.first.forEach(ImagePage::delete) }, work = { update ->
+        run(Operation.IMPORT, discard = { it.first.forEach(ImagePage::delete) }, work = { update ->
             val added = mutableListOf<ImagePage>()
             val issues = mutableListOf<String>()
             try {
@@ -206,7 +218,7 @@ internal class BookletSession(private val context: Context) {
         val pages = images
         val base = pages.first().name.replace(Regex("(?i)\\.(png|jpe?g)$"), "").ifBlank { "画像原稿" }
         val name = if (pages.size > 1) "$base ほか" else base
-        run("画像から原稿PDFを作っています…", ioError = "画像から原稿PDFを作れませんでした。",
+        run(Operation.COMPOSE, ioError = "画像から原稿PDFを作れませんでした。",
             discard = { it.file.delete() }, work = {
                 val file = File.createTempFile("original-", ".pdf", working)
                 try {
@@ -256,7 +268,7 @@ internal class BookletSession(private val context: Context) {
         val source = manuscript ?: return
         val layout = layout() ?: return
         deleteProof()
-        run("印刷用PDFを作っています…", discard = Proof::delete, work = { update ->
+        run(Operation.IMPOSE, discard = Proof::delete, work = { update ->
             pdf.write(source, layout) { done, total -> update("用紙の面を配置中　$done / $total") }
         }) {
             proof = it
@@ -267,7 +279,7 @@ internal class BookletSession(private val context: Context) {
         }
     }
 
-    val isRendering get() = busy == "ページを表示しています…"
+    val isRendering get() = operation == Operation.RENDER
 
     fun showPage(book: Boolean = this.book, index: Int = this.index) = renderPage(book, index)
 
@@ -276,7 +288,7 @@ internal class BookletSession(private val context: Context) {
         this.book = book
         this.index = index
         bitmap = null
-        run("ページを表示しています…", preserveMessages = preserveMessages, discard = Bitmap::recycle,
+        run(Operation.RENDER, preserveMessages = preserveMessages, discard = Bitmap::recycle,
             work = { ProofRenderer.render(currentProof, book, index) }) { bitmap = it }
     }
 
@@ -313,10 +325,10 @@ internal class BookletSession(private val context: Context) {
         val file = proof?.export
         val destination = PdfDestination(resolver)
         if (file == null) {
-            run("保存しています…", work = { destination.recoverWithoutProof(uri) }) { error = it }
+            run(Operation.SAVE, work = { destination.recoverWithoutProof(uri) }) { error = it }
             return
         }
-        run("保存しています…", resumePreview = true, work = { destination.write(uri, file) }) { verified ->
+        run(Operation.SAVE, resumePreview = true, work = { destination.write(uri, file) }) { verified ->
             status = if (verified) "PDFを保存しました。"
                 else "書き込みは完了しました。保存先のファイルを開いて確認してください。"
         }
@@ -326,7 +338,7 @@ internal class BookletSession(private val context: Context) {
         val file = proof?.export ?: return
         val name = fileName()
         val folder = File(shared, UUID.randomUUID().toString())
-        run("共有するPDFを準備しています…", resumePreview = true, discard = { folder.deleteRecursively() }, work = {
+        run(Operation.SHARE, resumePreview = true, discard = { folder.deleteRecursively() }, work = {
             if (!folder.mkdirs()) throw IOException()
             val copy = File(folder, name)
             try {
@@ -388,7 +400,8 @@ internal class BookletSession(private val context: Context) {
         generation++
         current?.cancel(true)
         current = null
-        busy = null
+        operation = null
+        progress = null
         resumePreview = false
     }
 
@@ -400,7 +413,7 @@ internal class BookletSession(private val context: Context) {
     }
 
     private fun <T> run(
-        label: String,
+        operation: Operation,
         ioError: String = "PDFを処理できませんでした。ファイルが壊れていないか確認し、元のアプリでPDFを作り直してください。",
         discard: (T) -> Unit = {},
         preserveMessages: Boolean = false,
@@ -415,13 +428,13 @@ internal class BookletSession(private val context: Context) {
             status = null
         }
         this.resumePreview = resumePreview
-        busy = label
+        this.operation = operation
         current = worker.submit {
             try {
                 val result = work { message ->
                     main.post {
                         if (generation == token) {
-                            busy = message
+                            progress = message
                             changed()
                         }
                     }
@@ -479,7 +492,8 @@ internal class BookletSession(private val context: Context) {
 
     private inline fun finishWork(complete: () -> Unit) {
         val redraw = resumePreview
-        busy = null
+        operation = null
+        progress = null
         current = null
         resumePreview = false
         complete()

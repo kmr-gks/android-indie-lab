@@ -171,7 +171,7 @@ class MainActivity : Activity() {
 
     private fun goBack() {
         when {
-            session.busy == "保存しています…" -> Unit
+            session.operation == Operation.SAVE -> Unit
             session.busy != null -> session.cancel()
             session.screen == Screen.PROOF -> session.settings()
             session.screen == Screen.SETTINGS && session.images.isNotEmpty() -> session.order()
@@ -246,7 +246,7 @@ class MainActivity : Activity() {
         if (session.screen == Screen.ORDER) {
             scroll.visibility = View.GONE
             order.visibility = View.VISIBLE
-            if (paintedScreen == Screen.ORDER && session.busy?.startsWith("画像を読み込み中") == true &&
+            if (paintedScreen == Screen.ORDER && session.operation == Operation.IMPORT &&
                 progress != null) {
                 progress?.text = session.busy
                 return
@@ -272,7 +272,7 @@ class MainActivity : Activity() {
         }
         val busy = session.busy
         val currentProgress = progress
-        if (currentProgress != null && busy?.startsWith("用紙の面を配置中") == true && paintedScreen == session.screen) {
+        if (currentProgress != null && session.operation == Operation.IMPOSE && paintedScreen == session.screen) {
             currentProgress.text = busy
             return
         }
@@ -298,7 +298,7 @@ class MainActivity : Activity() {
                 topMargin = dp(16)
             })
             progress = text(busy, live = true)
-            if (busy != "保存しています…") button("中止", action = session::cancel)
+            if (session.operation != Operation.SAVE) button("中止", action = session::cancel)
         }
         session.error?.let { text(it, color = WARNING, live = true) }
         session.status?.let { text(it, live = true) }
