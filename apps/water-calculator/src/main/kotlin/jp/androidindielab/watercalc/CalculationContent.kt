@@ -22,17 +22,21 @@ internal class CalculationContent(
         R.string.formula_active_dose -> when (basis) {
             DoseBasis.ACTIVE_INGREDIENT -> listOf(formula, R.string.formula_dose_units)
             DoseBasis.PRODUCT -> listOf(R.string.formula_product_dose, R.string.formula_dose_units)
-            null -> listOf(formula, R.string.formula_product_dose, R.string.formula_dose_units)
+            null -> listOf(
+                DoseBasis.ACTIVE_INGREDIENT.text, formula,
+                DoseBasis.PRODUCT.text, R.string.formula_product_dose, R.string.formula_dose_units,
+            )
         }
         R.string.formula_dilution -> listOf(R.string.formula_stock, formula)
         else -> listOf(formula)
     }
 
-    fun fieldLabel(field: InputField) = when (field.label) {
+    fun fieldLabel(field: InputField, unit: MeasureUnit = field.units.first()) = when (field.label) {
         "field_concentration" -> R.string.field_concentration
         "field_flow" -> when (id) {
-            "pollutant_load" -> R.string.field_daily_flow
-            "bod_volume_load", "bod_mlss_load" -> R.string.field_bod_flow
+            "pollutant_load" -> if (unit == MeasureUnit.M3_PER_DAY) R.string.field_daily_flow else R.string.field_water
+            "bod_volume_load", "bod_mlss_load" ->
+                if (unit == MeasureUnit.M3_PER_DAY) R.string.field_bod_flow else R.string.field_inflow
             else -> R.string.field_flow
         }
         "field_volume" -> when (id) {
@@ -67,7 +71,7 @@ internal class CalculationContent(
         "strength" -> listOf(R.string.strength_help, ACTIVE_DOSE_EXCLUDES_EXISTING_AND_CONSUMED.text)
         "density" -> when (id) {
             "concentration_conversion" -> listOf(USE_ACTUAL_DENSITY_FOR_CONCENTRATED_SOLUTIONS.text)
-            "chemical_dose" -> listOf(R.string.gravity_help, USE_DILUTED_STRENGTH_AND_DENSITY.text)
+            "chemical_dose" -> listOfNotNull(R.string.gravity_help, state.doseBasis?.dilutionNotice?.text)
             else -> listOf(R.string.gravity_help)
         }
         "stock" -> if (state.units[field.key] == MeasureUnit.MASS_PERCENT) listOf(R.string.stock_strength_help) else emptyList()
@@ -165,6 +169,8 @@ internal val Notice.text: Int
         Notice.DAILY_FLOW_AVERAGE -> R.string.notice_daily_flow_average
         Notice.DOSE_USE_OPERATING_FLOW -> R.string.notice_dose_use_operating_flow
         Notice.ACTIVE_DOSE_EXCLUDES_EXISTING_AND_CONSUMED -> R.string.notice_active_dose_excludes_existing_and_consumed
+        Notice.ROUNDED_STOCK_VOLUME -> R.string.rounded_stock_volume
+        Notice.DILUTED_PRODUCT -> R.string.notice_diluted_product
         Notice.USE_DILUTED_STRENGTH_AND_DENSITY -> R.string.notice_use_diluted_strength_and_density
         Notice.CHECK_ACTUAL_STRENGTH_AND_RESIDUAL -> R.string.notice_check_actual_strength_and_residual
         Notice.DILUTE_TO_FINAL_VOLUME -> R.string.notice_dilute_to_final_volume

@@ -20,6 +20,59 @@ import org.w3c.dom.Element
 class CalculationTextTest {
     private val text = CalculationText(resources)
 
+    @Test fun equalRoundedLitersAreExplainedOnlyWhenNeeded() {
+        val content = content("dilution")
+        for (target in listOf("999.96", "999")) {
+            val state = InputState(mapOf("stock" to "1", "target" to target, "volume" to "1"),
+                mapOf("stock" to MeasureUnit.G_PER_L))
+            val shared = text.share(content, state, success(content, state), "12:00")
+            assertEquals(target == "999.96", shared.contains("四捨五入で同じ表示"))
+        }
+    }
+
+    @Test fun shareUsesHourlyFlowLabel() {
+        val content = content("bod_volume_load")
+        val state = InputState(mapOf("bod" to "200", "flow" to "12.5", "operating_hours" to "8", "volume" to "50"),
+            mapOf("flow" to MeasureUnit.M3_PER_HOUR))
+        val shared = text.share(content, state, success(content, state), "12:00")
+        assertTrue(shared.contains("流入水量 12.5 m³/h"))
+        assertFalse(shared.contains("1日の流入水量"))
+    }
+
+    @Test fun referenceLabelsEachDoseFormula() {
+        assertEquals(listOf(R.string.basis_active_ingredient, R.string.formula_active_dose,
+            R.string.basis_product, R.string.formula_product_dose, R.string.formula_dose_units),
+            content("chemical_dose").formulas())
+    }
+
+    @Test fun stockLimitIsExclusiveInBothUnits() {
+        val content = content("dilution")
+        for ((unit, limit) in listOf(MeasureUnit.G_PER_L to 2000, MeasureUnit.MG_PER_L to 2000000)) {
+            for (stock in limit..limit + 1) {
+                val state = InputState(mapOf("stock" to "$stock", "target" to "1", "volume" to "1"), mapOf("stock" to unit))
+                val shared = text.share(content, state, success(content, state), "12:00")
+                assertEquals(stock > limit, shared.contains("入力確認の上限は2,000,000 mg/L"))
+            }
+        }
+    }
+
+    @Test fun dilutedProductUsesItsMassFractionInTheInjectedSolution() {
+        val content = content("chemical_dose")
+        val product = InputState(
+            values = mapOf("flow" to "20", "dose_rate" to "100", "density" to "1.02", "strength" to "11.76470588"),
+            doseBasis = DoseBasis.PRODUCT,
+        )
+        val gravity = content.calculator.fields.single { it.key == "density" }
+        val hint = R.string.notice_diluted_product
+        assertEquals(hint, content.fieldHelp(gravity, product).last())
+        val notices = success(content, product).notices.map { it.text }
+        assertTrue(hint in notices)
+        assertFalse(R.string.notice_use_diluted_strength_and_density in notices)
+        val active = product.copy(doseBasis = DoseBasis.ACTIVE_INGREDIENT)
+        assertEquals(R.string.notice_use_diluted_strength_and_density, content.fieldHelp(gravity, active).last())
+        assertEquals("277.8 mL/min", text.output(success(content, active).outputs.last().quantity))
+    }
+
     @Test fun volumeLoadMatchesTheDisplayExample() {
         val content = content("bod_volume_load")
         val state = InputState(
