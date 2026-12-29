@@ -289,12 +289,18 @@ class MainActivity : Activity() {
     private var lastX = 0f
     private var lastY = 0f
     private var replaced = false
+    private var repeatPage: ImagePage? = null
+    private var repeatAction = -1
+    private var repeatedTouch = false
     private var previousOperation: Operation? = null
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
             if (replaced && event.eventTime - lastUp in 0..350 &&
                 kotlin.math.abs(lastX - event.x) < dp(24) && kotlin.math.abs(lastY - event.y) < dp(24)) return true
+            repeatedTouch = event.eventTime - lastUp in 0..700 &&
+                kotlin.math.abs(lastX - event.x) < dp(24) && kotlin.math.abs(lastY - event.y) < dp(24)
+            if (!repeatedTouch) repeatPage = null
             replaced = false
         } else if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
             lastUp = event.eventTime
@@ -305,6 +311,7 @@ class MainActivity : Activity() {
     }
 
     private fun paint() {
+        if (session.screen != Screen.ORDER || session.busy != null) repeatPage = null
         val operation = session.operation.takeUnless { session.isRendering }
         if (paintedScreen != session.screen || previousOperation != operation) replaced = true
         previousOperation = operation
@@ -419,6 +426,25 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun moveDialog(focus: PageFocus, count: Int) {
+        val field = android.widget.EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            hint = "1〜${count}ページ"
+        }
+        val dialog = AlertDialog.Builder(this).setTitle("何ページ目へ移動しますか？")
+            .setView(field).setNegativeButton("キャンセル", null).setPositiveButton("移動", null).show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val target = field.text.toString().toIntOrNull()
+            if (target == null || target !in 1..count) {
+                field.error = "1〜${count}の番号を入力してください。"
+            } else {
+                dialog.dismiss()
+                pageFocus = focus.copy(row = target - 1)
+                session.moveImage(focus.row, target - 1)
+            }
+        }
+    }
+
     private fun paintOrder() {
         val pages = session.images
         val busy = session.busy
@@ -482,30 +508,48 @@ class MainActivity : Activity() {
                 root = row
                 group(LinearLayout.HORIZONTAL) {
                     val actions = root
-                    fun control(title: String, action: Int, disabled: Boolean, edit: () -> Unit) {
+                    fun control(title: String, action: Int, disabled: Boolean) {
                         button(title, busy != null || disabled) {
                             val view = actions.getChildAt(action)
                             val info = view.createAccessibilityNodeInfo()
+                            val touch = !view.isFocused && !info.isAccessibilityFocused && view.isInTouchMode
+                            val from = if (touch && repeatedTouch && repeatAction == action) {
+                                pages.indexOfFirst { it === repeatPage }.takeIf { it >= 0 } ?: position
+                            } else position
                             val target = when (action) {
-                                0 -> position - 1
-                                1 -> position + 1
+                                0 -> from - 1
+                                1 -> from + 1
                                 else -> position.coerceAtMost(pages.lastIndex - 1)
                             }
+                            repeatPage = if (touch && action < 2) pages[from] else null
+                            repeatAction = action
                             pageFocus = PageFocus(target, action, view.isFocused, info.isAccessibilityFocused)
                             @Suppress("DEPRECATION")
                             info.recycle()
-                            edit()
+                            if (action == 2) {
+                                replaced = true
+                                session.removeImage(position)
+                            } else session.moveImage(from, target)
                         }.apply {
                             textSize = 14f
                             setPadding(dp(3), dp(8), dp(3), dp(8))
                             contentDescription = "${position + 1}ページ、$title"
                         }
                     }
-                    control("前へ移動", 0, position == 0) { session.moveImage(position, position - 1) }
-                    control("後ろへ移動", 1, position == pages.lastIndex) {
-                        session.moveImage(position, position + 1)
-                    }
-                    control("削除", 2, false) { replaced = true; session.removeImage(position) }
+                    control("前へ移動", 0, position == 0)
+                    control("後ろへ移動", 1, position == pages.lastIndex)
+                    control("削除", 2, false)
+                }
+                button("○ページ目へ移動", busy != null || pages.size < 2) {
+                    val view = row.getChildAt(2)
+                    val node = view.createAccessibilityNodeInfo()
+                    val focus = PageFocus(position, 3, view.isFocused, node.isAccessibilityFocused)
+                    @Suppress("DEPRECATION")
+                    node.recycle()
+                    moveDialog(focus, pages.size)
+                }.apply {
+                    contentDescription = "${position + 1}ページ、移動先を指定"
+                    textSize = 14f
                 }
                 root = oldRoot
                 return row
@@ -560,12 +604,12 @@ class MainActivity : Activity() {
         if (pageList !== list) return false
         val row = list.getChildAt(focus.row + list.headerViewsCount - list.firstVisiblePosition) as? LinearLayout ?: return false
         val actions = row.getChildAt(1) as LinearLayout
-        val view = actions.getChildAt(focus.action).takeIf { it.isEnabled }
+        val view = if (focus.action == 3) row.getChildAt(2) else actions.getChildAt(focus.action).takeIf { it.isEnabled }
             ?: actions.getChildAt(1 - focus.action)?.takeIf { it.isEnabled }
             ?: actions.getChildAt(2)
         if (focus.keyboard) view.requestFocus()
         if (focus.accessibility) view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
-        list.smoothScrollBy(if (row.bottom > list.height) row.bottom - list.height else minOf(0, row.top), 150)
+        if (row.height <= list.height) list.smoothScrollBy(if (row.bottom > list.height) row.bottom - list.height else minOf(0, row.top), 150)
         return true
     }
 

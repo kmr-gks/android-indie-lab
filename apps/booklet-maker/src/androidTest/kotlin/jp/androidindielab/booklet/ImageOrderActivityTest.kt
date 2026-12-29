@@ -75,6 +75,7 @@ class ImageOrderActivityTest {
             instrumentation.await { control(activity, "100ページ、後ろへ移動")?.isEnabled == true }
             instrumentation.runOnMainSync {
                 val move = checkNotNull(control(activity, "100ページ、後ろへ移動"))
+                assertNotNull(control(activity, "100ページ、移動先を指定"))
                 assertTrue(move.requestFocus())
                 assertTrue(move.performClick())
             }
