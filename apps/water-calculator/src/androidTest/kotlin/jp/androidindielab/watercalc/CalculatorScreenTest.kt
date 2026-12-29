@@ -176,4 +176,47 @@ class CalculatorScreenTest {
             }
         }
     }
+
+    private fun checkNext(count: Int) {
+        await { inputs.size == count }
+        ui {
+            inputs.forEachIndexed { index, input ->
+                val action = input.imeOptions and EditorInfo.IME_MASK_ACTION
+                if (index == count - 1) check(action == EditorInfo.IME_ACTION_DONE)
+                else {
+                    check(action == EditorInfo.IME_ACTION_NEXT)
+                    input.requestFocus()
+                    input.onEditorAction(action)
+                    check(inputs[index + 1].hasFocus())
+                }
+            }
+        }
+    }
+
+    @Test fun operatingHoursNavigation() {
+        open("汚濁負荷量")
+        checkNext(2)
+        ui { widgets<Spinner>()[1].setSelection(1) }
+        checkNext(3)
+        ui { widgets<Spinner>()[1].setSelection(0) }
+        checkNext(2)
+    }
+
+    @Test fun strengthNavigationAndHardwareKeys() {
+        open("薬品注入量")
+        ui { widgets<Spinner>()[1].setSelection(1) }
+        checkNext(4)
+        ui { widgets<Spinner>()[1].setSelection(2) }
+        checkNext(3)
+        ui {
+            check(!line("有効塩素").isTextSelectable)
+            for (key in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_TAB)) {
+                inputs.first().requestFocus()
+                inputs.first().dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+                check(inputs[1].hasFocus())
+            }
+            calculate()
+            check(!line("値を入力").isTextSelectable)
+        }
+    }
 }

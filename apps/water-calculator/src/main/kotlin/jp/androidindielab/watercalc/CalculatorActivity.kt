@@ -18,6 +18,7 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
+import android.view.KeyEvent
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -169,7 +170,17 @@ class CalculatorActivity : Activity() {
             setSingleLine()
             // Keep the normal text key listener so paste reaches the core's numeric validation.
             setRawInputType(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-            imeOptions = EditorInfo.IME_ACTION_DONE
+            setOnEditorActionListener { _, action, event ->
+                when {
+                    event != null || action != EditorInfo.IME_ACTION_NEXT -> false
+                    else -> advance(this)
+                }
+            }
+            setOnKeyListener { _, key, event ->
+                val forward = key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                    key == KeyEvent.KEYCODE_TAB
+                forward && event.hasNoModifiers() && event.action == KeyEvent.ACTION_DOWN && advance(this)
+            }
             minHeight = dp(48)
             textSize = 18f
             setTextColor(INK)
@@ -214,8 +225,11 @@ class CalculatorActivity : Activity() {
                 }
             }
         }
-        val help = body(size = 14f, color = MUTED_INK)
-        val error = body(size = 15f, color = ERROR_INK).apply { visibility = View.GONE }
+        val help = body(size = 14f, color = MUTED_INK).apply { setTextIsSelectable(false) }
+        val error = body(size = 15f, color = ERROR_INK).apply {
+            setTextIsSelectable(false)
+            visibility = View.GONE
+        }
         attachError(input, error)
         group.append(label)
         group.append(if (unitView == null) input else inputWithUnit(input, unitView))
@@ -253,7 +267,10 @@ class CalculatorActivity : Activity() {
 
     private fun basisField(): LinearLayout {
         val options = content.calculator.doseBases
-        val error = body(size = 15f, color = ERROR_INK).apply { visibility = View.GONE }
+        val error = body(size = 15f, color = ERROR_INK).apply {
+            setTextIsSelectable(false)
+            visibility = View.GONE
+        }
         val selector = picker(listOf(getString(R.string.basis_prompt)) + options.map { getString(it.text) },
             options.indexOf(basis) + 1) { selected ->
             val choice = options.getOrNull(selected - 1)
@@ -272,7 +289,7 @@ class CalculatorActivity : Activity() {
                 setTextIsSelectable(false)
             })
             append(selector)
-            append(body(getString(R.string.basis_help), 14f, MUTED_INK), 4)
+            append(body(getString(R.string.basis_help), 14f, MUTED_INK).apply { setTextIsSelectable(false) }, 4)
             append(error, 4)
         }
     }
@@ -317,6 +334,11 @@ class CalculatorActivity : Activity() {
         }
     }
 
+    private fun advance(input: EditText): Boolean {
+        val next = input.nextFocusForwardId
+        return next != View.NO_ID && findViewById<EditText>(next).requestFocus()
+    }
+
     private fun refreshFields() {
         val state = inputState()
         for (field in content.calculator.fields) {
@@ -329,6 +351,16 @@ class CalculatorActivity : Activity() {
             val help = content.fieldHelp(field, state)
             row.help.visibility = if (help.isEmpty()) View.GONE else View.VISIBLE
             row.help.text = help.joinToString("\n") { getString(it) }
+        }
+        val visible = views.values.filter { it.group.visibility == View.VISIBLE }
+        visible.forEachIndexed { index, row ->
+            val next = visible.getOrNull(index + 1)?.input
+            row.input.nextFocusForwardId = next?.id ?: View.NO_ID
+            val options = if (next == null) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT
+            if (row.input.imeOptions != options) {
+                row.input.imeOptions = options
+                if (row.input.hasFocus()) getSystemService(InputMethodManager::class.java).restartInput(row.input)
+            }
         }
     }
 
