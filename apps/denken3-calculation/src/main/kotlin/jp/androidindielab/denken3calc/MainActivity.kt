@@ -62,7 +62,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null && lastNonConfigurationInstance == null && !isTaskRoot &&
+        if (savedInstanceState == null && !isTaskRoot &&
             intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
         ) {
             finish()
