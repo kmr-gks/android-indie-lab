@@ -3,6 +3,7 @@ package jp.androidindielab.denken3calc
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
@@ -54,6 +55,12 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && lastNonConfigurationInstance == null && !isTaskRoot &&
+            intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        ) {
+            finish()
+            return
+        }
         store = ProgressStore(getSharedPreferences("study", MODE_PRIVATE))
         page = parsePage(savedInstanceState?.getString("page"))
         quizReturn = parsePage(savedInstanceState?.getString("quizReturn"))
