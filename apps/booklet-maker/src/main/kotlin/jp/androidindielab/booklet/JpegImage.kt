@@ -93,7 +93,7 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
                     }
                 }
                 0xee -> if (segment.startsWithAscii("Adobe")) {
-                    jpegCheck(length == 12 && segment.u8(11) in 0..2 && adobe == null)
+                    jpegCheck(length >= 12 && segment.u8(11) in 0..2 && adobe == null)
                     adobe = segment.u8(11)
                 }
                 0xdd -> {
@@ -122,8 +122,9 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
             // Keep only coding segments and the color transform. All EXIF, XMP and comments go away.
             if (marker !in 0xe0..0xef && marker != 0xfe || marker == 0xee && segment.startsWithAscii("Adobe")) {
                 output.writeShort(0xff00 or marker)
-                output.writeShort(length + 2)
-                output.write(segment)
+                val kept = if (marker == 0xee) 12 else length
+                output.writeShort(kept + 2)
+                output.write(segment, 0, kept)
             }
             if (marker == 0xda) checkNotNull(coding).copy(input, output, segment, huffman, restart)
             marker = readMarker(input)

@@ -227,6 +227,20 @@ class ImageDataTest {
         val icc = ICC_Profile.getInstance(ColorSpace.CS_sRGB).data
         val midpoint = icc.size / 2
         val original = jpeg.toByteArray()
+        fun adobe(payload: ByteArray) = bytes {
+            writeShort(0xffd8)
+            segment(0xee, payload)
+            write(original, 2, original.size - 2)
+        }
+        val marker = "Adobe".toByteArray() + ByteArray(6) + byteArrayOf(1)
+        val cleaned = temporary.newFile()
+        readImage(adobe(marker).inputStream(), cleaned)
+        val expected = cleaned.readBytes()
+        readImage(adobe(marker + byteArrayOf(42)).inputStream(), cleaned)
+        assertArrayEquals(expected, cleaned.readBytes())
+        for (bad in listOf(marker.copyOf(11), marker.copyOf(11) + byteArrayOf(3))) {
+            assertThrows(IOException::class.java) { readImage(adobe(bad).inputStream(), cleaned) }
+        }
         val withProfile = bytes {
             writeShort(0xffd8)
             val tag = "ICC_PROFILE\u0000".toByteArray()
