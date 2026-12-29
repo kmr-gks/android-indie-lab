@@ -48,6 +48,8 @@ class MainActivity : Activity() {
     private var quizReturnY = 0
     private var subject = Subject.THEORY
     private var session: Session? = null
+    private var reviewIndex = -1
+    private var resultY = 0
     private var calculator = Calculator()
     private var calculatorOpen = false
     private var scroll: ScrollView? = null
@@ -68,6 +70,8 @@ class MainActivity : Activity() {
         quizReturnY = savedInstanceState?.getInt("quizReturnY") ?: 0
         subject = Subject.entries.firstOrNull { it.name == savedInstanceState?.getString("subject") } ?: Subject.THEORY
         session = Session.restore(savedInstanceState?.getBundle("session"), allowed.keys)
+        reviewIndex = savedInstanceState?.getInt("reviewIndex", -1) ?: -1
+        resultY = savedInstanceState?.getInt("resultY") ?: 0
         calculator = Calculator.restore(savedInstanceState?.getStringArrayList("calculator"))
         calculatorOpen = savedInstanceState?.getBoolean("calculatorOpen") ?: false
         if (page == Page.QUIZ && session == null) page = Page.HOME
@@ -81,6 +85,8 @@ class MainActivity : Activity() {
         outState.putInt("quizReturnY", quizReturnY)
         outState.putString("subject", subject.name)
         outState.putBundle("session", session?.save())
+        outState.putInt("reviewIndex", reviewIndex)
+        outState.putInt("resultY", resultY)
         outState.putStringArrayList("calculator", calculator.save())
         outState.putBoolean("calculatorOpen", calculatorOpen)
         outState.putInt("scroll", scroll?.scrollY ?: 0)
@@ -95,6 +101,11 @@ class MainActivity : Activity() {
     }
 
     private fun goBack() {
+        if (page == Page.QUIZ && reviewIndex >= 0) {
+            reviewIndex = -1
+            render(resultY)
+            return
+        }
         val drill = session
         if (page == Page.QUIZ && drill != null && drill.mode != Mode.SINGLE &&
             !drill.finished && drill.scores.any { it != 0 }
@@ -150,7 +161,10 @@ class MainActivity : Activity() {
             Page.REVIEW -> reviewPage(content)
             Page.FORMULAS -> formulaIndex(content)
             Page.FORMULA_SUBJECT -> formulaPage(content)
-            Page.QUIZ -> results(content, checkNotNull(session))
+            Page.QUIZ -> {
+                val drill = checkNotNull(session)
+                if (reviewIndex in drill.keys.indices) reviewAnswer(content, drill) else results(content, drill)
+            }
         }
         val viewport = pageScroll().apply { addView(content) }
         scroll = viewport
@@ -272,6 +286,7 @@ class MainActivity : Activity() {
             quizReturn = page
             quizReturnY = scroll?.scrollY ?: 0
         }
+        reviewIndex = -1
         session = Session(mode, templates.map {
             val last = store.previousSeed(it.id)?.let(it::generate)
             differentQuestion(it, Random.nextLong(), previous[it.id], last).key
@@ -362,7 +377,12 @@ class MainActivity : Activity() {
             }, RadioGroup.LayoutParams(-1, -2))
         }
         content.append(group, 10)
-        if (answer == -1) content.append(submit, 8) else showAnswer(content, drill, template, question)
+        if (answer == -1) {
+            content.append(submit, 8)
+        } else {
+            showAnswer(content, answer, template, question, answer == question.correctIndex)
+            content.append(control("数値を変えてもう一度") { retry(drill, template, question) }, 16)
+        }
         if (drill.mode != Mode.SINGLE && (answer != -1 || drill.retry != null)) {
             val next = if (drill.index == drill.keys.lastIndex) "結果を見る" else "次の問題"
             content.append(control(next, primary = true) {
@@ -379,16 +399,21 @@ class MainActivity : Activity() {
         viewport.post { viewport.scrollTo(0, y) }
     }
 
-    private fun showAnswer(content: LinearLayout, drill: Session, template: Template, question: Question) = with(content) {
-        val correct = drill.answer == question.correctIndex
+    private fun showAnswer(
+        content: LinearLayout,
+        answer: Int,
+        template: Template,
+        question: Question,
+        correct: Boolean,
+    ) = with(content) {
         rule(8)
         append(label(if (correct) "正解" else "不正解", 21f, if (correct) CORRECT else WRONG).apply {
             tag = "verdict"
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }, 8)
         append(label("正答　${question.correctIndex + 1}.　${question.choices[question.correctIndex].display}"), 8)
-        if (!correct) {
-            val reason = question.choices[drill.answer].explanation
+        if (!correct && answer in question.choices.indices) {
+            val reason = question.choices[answer].explanation
                 ?: "よくある誤りには当てはまりません。途中式と比べてみましょう。"
             append(label(mathText("選んだ答え　$reason"), color = WRONG), 8)
         }
@@ -396,7 +421,7 @@ class MainActivity : Activity() {
             append(title(section.substringBefore('\n'), 17f), 13)
             append(label(mathText(section.substringAfter('\n'))), 4)
         }
-        val otherErrors = question.choices.withIndex().filter { it.index != drill.answer && it.value.explanation != null }
+        val otherErrors = question.choices.withIndex().filter { it.index != answer && it.value.explanation != null }
         if (otherErrors.isNotEmpty()) {
             append(title("ほかの選択肢の考え違い", 17f), 16)
             for ((index, option) in otherErrors) {
@@ -404,7 +429,6 @@ class MainActivity : Activity() {
             }
         }
         append(label(mathText(template.note), 15f), 12)
-        append(control("数値を変えてもう一度") { retry(drill, template, question) }, 16)
     }
 
     private fun retry(drill: Session, template: Template, question: Question) {
@@ -421,7 +445,11 @@ class MainActivity : Activity() {
         for ((index, key) in drill.keys.withIndex()) {
             val template = allowed.getValue(key.templateId)
             val verdict = if (drill.scores[index] == 1) "正解" else "不正解"
-            append(label("${index + 1}.　${template.title}\n$verdict", 16f, if (drill.scores[index] == 1) CORRECT else WRONG), 10)
+            append(row("${index + 1}.　${template.title}\n$verdict") {
+                resultY = scroll?.scrollY ?: 0
+                reviewIndex = index
+                render()
+            }.apply { setTextColor(if (drill.scores[index] == 1) CORRECT else WRONG) }, 10)
         }
         val missed = drill.keys.filterIndexed { index, _ -> drill.scores[index] == -1 }
         if (missed.isNotEmpty()) append(control("間違えた問題をもう一度", primary = true) {
@@ -429,6 +457,21 @@ class MainActivity : Activity() {
             start(Mode.REVIEW, missed.map { allowed.getValue(it.templateId) }, previous)
         }, 18)
         append(control("ホームへ") { navigate(Page.HOME) }, 8)
+    }
+
+    private fun reviewAnswer(content: LinearLayout, drill: Session) = with(content) {
+        val key = drill.keys[reviewIndex]
+        val template = allowed.getValue(key.templateId)
+        val question = template.generate(key.seed)
+        val answer = drill.scoredAnswers[reviewIndex]
+        append(backControl(::goBack))
+        header(this, "${reviewIndex + 1}問目の見直し")
+        append(title(template.title, 22f), 8)
+        append(label(mathText(question.prompt)), 8)
+        val selected = question.choices.getOrNull(answer)
+        append(label(if (selected == null) "選んだ答えは保存されていません。"
+            else "選んだ答え　${answer + 1}.　${selected.display}"), 10)
+        showAnswer(this, answer, template, question, drill.scores[reviewIndex] == 1)
     }
 
     private fun calculatorPanel(): LinearLayout {
