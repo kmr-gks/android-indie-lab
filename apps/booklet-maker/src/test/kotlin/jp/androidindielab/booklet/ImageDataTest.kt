@@ -280,6 +280,11 @@ class ImageDataTest {
         }
     }
 
+    @Test fun mixedDigits() {
+        val names = listOf("原稿２", "原稿1０", "原稿２1", "原稿１００")
+        assertEquals(names, names.reversed().sortedWith(naturalFileOrder))
+    }
+
     private fun jpegStructure(channels: Int, metadata: Boolean = true): ByteArray = bytes {
         writeShort(0xffd8)
         if (metadata) {
