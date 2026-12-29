@@ -47,6 +47,7 @@ private const val WARNING = 0xFF754018.toInt()
 @Suppress("SetTextI18n")
 class MainActivity : Activity() {
     private lateinit var session: BookletSession
+    private lateinit var notice: TextView
     private lateinit var scroll: ScrollView
     private lateinit var root: LinearLayout
     private lateinit var body: LinearLayout
@@ -131,6 +132,11 @@ class MainActivity : Activity() {
             addView(scroll, FrameLayout.LayoutParams(-1, -1))
             addView(order, FrameLayout.LayoutParams(-1, -1))
         }
+        notice = TextView(this).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        container.addView(notice, FrameLayout.LayoutParams(1, 1))
         orderPosition = state?.getInt("orderPosition", -1) ?: -1
         orderTop = state?.getInt("orderTop") ?: 0
         ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
@@ -302,6 +308,10 @@ class MainActivity : Activity() {
         val operation = session.operation.takeUnless { session.isRendering }
         if (paintedScreen != session.screen || previousOperation != operation) replaced = true
         previousOperation = operation
+        val announcement = session.error ?: session.status ?: operation?.label
+            ?: session.imageIssues.takeIf { session.screen == Screen.ORDER && it.isNotEmpty() }
+                ?.let { "読み込めなかった画像が${it.size}件あります。" }
+        if (notice.text.toString() != announcement.orEmpty()) notice.text = announcement.orEmpty()
         if (session.screen == Screen.ORDER) {
             scroll.visibility = View.GONE
             order.visibility = View.VISIBLE
@@ -356,11 +366,11 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_HORIZONTAL
                 topMargin = dp(16)
             })
-            progress = text(busy, live = true)
+            progress = text(busy)
             if (session.operation != Operation.SAVE || session.canCancelSave) button("中止", action = session::cancel)
         }
-        session.error?.let { text(it, color = WARNING, live = true) }
-        session.status?.let { text(it, live = true) }
+        session.error?.let { text(it, color = WARNING) }
+        session.status?.let { text(it) }
         if (session.screen == Screen.HOME) {
             button("ライセンス", action = ::licenses)
             addButton(privacyPolicyButton(PRIVACY_POLICY_URL, TEAL).apply {
@@ -394,7 +404,7 @@ class MainActivity : Activity() {
     private fun home(disabled: Boolean) {
         heading(getString(R.string.app_name))
         text("PDFを印刷して折るだけで、本の形に。自宅やコンビニで印刷できる用紙を作ります。")
-        if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING, live = true)
+        if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING)
         button("PDFを選ぶ", disabled, primary = true, action = ::pick)
         button("画像を選ぶ", disabled, action = ::pickImages)
         button("見本で試す", disabled) { session.open(null) }
@@ -423,16 +433,16 @@ class MainActivity : Activity() {
             replaced = true
             session.undoRemoval()
         }
-        if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING, live = true)
-        session.error?.let { text(it, color = WARNING, live = true) }
-        session.status?.let { text(it, live = true) }
-        progress = busy?.takeUnless { compactOrder }?.let { text(it, live = true) }
+        if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING)
+        session.error?.let { text(it, color = WARNING) }
+        session.status?.let { text(it) }
+        progress = busy?.takeUnless { compactOrder }?.let { text(it) }
         if (session.imageIssues.isNotEmpty()) {
             val issues = session.imageIssues
             button("読み込めなかった画像（${issues.size}件）") {
                 dialog("読み込めなかった画像") { issues.forEach { text(it) } }
             }
-            if (issues.size == 1) text(issues.first(), color = WARNING, live = true)
+            if (issues.size == 1) text(issues.first(), color = WARNING)
         }
         val list = ListView(this).apply {
             divider = null
@@ -504,7 +514,7 @@ class MainActivity : Activity() {
         val footer = column()
         root = footer
         if (busy != null) {
-            if (compactOrder) progress = text(busy, live = true)
+            if (compactOrder) progress = text(busy)
             button("中止", action = session::cancel)
         } else {
             group(LinearLayout.HORIZONTAL) {
@@ -716,7 +726,7 @@ class MainActivity : Activity() {
         actions += button("印刷と折り方", action = ::instructions)
         actions += button("設定に戻る", action = session::settings)
         proofViews = ProofViews(book, sheets, label, wholeBook, image, loading, previous, next,
-            retry, actions, text("", live = true), button("中止", action = session::cancel))
+            retry, actions, text(""), button("中止", action = session::cancel))
         updateProof()
     }
 
