@@ -9,6 +9,8 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -147,11 +149,30 @@ class MainActivity : Activity() {
         render(y)
     }
 
-    private fun render(y: Int = 0, calculatorY: Int = 0) {
+    private fun render(
+        y: Int = 0,
+        calculatorY: Int = 0,
+        focusTag: String? = null,
+        keyboard: Boolean = false,
+    ) {
         updateBackCallback()
         calculatorScroll = null
         if (page == Page.QUIZ && session?.finished == false) {
             showQuestion(checkNotNull(session), y, calculatorY)
+            val root = window.decorView
+            if (focusTag != null) root.post {
+                val target = root.findViewWithTag<View>(focusTag) ?: return@post
+                if (keyboard && !target.isInTouchMode) {
+                    target.isFocusable = true
+                    target.requestFocus()
+                }
+                val accessibility = getSystemService(AccessibilityManager::class.java)
+                if (accessibility.isEnabled && accessibility.isTouchExplorationEnabled) {
+                    target.performAccessibilityAction(
+                        AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null,
+                    )
+                }
+            }
             return
         }
         val content = column(10)
@@ -314,8 +335,8 @@ class MainActivity : Activity() {
         frame.addView(panes, LinearLayout.LayoutParams(-1, 0, 1f))
         val calculatorToggle = control(if (calculatorOpen) "電卓を閉じる" else "電卓を開く") {
             calculatorOpen = !calculatorOpen
-            render(viewport.scrollY)
-        }
+            render(viewport.scrollY, focusTag = "calculator-toggle", keyboard = !viewport.isInTouchMode)
+        }.apply { tag = "calculator-toggle" }
         val calculatorControls = LinearLayout(this).apply {
             addView(calculatorToggle, LinearLayout.LayoutParams(0, -2, 1f))
             if (calculatorOpen) {
@@ -342,7 +363,9 @@ class MainActivity : Activity() {
             drill.retry != null -> "追加練習　${drill.index + 1} / ${drill.keys.size} 問"
             else -> "${drill.index + 1} / ${drill.keys.size} 問"
         }
-        content.append(label("$position　${template.subject.label}・${template.field}", 14f, ACCENT), 4)
+        content.append(label("$position　${template.subject.label}・${template.field}", 14f, ACCENT).apply {
+            tag = "question-start"
+        }, 4)
         content.append(title(template.title, 22f), 8)
         content.append(label(mathText(question.prompt)), 8)
         val answer = drill.answer
@@ -353,7 +376,7 @@ class MainActivity : Activity() {
                 val correct = chosen == question.correctIndex
                 val recorded = store.record(drill.token, template.id, question.key.seed, chosen, correct)
                 drill.confirm(chosen, correct)
-                render(viewport.scrollY, calculatorScroll?.scrollY ?: 0)
+                render(viewport.scrollY, calculatorScroll?.scrollY ?: 0, focusTag = "verdict")
                 scroll?.let { newScroll ->
                     newScroll.post {
                         val verdict = newScroll.findViewWithTag<View>("verdict")
@@ -405,7 +428,8 @@ class MainActivity : Activity() {
                 drill.attempt = 0
                 drill.choice = -1
                 drill.answer = -1
-                render(calculatorY = calculatorScroll?.scrollY ?: 0)
+                render(calculatorY = calculatorScroll?.scrollY ?: 0,
+                    focusTag = "question-start", keyboard = !viewport.isInTouchMode)
             }, 5)
         }
         frame.useJapaneseGlyphs()
@@ -423,7 +447,6 @@ class MainActivity : Activity() {
         rule(8)
         append(label(if (correct) "正解" else "不正解", 21f, if (correct) CORRECT else WRONG).apply {
             tag = "verdict"
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }, 8)
         append(label("正答　${question.correctIndex + 1}.　${question.choices[question.correctIndex].display}"), 8)
         if (!correct && answer in question.choices.indices) {
@@ -450,7 +473,8 @@ class MainActivity : Activity() {
         drill.attempt++
         drill.choice = -1
         drill.answer = -1
-        render(calculatorY = calculatorScroll?.scrollY ?: 0)
+        render(calculatorY = calculatorScroll?.scrollY ?: 0,
+            focusTag = "question-start", keyboard = scroll?.isInTouchMode == false)
     }
 
     private fun results(content: LinearLayout, drill: Session) = with(content) {
