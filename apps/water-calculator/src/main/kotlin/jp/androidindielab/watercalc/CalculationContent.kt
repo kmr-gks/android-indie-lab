@@ -67,7 +67,7 @@ internal class CalculationContent(
         "strength" -> listOf(R.string.strength_help, ACTIVE_DOSE_EXCLUDES_EXISTING_AND_CONSUMED.text)
         "density" -> when (id) {
             "concentration_conversion" -> listOf(USE_ACTUAL_DENSITY_FOR_CONCENTRATED_SOLUTIONS.text)
-            "chemical_dose" -> listOf(R.string.gravity_help, USE_DILUTED_STRENGTH_AND_DENSITY.text)
+            "chemical_dose" -> listOfNotNull(R.string.gravity_help, state.doseBasis?.dilutionNotice?.text)
             else -> listOf(R.string.gravity_help)
         }
         "stock" -> if (state.units[field.key] == MeasureUnit.MASS_PERCENT) listOf(R.string.stock_strength_help) else emptyList()
@@ -165,6 +165,7 @@ internal val Notice.text: Int
         Notice.DAILY_FLOW_AVERAGE -> R.string.notice_daily_flow_average
         Notice.DOSE_USE_OPERATING_FLOW -> R.string.notice_dose_use_operating_flow
         Notice.ACTIVE_DOSE_EXCLUDES_EXISTING_AND_CONSUMED -> R.string.notice_active_dose_excludes_existing_and_consumed
+        Notice.DILUTED_PRODUCT -> R.string.notice_diluted_product
         Notice.USE_DILUTED_STRENGTH_AND_DENSITY -> R.string.notice_use_diluted_strength_and_density
         Notice.CHECK_ACTUAL_STRENGTH_AND_RESIDUAL -> R.string.notice_check_actual_strength_and_residual
         Notice.DILUTE_TO_FINAL_VOLUME -> R.string.notice_dilute_to_final_volume

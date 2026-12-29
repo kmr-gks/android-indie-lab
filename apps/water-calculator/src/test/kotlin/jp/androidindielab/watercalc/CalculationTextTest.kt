@@ -20,6 +20,23 @@ import org.w3c.dom.Element
 class CalculationTextTest {
     private val text = CalculationText(resources)
 
+    @Test fun dilutedProductUsesItsMassFractionInTheInjectedSolution() {
+        val content = content("chemical_dose")
+        val product = InputState(
+            values = mapOf("flow" to "20", "dose_rate" to "100", "density" to "1.02", "strength" to "11.76470588"),
+            doseBasis = DoseBasis.PRODUCT,
+        )
+        val gravity = content.calculator.fields.single { it.key == "density" }
+        val hint = R.string.notice_diluted_product
+        assertEquals(hint, content.fieldHelp(gravity, product).last())
+        val notices = success(content, product).notices.map { it.text }
+        assertTrue(hint in notices)
+        assertFalse(R.string.notice_use_diluted_strength_and_density in notices)
+        val active = product.copy(doseBasis = DoseBasis.ACTIVE_INGREDIENT)
+        assertEquals(R.string.notice_use_diluted_strength_and_density, content.fieldHelp(gravity, active).last())
+        assertEquals("277.8 mL/min", text.output(success(content, active).outputs.last().quantity))
+    }
+
     @Test fun volumeLoadMatchesTheDisplayExample() {
         val content = content("bod_volume_load")
         val state = InputState(

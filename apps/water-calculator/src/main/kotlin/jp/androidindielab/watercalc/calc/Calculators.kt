@@ -92,7 +92,7 @@ object Calculators {
         DoseBasis.entries,
     ) {
         notices += listOf(
-            Notice.USE_DILUTED_STRENGTH_AND_DENSITY, Notice.CHECK_ACTUAL_STRENGTH_AND_RESIDUAL,
+            requireNotNull(state.doseBasis).dilutionNotice, Notice.CHECK_ACTUAL_STRENGTH_AND_RESIDUAL,
             Notice.CHECK_MIXING_SAFETY,
         )
         val flow = hourlyFlow()
