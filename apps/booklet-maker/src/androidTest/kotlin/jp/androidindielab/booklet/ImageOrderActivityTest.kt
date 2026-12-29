@@ -107,6 +107,21 @@ class ImageOrderActivityTest {
         }
     }
 
+    @Test fun undoRestoresRemovedPage() {
+        val activity = start()
+        try {
+            val image = instrumentation.testDocument("image", tinyPng())
+            instrumentation.runOnMainSync { deliver(activity, OPEN_IMAGES, Intent().setData(image)) }
+            instrumentation.await { control(activity, "1ページ、削除") != null }
+            instrumentation.runOnMainSync { control(activity, "1ページ、削除")!!.performClick() }
+            instrumentation.await { find(activity, "元に戻す") != null }
+            instrumentation.runOnMainSync { find(activity, "元に戻す")!!.performClick() }
+            instrumentation.await { find(activity, "image.png") != null }
+        } finally {
+            finish(activity)
+        }
+    }
+
     private fun start(): Activity = instrumentation.startActivitySync(
         Intent(instrumentation.targetContext, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),

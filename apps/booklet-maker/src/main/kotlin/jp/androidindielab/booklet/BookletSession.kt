@@ -225,6 +225,7 @@ internal class BookletSession(private val context: Context) {
                 throw failure
             }
         }) { (added, issues) ->
+            if (added.isNotEmpty()) forgetRemoval()
             images = images + added
             imageIssues = issues.ifEmpty { previousIssues }
         }
@@ -235,10 +236,26 @@ internal class BookletSession(private val context: Context) {
         changed()
     }
 
+    private var removed: Pair<Int, ImagePage>? = null
+    val canUndo get() = removed != null
+
+    private fun forgetRemoval() {
+        removed?.second?.let { page -> worker.execute { page.delete() } }
+        removed = null
+    }
+
+    fun undoRemoval() {
+        val (index, page) = removed ?: return
+        removed = null
+        images = images.toMutableList().apply { add(index, page) }
+        changed()
+    }
+
     fun removeImage(index: Int) {
         val page = images.getOrNull(index) ?: return
         images = images.removePage(index)
-        worker.execute { page.delete() }
+        forgetRemoval()
+        removed = index to page
         changed()
     }
 
@@ -252,6 +269,7 @@ internal class BookletSession(private val context: Context) {
 
     fun useImages() {
         if (images.isEmpty()) return
+        forgetRemoval()
         val pages = images
         val base = pages.first().name.replace(Regex("(?i)\\.(png|jpe?g)$"), "").ifBlank { "画像原稿" }
         val name = if (pages.size > 1) "$base ほか" else base
@@ -434,6 +452,7 @@ internal class BookletSession(private val context: Context) {
 
     private fun clearFiles() {
         clearManuscript()
+        forgetRemoval()
         val old = images
         images = emptyList()
         imageIssues = emptyList()

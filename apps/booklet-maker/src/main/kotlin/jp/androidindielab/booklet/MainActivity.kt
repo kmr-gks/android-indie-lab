@@ -240,7 +240,7 @@ class MainActivity : Activity() {
     }
 
     private fun returnHome() {
-        if (session.images.isEmpty()) return session.home()
+        if (session.images.isEmpty() && !session.canUndo) return session.home()
         AlertDialog.Builder(this).setTitle("ホームに戻りますか？")
             .setMessage("取り込んだ画像と順番を破棄します。元の画像は残ります。")
             .setNegativeButton("キャンセル", null)
@@ -419,6 +419,10 @@ class MainActivity : Activity() {
         root = header
         heading("ページの順番")
         text("${pages.size}ページ / 最大200ページ")
+        if (session.canUndo && busy == null) button("元に戻す") {
+            replaced = true
+            session.undoRemoval()
+        }
         if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING, live = true)
         session.error?.let { text(it, color = WARNING, live = true) }
         session.status?.let { text(it, live = true) }
@@ -491,7 +495,7 @@ class MainActivity : Activity() {
                     control("後ろへ移動", 1, position == pages.lastIndex) {
                         session.moveImage(position, position + 1)
                     }
-                    control("削除", 2, false) { session.removeImage(position) }
+                    control("削除", 2, false) { replaced = true; session.removeImage(position) }
                 }
                 root = oldRoot
                 return row
