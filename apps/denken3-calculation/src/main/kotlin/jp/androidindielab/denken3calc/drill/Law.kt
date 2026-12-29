@@ -100,14 +100,14 @@ internal val law = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-L47", Subject.LAW, "需給", "合成最大需要電力",
+        "D3-L47-2", Subject.LAW, "需給", "合成最大需要電力",
         "同じ配電線につながる2つの需要家の設備容量と需要率が分かっている。各需要家の最大需要が現れる時刻が異なり、両者の不等率を指定する。",
         given = """
         S_1|需要家1の設備容量|kW|150 180 210
         D_1|需要家1の需要率|%|55 65 75
         S_2|需要家2の設備容量|kW|80 100 120
         D_2|需要家2の需要率|%|60 70 85
-        d|不等率||1.15 1.2 1.3 1.4
+        d|不等率||1.15 1.2 1.3
         """,
         answer = "2需要家の合成最大需要電力",
         steps = """
@@ -125,7 +125,7 @@ internal val law = listOf(
         note = "不等率は各需要家の最大需要電力の合計を合成最大需要電力で割った値。",
         formula = "P_1 = S_1 × D_1、P_2 = S_2 × D_2\nP = (P_1 + P_2) ÷ d",
         substitution = "P_1 = {S_1} × {D_1/100}、P_2 = {S_2} × {D_2/100}\nP = (P_1 + P_2) ÷ {d}",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-L48", Subject.LAW, "需給", "日負荷率",
