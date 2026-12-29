@@ -44,6 +44,7 @@ class ReferenceActivity : Activity() {
         val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         page.append(body(getString(R.string.reference_version, version), color = MUTED_INK), 24)
         showReadingPage(page)
+        (page.parent as android.widget.ScrollView).id = R.id.reading_scroll
     }
 
     private fun source(label: Int, address: Int) = action(label) {

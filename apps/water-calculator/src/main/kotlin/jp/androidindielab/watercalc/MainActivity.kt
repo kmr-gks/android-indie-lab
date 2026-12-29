@@ -53,5 +53,6 @@ class MainActivity : Activity() {
         page.append(action(R.string.reference_title) { startActivity(Intent(this, ReferenceActivity::class.java)) }, 24)
         page.append(privacyPolicyButton(getString(R.string.privacy_policy_url), ACCENT))
         showReadingPage(page)
+        (page.parent as android.widget.ScrollView).id = R.id.reading_scroll
     }
 }

@@ -243,4 +243,24 @@ class CalculatorScreenTest {
             await { requested }
         }
     }
+
+    private fun recreateReadingPage() {
+        lateinit var old: Activity
+        var position = 0
+        ui {
+            old = screen
+            scroll.scrollTo(0, 200)
+            position = scroll.scrollY
+            check(position > 0)
+            old.recreate()
+        }
+        await { screen !== old && root.width > 0 && scroll.scrollY == position }
+    }
+
+    @Test fun readingPosition() {
+        await { root.width > 0 }
+        recreateReadingPage()
+        open("計算の根拠")
+        recreateReadingPage()
+    }
 }
