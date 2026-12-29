@@ -382,30 +382,43 @@ class CalculatorActivity : Activity() {
             is CalculationResult.Invalid -> {
                 showErrors(result)
                 val first = errors.values.first { it.visibility == View.VISIBLE }
-                val group = first.parent as View
+                val group = first.parent as ViewGroup
+                first.contentDescription = "${(group.getChildAt(0) as TextView).text}、${first.text}"
                 group.post {
+                    if (!first.isShown) return@post
                     group.requestRectangleOnScreen(Rect(0, 0, group.width, group.height), true)
+                    focusForReading(first)
                 }
             }
             is CalculationResult.Success -> {
                 calculatedAt = System.currentTimeMillis()
-                showResult(result)
-                scroll.post { scroll.smoothScrollTo(0, results.top) }
+                val summary = showResult(result)
+                scroll.post {
+                    if (summary.isAttachedToWindow) {
+                        scroll.scrollTo(0, results.top)
+                        focusForReading(summary)
+                    }
+                }
             }
         }
+    }
+
+    private fun focusForReading(view: View) {
+        view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS, null)
+        view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
     }
 
     private fun showErrors(result: CalculationResult.Invalid) {
         for ((key, error) in result.errors) {
             errors.getValue(key).apply {
-                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                contentDescription = null
                 visibility = View.VISIBLE
                 this.text = this@CalculatorActivity.text.error(error)
             }
         }
     }
 
-    private fun showResult(result: CalculationResult.Success) {
+    private fun showResult(result: CalculationResult.Success): TextView {
         results.visibility = View.VISIBLE
         val values = result.outputs.map { text.output(it.quantity) }
         val primary = values.first()
@@ -418,12 +431,11 @@ class CalculatorActivity : Activity() {
                 setSpan(RelativeSizeSpan(0.75f), secondaryStart, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
+        val summaryView = body(summary, size = 32f)
         results.append(column(16).apply {
             background = roundedSurface(0xFFF0F6F7.toInt())
             append(heading(R.string.result))
-            append(body(summary, size = 32f).apply {
-                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            }, 6)
+            append(summaryView, 6)
             append(body(getString(Notice.REFERENCE_VALUES.text), color = MUTED_INK), 8)
         }, 16)
         if (result.warnings.isNotEmpty()) {
@@ -441,6 +453,7 @@ class CalculatorActivity : Activity() {
         if (notices.isNotEmpty()) results.append(heading(R.string.notice), 20)
         notices.forEach { results.append(body(getString(it.text)), 6) }
         results.append(action(R.string.share) { share(result) }, 12)
+        return summaryView
     }
 
     private fun share(result: CalculationResult.Success) {

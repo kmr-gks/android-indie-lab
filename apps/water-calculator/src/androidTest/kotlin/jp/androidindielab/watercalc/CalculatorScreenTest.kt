@@ -220,4 +220,27 @@ class CalculatorScreenTest {
             check(!line("値を入力").isTextSelectable)
         }
     }
+
+    @Test fun repeatedResultsRequestReadingAndFirstErrorNamesField() {
+        open("汚濁負荷量")
+        ui {
+            calculate()
+            check(line("値を入力").contentDescription.startsWith("濃度、"))
+            inputs.first().setText("200")
+            inputs.last().setText("100")
+        }
+        repeat(2) {
+            var requested = false
+            ui {
+                calculate()
+                line("20 kg/日").accessibilityDelegate = object : View.AccessibilityDelegate() {
+                    override fun performAccessibilityAction(host: View, action: Int, args: android.os.Bundle?): Boolean {
+                        if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS) requested = true
+                        return super.performAccessibilityAction(host, action, args)
+                    }
+                }
+            }
+            await { requested }
+        }
+    }
 }
