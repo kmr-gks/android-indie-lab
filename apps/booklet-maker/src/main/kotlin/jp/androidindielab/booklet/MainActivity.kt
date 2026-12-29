@@ -139,7 +139,8 @@ class MainActivity : Activity() {
         container.addView(notice, FrameLayout.LayoutParams(1, 1))
         orderPosition = state?.getInt("orderPosition", -1) ?: -1
         orderTop = state?.getInt("orderTop") ?: 0
-        ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
+        // Before enforced edge-to-edge, DecorView already fits the content to the safe area.
+        if (Build.VERSION.SDK_INT >= 35) ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
             insets
