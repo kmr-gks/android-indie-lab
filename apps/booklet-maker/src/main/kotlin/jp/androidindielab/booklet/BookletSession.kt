@@ -23,6 +23,24 @@ import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
+internal fun exportName(base: String, suffix: String): String {
+    val boundaries = android.icu.text.BreakIterator.getCharacterInstance(Locale.JAPAN)
+    boundaries.setText(base)
+    var end = 0
+    var count = 0
+    while (count < 60) {
+        val next = boundaries.next()
+        if (next == android.icu.text.BreakIterator.DONE || base.substring(0, next).toByteArray().size +
+            suffix.toByteArray().size > 255) break
+        // Old ICU versions may split newer joined emoji.
+        if (next < base.length && (base[next - 1] == '\u200d' || base[next] == '\u200d' ||
+            base.codePointAt(next) in 0x1f3fb..0x1f3ff)) continue
+        end = next
+        count++
+    }
+    return base.take(end).ifBlank { "原稿" } + suffix
+}
+
 internal enum class Operation(val label: String) {
     OPEN("PDFを読み込んでいます…"),
     IMPORT("画像を読み込んでいます…"),
@@ -341,13 +359,13 @@ internal class BookletSession(private val context: Context) {
     fun fileName(): String {
         val original = manuscript?.name.orEmpty()
         val base = original.replace(Regex("(?i)\\.pdf$"), "")
-            .replace(Regex("[/\\\\\\p{Cntrl}]"), "_").trim().take(60).ifBlank { "原稿" }
+            .replace(Regex("[/\\\\\\p{Cntrl}]"), "_").trim().ifBlank { "原稿" }
         val type = if (options.method == Method.FOLD) "折り本" else "中綴じ"
         val layout = proof?.layout
         val area = if (layout == null || layout.exportFaces.size == layout.faces.size) "" else {
             if (options.extent == Extent.COVER) "_表紙" else "_本文"
         }
-        return "${base}_${type}_${options.paper.name}$area.pdf"
+        return exportName(base, "_${type}_${options.paper.name}$area.pdf")
     }
 
     fun save(uri: Uri) {

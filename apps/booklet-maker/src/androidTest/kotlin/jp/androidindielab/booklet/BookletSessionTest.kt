@@ -170,6 +170,15 @@ class BookletSessionTest {
         }
     }
 
+    @Test fun namesRespectClustersAndByteLimit() {
+        val suffix = "_中綴じ_A4_表紙.pdf"
+        for (cluster in listOf("😀", "が", "👩‍💻")) {
+            val prefix = "a".repeat(59) + cluster
+            assertEquals(prefix + suffix, exportName(prefix + "b", suffix))
+        }
+        assertTrue(exportName("😀".repeat(70), suffix).toByteArray().size <= 255)
+    }
+
     private fun awaitPage(session: BookletSession) {
         instrumentation.await { session.busy == null && session.bitmap != null }
         instrumentation.runOnMainSync {
