@@ -337,11 +337,11 @@ internal val machines = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-M42", Subject.MACHINES, "パワーエレクトロニクス", "昇圧チョッパ",
+        "D3-M42-2", Subject.MACHINES, "パワーエレクトロニクス", "昇圧チョッパ",
         "理想素子で構成した昇圧チョッパを定常状態で運転する。インダクタの電流は連続とし、出力電圧の脈動は無視する。",
         given = """
         E|入力の直流電圧|V|12 18 24 36
-        d|スイッチのオン時間の割合||0.2 0.25 0.3 0.35 0.4 0.5 0.6 0.65 0.7
+        d|スイッチのオン時間の割合||0.30 0.35 0.40 0.45 0.55 0.60 0.65 0.70 0.75
         """,
         answer = "出力電圧",
         steps = """
@@ -357,6 +357,6 @@ internal val machines = listOf(
         note = "インダクタの平均電圧は0。分母にはスイッチがオフである時間の割合を使う。",
         formula = "V_o = E ÷ (1 − d)",
         substitution = "V_o = {E} ÷ (1 − {d})",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
 )

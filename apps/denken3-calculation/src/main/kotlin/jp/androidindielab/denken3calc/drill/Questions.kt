@@ -81,6 +81,18 @@ internal class Template(
         return values
     }
 
+    private val avoidMisleadingChoices = id in setOf("D3-L52-2", "D3-M42-2", "D3-P21-2")
+
+    private fun safeChoices(question: Question): Boolean {
+        if (!avoidMisleadingChoices) return true
+        val values = evaluate(question.inputs.map(Given::value))
+        val correct = question.choices[question.correctIndex].shownValue
+        return wrongRules.none { rule ->
+            val wrong = rule.expression(values)
+            question.choices.none { abs(it.shownValue - wrong) < abs(correct - wrong) }
+        }
+    }
+
     fun generate(seed: Long): Question {
         val random = FixedRandom(seed)
         // A slight preference for the outer slots compensates for valid errors on both sides.
@@ -91,13 +103,19 @@ internal class Template(
             in 58..78 -> 3
             else -> 4
         }
-        var best = candidate(seed, random, target)
-        repeat(7) {
-            if (best.correctIndex == target && best.explainedCount >= 3) return best
+        var best: Question? = null
+        repeat(if (avoidMisleadingChoices) 64 else 8) {
             val next = candidate(seed, random, target)
-            if (next.rank(target) > best.rank(target)) best = next
+            if (safeChoices(next)) {
+                if (best == null || next.rank(target) > checkNotNull(best).rank(target)) best = next
+                val preferred = checkNotNull(best)
+                if (preferred.correctIndex == target && preferred.explainedCount >= 3) return preferred
+            }
+            if (it >= 7 && best != null) return checkNotNull(best)
         }
-        return best
+        // Seed zero is covered by the catalog tests and provides a safe fallback.
+        if (avoidMisleadingChoices && seed != 0L) return generate(0L).copy(key = QuestionKey(id, seed))
+        error("誤りと正答を区別できる選択肢を作れません: $id / $seed")
     }
 
     private fun Question.rank(target: Int) =
@@ -192,8 +210,13 @@ internal class Template(
             val value = it.expression(values)
             if (value in lower..upper) candidate(value, it.explanation) else null
         }
+        val anchors = if (avoidMisleadingChoices) {
+            // The nearest error on either side protects every error farther in that direction.
+            errors.filter { compatible(it, listOf(correct)) }
+                .groupBy { it.value < exact }.values.map { side -> side.minBy { abs(it.value - exact) } }
+        } else emptyList()
         fun select(honorTarget: Boolean): MutableList<Choice> {
-            val selected = mutableListOf(correct)
+            val selected = mutableListOf(correct).apply { addAll(anchors) }
             for (choice in errors) {
                 if (selected.size == 5) break
                 val below = choice.value < exact

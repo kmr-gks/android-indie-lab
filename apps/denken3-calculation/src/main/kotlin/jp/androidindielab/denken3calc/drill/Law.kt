@@ -236,13 +236,13 @@ internal val law = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-L52", Subject.LAW, "需要設備", "変圧器の1日の損失電力量",
+        "D3-L52-2", Subject.LAW, "需要設備", "変圧器の1日の損失電力量",
         "変圧器は24時間通電し、0～8時と8～24時で負荷率が異なる。鉄損は一定で、銅損は負荷率の2乗に比例する。",
         given = """
         P_i|鉄損|kW|0.4 0.6 0.8
         P_c|全負荷銅損|kW|1.2 1.6 2 2.4
-        a_1|0～8時の負荷率|%|20 30 40
-        a_2|8～24時の負荷率|%|55 60 70 80
+        a_1|0～8時の負荷率|%|10 20 30
+        a_2|8～24時の負荷率|%|80 85 90 95
         """,
         answer = "1日の損失電力量",
         steps = """
@@ -260,6 +260,6 @@ internal val law = listOf(
         note = "鉄損を通電時間分加える。銅損は先に時間帯ごとの負荷率を2乗する。",
         formula = "W_i = 24P_i\nW_c = 各時間帯の α²P_c × 時間 の合計\nW = W_i + W_c",
         substitution = "W_i = 24 × {P_i}\nW_c = {P_c} × (8 × {a_1/100}² + 16 × {a_2/100}²)\nW = W_i + W_c",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
 )

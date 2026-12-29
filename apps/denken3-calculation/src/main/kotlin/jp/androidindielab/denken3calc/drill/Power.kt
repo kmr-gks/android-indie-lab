@@ -102,10 +102,10 @@ internal val power = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-P21", Subject.POWER, "短絡計算", "百分率インピーダンスの合成",
+        "D3-P21-2", Subject.POWER, "短絡計算", "百分率インピーダンスの合成",
         "同じ電圧基準の機器2台が直列に入る。両方とも抵抗分を無視できる。各機器の自己容量基準の百分率インピーダンスから、指定した共通容量基準に換算する。",
         given = """
-        S_b|共通基準容量|MV·A|10 15 20
+        S_b|共通基準容量|MV·A|25 30 35
         S_1|機器1の自己容量|MV·A|4 5 6
         S_2|機器2の自己容量|MV·A|8 12 16
         z_1|機器1の百分率インピーダンス|%|4 5 6
@@ -127,7 +127,7 @@ internal val power = listOf(
         note = "電圧基準が同じ場合は新容量÷旧容量を掛ける。抵抗分を無視できる直列合成では百分率を加える。",
         formula = "Z_1 = z_1 × S_b ÷ S_1\nZ_2 = z_2 × S_b ÷ S_2\nZ = Z_1 + Z_2",
         substitution = "Z_1 = {z_1} × {S_b} ÷ {S_1}\nZ_2 = {z_2} × {S_b} ÷ {S_2}\nZ = Z_1 + Z_2",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-P22", Subject.POWER, "短絡計算", "三相短絡電流",
