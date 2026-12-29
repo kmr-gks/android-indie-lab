@@ -213,7 +213,8 @@ class CalculatorScreenTest {
             check(!line("有効塩素").isTextSelectable)
             for (key in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_TAB)) {
                 inputs.first().requestFocus()
-                inputs.first().dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+                screen.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+                screen.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
                 check(inputs[1].hasFocus())
             }
             calculate()

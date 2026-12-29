@@ -179,7 +179,14 @@ class CalculatorActivity : Activity() {
             setOnKeyListener { _, key, event ->
                 val forward = key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_NUMPAD_ENTER ||
                     key == KeyEvent.KEYCODE_TAB
-                forward && event.hasNoModifiers() && event.action == KeyEvent.ACTION_DOWN && advance(this)
+                if (!forward || !event.hasNoModifiers()) return@setOnKeyListener false
+                // Key-up reaches the new field. Do not let TextView advance again.
+                if (event.action == KeyEvent.ACTION_UP) return@setOnKeyListener true
+                if (event.repeatCount > 0) return@setOnKeyListener true
+                if (advance(this)) return@setOnKeyListener true
+                if (key == KeyEvent.KEYCODE_TAB) return@setOnKeyListener false
+                hideKeyboard()
+                true
             }
             minHeight = dp(48)
             textSize = 18f
