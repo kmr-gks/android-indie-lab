@@ -17,6 +17,7 @@ import android.view.View
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.ScrollView
 import android.widget.RadioButton
 import android.widget.TextView
@@ -429,10 +430,7 @@ class RestorationCheck : Instrumentation() {
         while (SystemClock.uptimeMillis() < deadline) {
             val button = uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByText(text)
                 ?.firstOrNull { it.isClickable && it.isVisibleToUser }
-            if (button != null) {
-                val bounds = Rect()
-                button.getBoundsInScreen(bounds)
-                tap(bounds)
+            if (button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
                 uiAutomation.waitForIdle(320, 5_000)
                 return
             }
@@ -480,17 +478,6 @@ class RestorationCheck : Instrumentation() {
             }
         }
         check(clicked) { "Button is outside the viewport or missing: $name; ${texts().take(7)}" }
-        waitForIdleSync()
-    }
-
-    private fun tap(bounds: Rect) {
-        val now = SystemClock.uptimeMillis()
-        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-            val event = MotionEvent.obtain(now, SystemClock.uptimeMillis(), action,
-                bounds.exactCenterX(), bounds.exactCenterY(), 0)
-            sendPointerSync(event)
-            event.recycle()
-        }
         waitForIdleSync()
     }
 
