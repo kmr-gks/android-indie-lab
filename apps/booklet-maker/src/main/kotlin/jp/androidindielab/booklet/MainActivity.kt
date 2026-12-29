@@ -510,7 +510,7 @@ class MainActivity : Activity() {
         }
         choice("綴じ方向", Binding.entries, options.binding, {
             if (it == Binding.RIGHT) "右綴じ（縦書き・漫画）" else "左綴じ（横書き）"
-        }, disabled) { session.change(options.copy(binding = it)) }
+        }, disabled && !session.sampleOutdated) { session.change(options.copy(binding = it)) }
         choice("用紙", Paper.entries, options.paper, { it.name + if (it.name.startsWith("B")) "（JIS）" else "" },
             disabled) { session.change(options.copy(paper = it)) }
         if (options.method == Method.SADDLE && (layout?.sheetCount ?: 0) > 1) {
@@ -530,7 +530,10 @@ class MainActivity : Activity() {
         } else group { summary(layout, source) }
         if (options.outerMm < 3) text("多くのプリンターは用紙の端の数mmを印刷できません。", color = WARNING)
         if (source.annotations) text("リンク以外の注釈があります。注釈とフォームの入力値は出力に入りません。", color = WARNING)
-        button("仕上がりを確認", disabled || layout == null, primary = true, action = session::makeProof)
+        if (session.sampleOutdated && !disabled) {
+            button("見本を作り直す") { session.open(null) }
+        }
+        button("仕上がりを確認", disabled || session.sampleOutdated || layout == null, primary = true, action = session::makeProof)
         button("印刷と折り方", disabled, action = ::instructions)
         button("ホームに戻る", disabled, action = session::home)
     }

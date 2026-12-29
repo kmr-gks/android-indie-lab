@@ -105,6 +105,23 @@ class BookletSessionTest {
         assertEquals(Screen.SETTINGS, session.screen)
     }
 
+    @Test fun bindingChangesReplaceSampleInSettings() = withSession { session ->
+        instrumentation.runOnMainSync { session.open(null) }
+        instrumentation.await { session.screen == Screen.SETTINGS }
+        val original = session.manuscript!!
+        val initial = session.options.binding
+        val other = if (initial == Binding.LEFT) Binding.RIGHT else Binding.LEFT
+        instrumentation.runOnMainSync {
+            for (binding in listOf(other, initial, other)) {
+                session.change(session.options.copy(binding = binding))
+                assertEquals(Screen.SETTINGS, session.screen)
+            }
+        }
+        instrumentation.await { session.busy == null }
+        assertNotEquals(original.file, session.manuscript!!.file)
+        assertEquals(other, session.options.binding)
+    }
+
     private fun awaitPage(session: BookletSession) {
         instrumentation.await { session.busy == null && session.bitmap != null }
         instrumentation.runOnMainSync {

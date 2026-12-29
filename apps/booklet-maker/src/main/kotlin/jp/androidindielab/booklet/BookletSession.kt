@@ -45,6 +45,7 @@ internal class BookletSession(private val context: Context) {
     private var generation = 0
     private var closed = false
     private var resumePreview = false
+    private var sampleBinding: Binding? = null
     private var receivedImages = false
 
     var onChange: (() -> Unit)? = null
@@ -122,6 +123,7 @@ internal class BookletSession(private val context: Context) {
             }
         }) {
             clearFiles()
+            sampleBinding = binding.takeIf { uri == null }
             manuscript = it
             screen = Screen.SETTINGS
         }
@@ -231,7 +233,6 @@ internal class BookletSession(private val context: Context) {
                     throw failure
                 }
             }) {
-            clearFiles()
             manuscript = it
             screen = Screen.SETTINGS
         }
@@ -249,7 +250,7 @@ internal class BookletSession(private val context: Context) {
             .putBoolean("back", options.keepBack).putBoolean("guides", options.guides).apply()
         error = null
         status = null
-        changed()
+        if (sampleBinding != null && sampleBinding != options.binding) open(null) else changed()
     }
 
     private inline fun <reified T : Enum<T>> choice(key: String, default: T): T =
@@ -262,6 +263,8 @@ internal class BookletSession(private val context: Context) {
         preferences.getBoolean("back", true), preferences.getBoolean("guides", false),
     )
 
+    val sampleOutdated get() = sampleBinding != null && sampleBinding != options.binding
+
     fun layout(): Layout? {
         val source = manuscript ?: return null
         if (options.method == Method.FOLD && source.sizes.size > 8) return null
@@ -269,6 +272,7 @@ internal class BookletSession(private val context: Context) {
     }
 
     fun makeProof() {
+        if (sampleOutdated) return
         val source = manuscript ?: return
         val layout = layout() ?: return
         deleteProof()
@@ -407,6 +411,7 @@ internal class BookletSession(private val context: Context) {
         deleteProof()
         manuscript?.let { old -> worker.execute { old.file.delete() } }
         manuscript = null
+        sampleBinding = null
     }
 
     private fun stop() {
