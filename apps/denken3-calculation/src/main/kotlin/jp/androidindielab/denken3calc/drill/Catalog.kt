@@ -3,6 +3,7 @@ package jp.androidindielab.denken3calc.drill
 internal object Catalog {
     val all = theory + power + machines + law
     val byId = all.associateBy(Template::id)
+    val previousId = byId.keys.filter { it.endsWith("-2") }.associateWith { it.removeSuffix("-2") }
     fun available(includeDrafts: Boolean) = all.availableForBuild(includeDrafts)
 }
 
