@@ -8,7 +8,9 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
@@ -190,6 +192,7 @@ class MainActivity : Activity() {
         val viewport = pageScroll().apply { addView(content) }
         scroll = viewport
         fitGameScreen(viewport, Color.WHITE)
+        protectNewControls(viewport)
         if (y > 0) viewport.post { viewport.scrollTo(0, y) }
     }
 
@@ -434,6 +437,7 @@ class MainActivity : Activity() {
         }
         frame.useJapaneseGlyphs()
         fitGameScreen(frame, Color.WHITE)
+        protectNewControls(frame)
         viewport.post { viewport.scrollTo(0, y) }
     }
 
@@ -569,6 +573,7 @@ class MainActivity : Activity() {
                     calculator.press(key)
                     update()
                 }.apply {
+                    tag = "calculator-key"
                     contentDescription = key.spoken
                     minWidth = dp(48)
                     minimumWidth = dp(48)
@@ -584,6 +589,20 @@ class MainActivity : Activity() {
         calculatorScroll = keys
         panel.addView(keys, LinearLayout.LayoutParams(-1, 0, 1f))
         return panel
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun protectNewControls(root: View) {
+        val deadline = SystemClock.uptimeMillis() + 500L
+        fun visit(view: View) {
+            if (view.isClickable && view.tag != "calculator-key") {
+                view.setOnTouchListener { _, event -> event.downTime < deadline }
+            }
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) visit(view.getChildAt(index))
+            }
+        }
+        visit(root)
     }
 
     private fun storageError() {
