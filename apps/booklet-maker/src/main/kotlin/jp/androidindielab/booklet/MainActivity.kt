@@ -529,6 +529,10 @@ class MainActivity : Activity() {
                 color = WARNING)
         } else group { summary(layout, source) }
         if (options.outerMm < 3) text("多くのプリンターは用紙の端の数mmを印刷できません。", color = WARNING)
+        if (source.missingContents.isNotEmpty()) {
+            text("${source.missingContents.joinToString("、")}ページ目の内容が見つかりません。白紙や一部が欠けた状態で出力される可能性があります。",
+                color = WARNING)
+        }
         if (source.annotations) text("リンク以外の注釈があります。注釈とフォームの入力値は出力に入りません。", color = WARNING)
         if (session.sampleOutdated && !disabled) {
             button("見本を作り直す") { session.open(null) }
