@@ -98,7 +98,8 @@ class ImageOrderActivityTest {
                 deliver(recreated, ADD_IMAGES, Intent().setData(duplicate))
             }
             instrumentation.await {
-                find(recreated, "1ページ / 最大200ページ") != null &&
+                find(recreated, "image.png") != null &&
+                    find(recreated, "1ページ / 最大200ページ") != null &&
                     find(recreated, "アプリが終了したため、追加前の画像と順番は失われました。") != null
             }
         } finally {
