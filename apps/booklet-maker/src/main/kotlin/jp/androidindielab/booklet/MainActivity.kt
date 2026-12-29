@@ -193,7 +193,7 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    // Android 13 and newer call the dispatcher; this override serves API 24–32.
+    // Legacy back events and direct calls use the same priorities as the dispatcher.
     @SuppressLint("GestureBackNavigation")
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() = goBack()
