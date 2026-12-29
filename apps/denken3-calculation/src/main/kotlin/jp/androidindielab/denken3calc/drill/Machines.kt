@@ -104,11 +104,11 @@ internal val machines = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-M33", Subject.MACHINES, "誘導機", "誘導電動機のトルク",
+        "D3-M33-2", Subject.MACHINES, "誘導機", "誘導電動機のトルク",
         "誘導電動機を定常運転させ、軸での出力と回転速度を測った。軸の平均トルクを求める。",
         given = """
         P_o|軸出力|kW|7.5 11 15 18.5
-        N|回転速度|min⁻¹|720 900 960 1150 1440 1740 1800 2850
+        N|回転速度|min⁻¹|720 865 960 1150 1440 1740 2850 3450
         """,
         answer = "軸トルク",
         steps = """
@@ -124,7 +124,7 @@ internal val machines = listOf(
         note = "角速度ωは毎秒当たりの角度。軸出力を角速度で割る。",
         formula = "ω = 2πN ÷ 60\nT = P_o ÷ ω",
         substitution = "ω = 2 × π × {N} ÷ 60\nT = {P_o*1000} ÷ ω",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-M34", Subject.MACHINES, "変圧器", "部分負荷での変圧器効率",
