@@ -93,7 +93,7 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
                     }
                 }
                 0xee -> if (segment.startsWithAscii("Adobe")) {
-                    jpegCheck(length == 12 && segment.u8(11) in 0..2 && adobe == null)
+                    jpegCheck(length >= 12 && segment.u8(11) in 0..2 && adobe == null)
                     adobe = segment.u8(11)
                 }
                 0xdd -> {
@@ -122,8 +122,9 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
             // Keep only coding segments and the color transform. All EXIF, XMP and comments go away.
             if (marker !in 0xe0..0xef && marker != 0xfe || marker == 0xee && segment.startsWithAscii("Adobe")) {
                 output.writeShort(0xff00 or marker)
-                output.writeShort(length + 2)
-                output.write(segment)
+                val kept = if (marker == 0xee) 12 else length
+                output.writeShort(kept + 2)
+                output.write(segment, 0, kept)
             }
             if (marker == 0xda) checkNotNull(coding).copy(input, output, segment, huffman, restart)
             marker = readMarker(input)
@@ -170,16 +171,16 @@ private fun readMarker(input: DataInputStream): Int {
 private fun ByteArray.startsWithAscii(prefix: String): Boolean =
     size >= prefix.length && prefix.indices.all { u8(it) == prefix[it].code }
 
-private fun exifOrientation(bytes: ByteArray): Int {
-    if (bytes.size < 14) return 1
-    val little = bytes.u16(6) == 0x4949
-    if (!little && bytes.u16(6) != 0x4d4d) return 1
+internal fun exifOrientation(bytes: ByteArray, base: Int = 6): Int {
+    if (bytes.size < base + 8) return 1
+    val little = bytes.u16(base) == 0x4949
+    if (!little && bytes.u16(base) != 0x4d4d) return 1
     fun short(at: Int) = if (little) bytes.u8(at) or (bytes.u8(at + 1) shl 8) else bytes.u16(at)
     fun integer(at: Int): Long = if (little) short(at).toLong() or (short(at + 2).toLong() shl 16)
         else (short(at).toLong() shl 16) or short(at + 2).toLong()
-    if (short(8) != 42) return 1
-    val offset = integer(10) + 6
-    if (offset !in 14L..(bytes.size - 2).toLong()) return 1
+    if (short(base + 2) != 42) return 1
+    val offset = integer(base + 4) + base
+    if (offset !in (base + 8L)..(bytes.size - 2).toLong()) return 1
     val start = offset.toInt()
     val entries = short(start)
     if (start + 2L + entries * 12L > bytes.size) return 1

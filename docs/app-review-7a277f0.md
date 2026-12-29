@@ -35,14 +35,14 @@
 
 ### 中
 
-**電験1　公式一覧の単位のまま計算すると、約半分の式で答えが合わない【再現】**
+**電験1　公式一覧の単位のまま計算すると、約半分の式で答えが合わない【再現】【修正済み】**
 
 公式一覧は、式のすぐ下に問題で使う単位（μC、cm、mm、% など）を並べるが、単位換算の説明を出さない。表示どおりの単位で数値を代入すると、52種類のうち25種類で正しい答えにならない。例えば、風圧荷重 F = 980d に d = 15 mm を入れると14,700になる（正しくは14.7 N/m）。解答後の解説には換算が出るので、影響は公式一覧だけ。Codex の評価は「低」。約半分の式で答えが合わなくなるため「中」とした。
 
 - 場所：[MainActivity.kt:235](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L235)
 - 直し方：問題ごとに用意してある換算の説明（`conversion`）を、公式一覧にも「単位換算」として出す。25種類すべてに説明があり、出題、学習記録、確認済みの扱いには影響しない。掲載画像 `04-formulas.png` は撮り直す。
 
-**電験2　「正解」「不正解」が TalkBack で読み上げられない**
+**電験2　「正解」「不正解」が TalkBack で読み上げられない【修正済み】**
 
 「解答する」を押すと画面全体が作り直される。自動読み上げの指定を付けた文字もそのとき新しく作られるため、指定が働かない。押したボタンも消えるので、利用者は結果を自分で探すことになる。「次の問題」や電卓の開閉でも読み上げ位置が失われる。
 
@@ -51,7 +51,7 @@ API 37 で TalkBack を有効にして「解答する」を押すと、読み上
 - 場所：[MainActivity.kt:356](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L356)
 - 直し方：判定の文字へ読み上げ位置を移す。続けて解説も読める。
 
-**電験3　スマートフォンの横画面で、電卓の「0 . = +」の行が隠れる【再現】**
+**電験3　スマートフォンの横画面で、電卓の「0 . = +」の行が隠れる【再現】【修正済み】**
 
 電卓のキー欄に全6行が収まらず、一番下の行はスクロールしないと見えない。「次の問題」や「数値を変えてもう一度」を押すたびに、キー欄は先頭に戻る。高さの低い縦画面（320×533 dp など）や分割画面でも起きる。
 
@@ -60,15 +60,15 @@ API 37 で TalkBack を有効にして「解答する」を押すと、読み上
 
 ### 低：表示と操作
 
-- **電験4　解答後の解説に、考え方の注意と条文番号が出ない【再現】**　乙種風圧荷重で0.012 mを足す理由や、法規の根拠条文は、公式一覧を開かないと分からない。[MainActivity.kt:366](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L366)　直し方：解説の最後に `note` を1段落足す。表示だけの変更で、手間に対する効果が最も大きい。
+- **電験4　解答後の解説に、考え方の注意と条文番号が出ない【再現】【修正済み】**　乙種風圧荷重で0.012 mを足す理由や、法規の根拠条文は、公式一覧を開かないと分からない。[MainActivity.kt:366](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L366)　直し方：解説の最後に `note` を1段落足す。表示だけの変更で、手間に対する効果が最も大きい。
 - **電験5　公式一覧に、式の途中で使う記号の説明がない【再現】**　52種類のうち27種類で、ε₀、c、g、ミルマンの定理の Iₙ と G などの意味が載っていない。D3-L52 は式が α、記号一覧が a₁・a₂ で、対応も分からない。[Questions.kt:65](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L65)、[Law.kt:261](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Law.kt#L261)　直し方：途中の値と定数の名前を公式一覧に出す。
-- **電験6　「数値を変えてもう一度」を途中でやめて次へ進めない【再現】**　10問や復習の途中で押すと、追加の問題に答えるまで次へ進めない。戻ると練習全体が終わる。[MainActivity.kt:391](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L391)　直し方：追加の問題に答える前でも「次の問題へ」を出す。
-- **電験7　結果画面から解説を見直せない【再現】**　10問の結果には「正解」「不正解」だけが並ぶ。[MainActivity.kt:402](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L402)　直し方：問題の番号と乱数の種は残っているので、解説は再表示できる。選んだ答えも見せるなら、保存する項目を1つ足す。
-- **電験8　一覧から問題を開いて戻ると、いつも先頭に戻る【再現】**　公式、問題一覧、復習一覧のどれでも起きる（端末で確かめたのは公式一覧だけ）。[MainActivity.kt:122](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L122)　直し方：一覧のスクロール位置を覚えておく。
-- **電験9　学習記録の保存に失敗すると、画面と記録が食い違うことがある【再現】**　空き容量不足などで保存できないと、1回目はエラーだけが出る。選択肢を変えてもう一度押すと、画面は変更後、記録は変更前の答えになる。[ProgressStore.kt:14](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/ProgressStore.kt#L14)　直し方：保存に失敗しても結果は表示し、記録できなかったことだけを知らせる。　API 37 で保存先を書き込めなくして、再提出後の食い違いを確かめた。再起動後の状態は未確認。関連：[MainActivity.kt:307](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L307)。Codex の評価は「中」。保存の失敗が前提なので「低」とした。
-- **電験10　電卓の長い数値が2行に折り返す【再現】**　横幅の狭い横画面や、Android 13以前で文字を1.3倍にした横画面で起きる。[MainActivity.kt:418](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L418)　直し方：幅に合わせて文字を小さくする。　API 24 では、縦画面でも文字2.0倍なら折り返した。
-- **電験11　電卓で演算子の直後に「=」を押したときの動きが、市販の電卓と違う【再現】**　「8 ÷ =」は1になる（シャープの電卓では逆数の0.125）。カシオ式の「8 ÷ ÷ = =」なら0.125になる。[Calculator.kt:110](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Calculator.kt#L110)　直し方：どちらの方式に合わせるかを決める。変えない場合は、逆数の求め方を画面で案内する。
-- **電験28　「結果を見る」を素早く2回押すと、結果を見ないまま間違い直しが始まる【再現】**　2回目が、同じ位置に現れた「間違えた問題をもう一度」に当たる。10問の結果には戻れない。各問の学習記録は残る。API 37 で確認。[MainActivity.kt:379](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L379)、[MainActivity.kt:408](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L408)　直し方：画面の切り替え直後のタップを無視する。CSF2、Roll6、資格3と同じ種類なので、まとめて直すとよい。
+- **電験6　「数値を変えてもう一度」を途中でやめて次へ進めない【再現】【修正済み】**　10問や復習の途中で押すと、追加の問題に答えるまで次へ進めない。戻ると練習全体が終わる。[MainActivity.kt:391](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L391)　直し方：追加の問題に答える前でも「次の問題へ」を出す。
+- **電験7　結果画面から解説を見直せない【再現】【修正済み】**　10問の結果には「正解」「不正解」だけが並ぶ。[MainActivity.kt:402](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L402)　直し方：問題の番号と乱数の種は残っているので、解説は再表示できる。選んだ答えも見せるなら、保存する項目を1つ足す。
+- **電験8　一覧から問題を開いて戻ると、いつも先頭に戻る【再現】【修正済み】**　公式、問題一覧、復習一覧のどれでも起きる（端末で確かめたのは公式一覧だけ）。[MainActivity.kt:122](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L122)　直し方：一覧のスクロール位置を覚えておく。
+- **電験9　学習記録の保存に失敗すると、画面と記録が食い違うことがある【再現】【修正済み】**　空き容量不足などで保存できないと、1回目はエラーだけが出る。選択肢を変えてもう一度押すと、画面は変更後、記録は変更前の答えになる。[ProgressStore.kt:14](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/ProgressStore.kt#L14)　直し方：保存に失敗しても結果は表示し、記録できなかったことだけを知らせる。　API 37 で保存先を書き込めなくして、再提出後の食い違いを確かめた。再起動後の状態は未確認。関連：[MainActivity.kt:307](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L307)。Codex の評価は「中」。保存の失敗が前提なので「低」とした。
+- **電験10　電卓の長い数値が2行に折り返す【再現】【修正済み】**　横幅の狭い横画面や、Android 13以前で文字を1.3倍にした横画面で起きる。[MainActivity.kt:418](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L418)　直し方：幅に合わせて文字を小さくする。　API 24 では、縦画面でも文字2.0倍なら折り返した。
+- **電験11　電卓で演算子の直後に「=」を押したときの動きが、市販の電卓と違う【再現】【修正済み】**　「8 ÷ =」は1になる（シャープの電卓では逆数の0.125）。カシオ式の「8 ÷ ÷ = =」なら0.125になる。[Calculator.kt:110](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Calculator.kt#L110)　直し方：どちらの方式に合わせるかを決める。変えない場合は、逆数の求め方を画面で案内する。
+- **電験28　「結果を見る」を素早く2回押すと、結果を見ないまま間違い直しが始まる【再現】【修正済み】**　2回目が、同じ位置に現れた「間違えた問題をもう一度」に当たる。10問の結果には戻れない。各問の学習記録は残る。API 37 で確認。[MainActivity.kt:379](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L379)、[MainActivity.kt:408](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L408)　直し方：画面の切り替え直後のタップを無視する。CSF2、Roll6、資格3と同じ種類なので、まとめて直すとよい。
 
 ### 低：問題の内容
 
@@ -90,9 +90,9 @@ API 37 で TalkBack を有効にして「解答する」を押すと、読み上
 
 ### 低：テスト
 
-- **電験25　公開版が保存した記録を読めるかを確かめるテストがない**　保存形式を変えたときに、利用者の記録が消えても気付けない。`apps/denken3-calculation/src/test/` の [StudyTest.kt:17](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/test/kotlin/jp/androidindielab/denken3calc/drill/StudyTest.kt#L17)
+- **電験25　公開版が保存した記録を読めるかを確かめるテストがない【修正済み】**　保存形式を変えたときに、利用者の記録が消えても気付けない。`apps/denken3-calculation/src/test/` の [StudyTest.kt:17](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/test/kotlin/jp/androidindielab/denken3calc/drill/StudyTest.kt#L17)
 - **電験26　確認用の例題集に載っていない内容がある**　補足52件、誤答の説明13件、B種接地や直流試験などの区分ごとの例題。[QuestionsTest.kt:144](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/test/kotlin/jp/androidindielab/denken3calc/drill/QuestionsTest.kt#L144)
-- **電験27　画面に出す代入式が、計算と一致するかを確かめるテストがない**　今回は52種類を各300問で計算し直し、食い違いは0件だった。[QuestionsTest.kt:130](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/test/kotlin/jp/androidindielab/denken3calc/drill/QuestionsTest.kt#L130)
+- **電験27　画面に出す代入式が、計算と一致するかを確かめるテストがない【修正済み】**　今回は52種類を各300問で計算し直し、食い違いは0件だった。[QuestionsTest.kt:130](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/test/kotlin/jp/androidindielab/denken3calc/drill/QuestionsTest.kt#L130)
 
 ---
 
@@ -407,7 +407,7 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 
 ### 低
 
-- **共通1　Android 7〜10 で、アプリの画面が二重に重なる【再現】**　CSF1と同じ原因で、電験、水質、資格2アプリ、折り本でも起きる見込み。途中の問題や入力が消えたように見えるが、記録は失われない。[RollActivity.kt:83-88](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L83-L88) と同じ判定で直る。資格は `onDestroy` の `history.close()`、折り本は `session` が作られる前に終了しないよう、判定を置く位置に注意する。　API 24 の電験、水質、資格2アプリで再現した。折り本は未確認。
+- **共通1　Android 7〜10 で、アプリの画面が二重に重なる【再現】**　CSF1と同じ原因で、電験、水質、資格2アプリ、折り本でも起きる見込み。途中の問題や入力が消えたように見えるが、記録は失われない。[RollActivity.kt:83-88](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L83-L88) と同じ判定で直る。資格は `onDestroy` の `history.close()`、折り本は `session` が作られる前に終了しないよう、判定を置く位置に注意する。　API 24 の電験、水質、資格2アプリで再現した。折り本は未確認。　電験のみ【修正済み】。
 - **共通2　Android 16 以降で、アプリを閉じるときの「戻る」の予告アニメーションが出ない【再現】**　折り本、Roll & Escape、資格2アプリ。閉じる動作は正しい。　確かめたのは公害防止管理者だけ。
 - **共通3　折り本以外の6アプリに、Kotlin のライブラリ（Apache License 2.0）の表示がない**　利用者への害はないが、ライセンスの条件への形式的な対応が漏れている。
 - **共通4　実用アプリ5本は、端末をダークテーマにしても明るいまま【再現】**　未対応の機能で、不具合ではない。　確かめたのは電験とエネルギー管理士。読めない色はなかった。

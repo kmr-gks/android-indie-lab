@@ -15,6 +15,12 @@ class CalculatorTest {
         assertEquals("5", run(TWO, PLUS, EQUALS, ONE, PLUS, FOUR, EQUALS).display)
     }
 
+    @Test fun reciprocalOfEnteredValueAndCalculationResult() {
+        assertEquals("0.125", run(EIGHT, DIVIDE, DIVIDE, EQUALS, EQUALS).display)
+        assertEquals("0.125", run(THREE, PLUS, FIVE, EQUALS, DIVIDE, DIVIDE, EQUALS, EQUALS).display)
+        assertEquals("1", run(THREE, PLUS, FIVE, EQUALS, DIVIDE, EQUALS).display)
+    }
+
     @Test fun memoryFinishesCalculationAndCanBeUsedAsOperand() {
         val calculator = run(FIVE, TIMES, THREE, MEMORY_PLUS, TWO, TIMES, FOUR, MEMORY_PLUS, MEMORY_READ)
         assertEquals("23", calculator.display)

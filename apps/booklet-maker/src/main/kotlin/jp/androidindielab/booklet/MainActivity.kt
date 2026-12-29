@@ -47,6 +47,7 @@ private const val WARNING = 0xFF754018.toInt()
 @Suppress("SetTextI18n")
 class MainActivity : Activity() {
     private lateinit var session: BookletSession
+    private lateinit var notice: TextView
     private lateinit var scroll: ScrollView
     private lateinit var root: LinearLayout
     private lateinit var body: LinearLayout
@@ -73,13 +74,21 @@ class MainActivity : Activity() {
     private data class ProofViews(
         val book: Button, val sheets: Button, val label: TextView, val wholeBook: TextView,
         val image: ImageView, val loading: ProgressBar, val previous: Button, val next: Button,
-        val retry: Button, val actions: List<Button>, val message: TextView,
+        val retry: Button, val actions: List<Button>, val message: TextView, val cancel: Button,
     )
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         @Suppress("DEPRECATION")
-        session = lastNonConfigurationInstance as? BookletSession ?: BookletSession(applicationContext)
+        val retained = lastNonConfigurationInstance as? BookletSession
+        if (state == null && retained == null && !isTaskRoot &&
+            intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        ) {
+            finish()
+            return
+        }
+        session = retained ?: BookletSession(applicationContext)
+        pickingImages = state?.getBoolean("pickingImages") ?: false
         detailed = state?.getBoolean("details") ?: false
         compactOrder = state?.getBoolean("compactOrder") ?: false
         scroll = ScrollView(this).apply {
@@ -123,6 +132,11 @@ class MainActivity : Activity() {
             addView(scroll, FrameLayout.LayoutParams(-1, -1))
             addView(order, FrameLayout.LayoutParams(-1, -1))
         }
+        notice = TextView(this).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        container.addView(notice, FrameLayout.LayoutParams(1, 1))
         orderPosition = state?.getInt("orderPosition", -1) ?: -1
         orderTop = state?.getInt("orderTop") ?: 0
         ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
@@ -138,11 +152,21 @@ class MainActivity : Activity() {
         }
         ViewCompat.requestApplyInsets(container)
         session.onChange = ::paint
-        session.onShare = { openIntent(Intent.createChooser(it, "PDFを共有")) }
         paint()
         val offset = state?.getInt("scroll") ?: 0
         if (session.screen != Screen.HOME) scroll.post { scroll.scrollTo(0, offset) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!::session.isInitialized) return
+        session.onShare = { openIntent(Intent.createChooser(it, "PDFを共有")) }
         session.deliverShare()
+    }
+
+    override fun onPause() {
+        if (::session.isInitialized) session.onShare = null
+        super.onPause()
     }
 
     override fun onRetainNonConfigurationInstance(): Any = session
@@ -152,12 +176,17 @@ class MainActivity : Activity() {
         outState.putBoolean("compactOrder", compactOrder)
         outState.putInt("orderPosition", orderPosition)
         outState.putInt("orderTop", orderTop)
+        outState.putBoolean("pickingImages", pickingImages)
         outState.putBoolean("details", detailed)
         outState.putInt("scroll", scroll.scrollY)
         super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
+        if (!::session.isInitialized) {
+            super.onDestroy()
+            return
+        }
         session.onChange = null
         session.onShare = null
         if (!isChangingConfigurations) session.close()
@@ -171,11 +200,12 @@ class MainActivity : Activity() {
 
     private fun goBack() {
         when {
-            session.busy == "保存しています…" -> Unit
+            session.operation == Operation.SAVE && !session.canCancelSave -> Unit
+            session.isRendering -> session.settings()
             session.busy != null -> session.cancel()
             session.screen == Screen.PROOF -> session.settings()
             session.screen == Screen.SETTINGS && session.images.isNotEmpty() -> session.order()
-            session.screen == Screen.SETTINGS || session.screen == Screen.ORDER -> session.home()
+            session.screen == Screen.SETTINGS || session.screen == Screen.ORDER -> returnHome()
             else -> finish()
         }
     }
@@ -184,6 +214,7 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == OPEN_IMAGES || requestCode == ADD_IMAGES) {
+            pickingImages = false
             val uris = if (resultCode == RESULT_OK && data != null) {
                 data.clipData?.let { clips ->
                     (0 until clips.itemCount).mapNotNull { clips.getItemAt(it).uri }
@@ -214,12 +245,24 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun returnHome() {
+        if (session.images.isEmpty() && !session.canUndo) return session.home()
+        AlertDialog.Builder(this).setTitle("ホームに戻りますか？")
+            .setMessage("取り込んだ画像と順番を破棄します。元の画像は残ります。")
+            .setNegativeButton("キャンセル", null)
+            .setPositiveButton("破棄して戻る") { _, _ -> session.home() }.show()
+    }
+
     private fun pick() {
         openIntent(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
             .setType("application/pdf"), OPEN_PDF)
     }
 
+    private var pickingImages = false
+
     private fun pickImages() {
+        if (pickingImages) return
+        pickingImages = true
         if (session.screen == Screen.HOME) {
             orderPosition = -1
             orderTop = 0
@@ -231,7 +274,7 @@ class MainActivity : Activity() {
                 .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/png", "image/jpeg"))
                 .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), request)) {
             session.expectImages()
-        }
+        } else pickingImages = false
     }
 
     private fun rememberOrderPosition() {
@@ -242,11 +285,44 @@ class MainActivity : Activity() {
         }
     }
 
+    private var lastUp = -1000L
+    private var lastX = 0f
+    private var lastY = 0f
+    private var replaced = false
+    private var repeatPage: ImagePage? = null
+    private var repeatAction = -1
+    private var repeatedTouch = false
+    private var previousOperation: Operation? = null
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            if (replaced && event.eventTime - lastUp in 0..350 &&
+                kotlin.math.abs(lastX - event.x) < dp(24) && kotlin.math.abs(lastY - event.y) < dp(24)) return true
+            repeatedTouch = event.eventTime - lastUp in 0..700 &&
+                kotlin.math.abs(lastX - event.x) < dp(24) && kotlin.math.abs(lastY - event.y) < dp(24)
+            if (!repeatedTouch) repeatPage = null
+            replaced = false
+        } else if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
+            lastUp = event.eventTime
+            lastX = event.x
+            lastY = event.y
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
     private fun paint() {
+        if (session.screen != Screen.ORDER || session.busy != null) repeatPage = null
+        val operation = session.operation.takeUnless { session.isRendering }
+        if (paintedScreen != session.screen || previousOperation != operation) replaced = true
+        previousOperation = operation
+        val announcement = session.error ?: session.status ?: operation?.label
+            ?: session.imageIssues.takeIf { session.screen == Screen.ORDER && it.isNotEmpty() }
+                ?.let { "読み込めなかった画像が${it.size}件あります。" }
+        if (notice.text.toString() != announcement.orEmpty()) notice.text = announcement.orEmpty()
         if (session.screen == Screen.ORDER) {
             scroll.visibility = View.GONE
             order.visibility = View.VISIBLE
-            if (paintedScreen == Screen.ORDER && session.busy?.startsWith("画像を読み込み中") == true &&
+            if (paintedScreen == Screen.ORDER && session.operation == Operation.IMPORT &&
                 progress != null) {
                 progress?.text = session.busy
                 return
@@ -272,7 +348,7 @@ class MainActivity : Activity() {
         }
         val busy = session.busy
         val currentProgress = progress
-        if (currentProgress != null && busy?.startsWith("用紙の面を配置中") == true && paintedScreen == session.screen) {
+        if (currentProgress != null && session.operation == Operation.IMPOSE && paintedScreen == session.screen) {
             currentProgress.text = busy
             return
         }
@@ -297,11 +373,11 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_HORIZONTAL
                 topMargin = dp(16)
             })
-            progress = text(busy, live = true)
-            if (busy != "保存しています…") button("中止", action = session::cancel)
+            progress = text(busy)
+            if (session.operation != Operation.SAVE || session.canCancelSave) button("中止", action = session::cancel)
         }
-        session.error?.let { text(it, color = WARNING, live = true) }
-        session.status?.let { text(it, live = true) }
+        session.error?.let { text(it, color = WARNING) }
+        session.status?.let { text(it) }
         if (session.screen == Screen.HOME) {
             button("ライセンス", action = ::licenses)
             addButton(privacyPolicyButton(PRIVACY_POLICY_URL, TEAL).apply {
@@ -335,7 +411,7 @@ class MainActivity : Activity() {
     private fun home(disabled: Boolean) {
         heading(getString(R.string.app_name))
         text("PDFを印刷して折るだけで、本の形に。自宅やコンビニで印刷できる用紙を作ります。")
-        if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING, live = true)
+        if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING)
         button("PDFを選ぶ", disabled, primary = true, action = ::pick)
         button("画像を選ぶ", disabled, action = ::pickImages)
         button("見本で試す", disabled) { session.open(null) }
@@ -350,6 +426,25 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun moveDialog(focus: PageFocus, count: Int) {
+        val field = android.widget.EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            hint = "1〜${count}ページ"
+        }
+        val dialog = AlertDialog.Builder(this).setTitle("何ページ目へ移動しますか？")
+            .setView(field).setNegativeButton("キャンセル", null).setPositiveButton("移動", null).show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val target = field.text.toString().toIntOrNull()
+            if (target == null || target !in 1..count) {
+                field.error = "1〜${count}の番号を入力してください。"
+            } else {
+                dialog.dismiss()
+                pageFocus = focus.copy(row = target - 1)
+                session.moveImage(focus.row, target - 1)
+            }
+        }
+    }
+
     private fun paintOrder() {
         val pages = session.images
         val busy = session.busy
@@ -360,16 +455,20 @@ class MainActivity : Activity() {
         root = header
         heading("ページの順番")
         text("${pages.size}ページ / 最大200ページ")
-        if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING, live = true)
-        session.error?.let { text(it, color = WARNING, live = true) }
-        session.status?.let { text(it, live = true) }
-        progress = busy?.takeUnless { compactOrder }?.let { text(it, live = true) }
+        if (session.canUndo && busy == null) button("元に戻す") {
+            replaced = true
+            session.undoRemoval()
+        }
+        if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING)
+        session.error?.let { text(it, color = WARNING) }
+        session.status?.let { text(it) }
+        progress = busy?.takeUnless { compactOrder }?.let { text(it) }
         if (session.imageIssues.isNotEmpty()) {
             val issues = session.imageIssues
             button("読み込めなかった画像（${issues.size}件）") {
                 dialog("読み込めなかった画像") { issues.forEach { text(it) } }
             }
-            if (issues.size == 1) text(issues.first(), color = WARNING, live = true)
+            if (issues.size == 1) text(issues.first(), color = WARNING)
         }
         val list = ListView(this).apply {
             divider = null
@@ -409,30 +508,48 @@ class MainActivity : Activity() {
                 root = row
                 group(LinearLayout.HORIZONTAL) {
                     val actions = root
-                    fun control(title: String, action: Int, disabled: Boolean, edit: () -> Unit) {
+                    fun control(title: String, action: Int, disabled: Boolean) {
                         button(title, busy != null || disabled) {
                             val view = actions.getChildAt(action)
                             val info = view.createAccessibilityNodeInfo()
+                            val touch = !view.isFocused && !info.isAccessibilityFocused && view.isInTouchMode
+                            val from = if (touch && repeatedTouch && repeatAction == action) {
+                                pages.indexOfFirst { it === repeatPage }.takeIf { it >= 0 } ?: position
+                            } else position
                             val target = when (action) {
-                                0 -> position - 1
-                                1 -> position + 1
+                                0 -> from - 1
+                                1 -> from + 1
                                 else -> position.coerceAtMost(pages.lastIndex - 1)
                             }
+                            repeatPage = if (touch && action < 2) pages[from] else null
+                            repeatAction = action
                             pageFocus = PageFocus(target, action, view.isFocused, info.isAccessibilityFocused)
                             @Suppress("DEPRECATION")
                             info.recycle()
-                            edit()
+                            if (action == 2) {
+                                replaced = true
+                                session.removeImage(position)
+                            } else session.moveImage(from, target)
                         }.apply {
                             textSize = 14f
                             setPadding(dp(3), dp(8), dp(3), dp(8))
                             contentDescription = "${position + 1}ページ、$title"
                         }
                     }
-                    control("前へ移動", 0, position == 0) { session.moveImage(position, position - 1) }
-                    control("後ろへ移動", 1, position == pages.lastIndex) {
-                        session.moveImage(position, position + 1)
-                    }
-                    control("削除", 2, false) { session.removeImage(position) }
+                    control("前へ移動", 0, position == 0)
+                    control("後ろへ移動", 1, position == pages.lastIndex)
+                    control("削除", 2, false)
+                }
+                button("○ページ目へ移動", busy != null || pages.size < 2) {
+                    val view = row.getChildAt(2)
+                    val node = view.createAccessibilityNodeInfo()
+                    val focus = PageFocus(position, 3, view.isFocused, node.isAccessibilityFocused)
+                    @Suppress("DEPRECATION")
+                    node.recycle()
+                    moveDialog(focus, pages.size)
+                }.apply {
+                    contentDescription = "${position + 1}ページ、移動先を指定"
+                    textSize = 14f
                 }
                 root = oldRoot
                 return row
@@ -441,12 +558,12 @@ class MainActivity : Activity() {
         val footer = column()
         root = footer
         if (busy != null) {
-            if (compactOrder) progress = text(busy, live = true)
+            if (compactOrder) progress = text(busy)
             button("中止", action = session::cancel)
         } else {
             group(LinearLayout.HORIZONTAL) {
                 button("画像を追加", pages.size >= MAX_IMAGE_PAGES, action = ::pickImages)
-                button("ホームに戻る", action = session::home)
+                button("ホームに戻る", action = ::returnHome)
             }
             button("この順番で進む", pages.isEmpty(), primary = true, action = session::useImages)
         }
@@ -487,12 +604,12 @@ class MainActivity : Activity() {
         if (pageList !== list) return false
         val row = list.getChildAt(focus.row + list.headerViewsCount - list.firstVisiblePosition) as? LinearLayout ?: return false
         val actions = row.getChildAt(1) as LinearLayout
-        val view = actions.getChildAt(focus.action).takeIf { it.isEnabled }
+        val view = if (focus.action == 3) row.getChildAt(2) else actions.getChildAt(focus.action).takeIf { it.isEnabled }
             ?: actions.getChildAt(1 - focus.action)?.takeIf { it.isEnabled }
             ?: actions.getChildAt(2)
         if (focus.keyboard) view.requestFocus()
         if (focus.accessibility) view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
-        list.smoothScrollBy(if (row.bottom > list.height) row.bottom - list.height else minOf(0, row.top), 150)
+        if (row.height <= list.height) list.smoothScrollBy(if (row.bottom > list.height) row.bottom - list.height else minOf(0, row.top), 150)
         return true
     }
 
@@ -510,7 +627,7 @@ class MainActivity : Activity() {
         }
         choice("綴じ方向", Binding.entries, options.binding, {
             if (it == Binding.RIGHT) "右綴じ（縦書き・漫画）" else "左綴じ（横書き）"
-        }, disabled) { session.change(options.copy(binding = it)) }
+        }, disabled && !session.sampleOutdated) { session.change(options.copy(binding = it)) }
         choice("用紙", Paper.entries, options.paper, { it.name + if (it.name.startsWith("B")) "（JIS）" else "" },
             disabled) { session.change(options.copy(paper = it)) }
         if (options.method == Method.SADDLE && (layout?.sheetCount ?: 0) > 1) {
@@ -529,10 +646,17 @@ class MainActivity : Activity() {
                 color = WARNING)
         } else group { summary(layout, source) }
         if (options.outerMm < 3) text("多くのプリンターは用紙の端の数mmを印刷できません。", color = WARNING)
+        if (source.missingContents.isNotEmpty()) {
+            text("${source.missingContents.joinToString("、")}ページ目の内容が見つかりません。白紙や一部が欠けた状態で出力される可能性があります。",
+                color = WARNING)
+        }
         if (source.annotations) text("リンク以外の注釈があります。注釈とフォームの入力値は出力に入りません。", color = WARNING)
-        button("仕上がりを確認", disabled || layout == null, primary = true, action = session::makeProof)
+        if (session.sampleOutdated && !disabled) {
+            button("見本を作り直す") { session.open(null) }
+        }
+        button("仕上がりを確認", disabled || session.sampleOutdated || layout == null, primary = true, action = session::makeProof)
         button("印刷と折り方", disabled, action = ::instructions)
-        button("ホームに戻る", disabled, action = session::home)
+        button("ホームに戻る", disabled, action = ::returnHome)
     }
 
     private fun details(options: Options, disabled: Boolean) = group {
@@ -646,7 +770,7 @@ class MainActivity : Activity() {
         actions += button("印刷と折り方", action = ::instructions)
         actions += button("設定に戻る", action = session::settings)
         proofViews = ProofViews(book, sheets, label, wholeBook, image, loading, previous, next,
-            retry, actions, text("", live = true))
+            retry, actions, text(""), button("中止", action = session::cancel))
         updateProof()
     }
 
@@ -685,6 +809,11 @@ class MainActivity : Activity() {
             button.isEnabled = canTurnPage()
             button.alpha = if (available && canTurnPage()) 1f else 0.54f
             ViewCompat.setStateDescription(button, if (available) null else "この先のページはありません")
+        }
+        val cancel = session.canCancelSave || session.operation == Operation.SHARE
+        if (cancel != (views.cancel.visibility == View.VISIBLE)) {
+            views.cancel.visibility = if (cancel) View.VISIBLE else View.GONE
+            if (cancel) scroll.post { scroll.smoothScrollTo(0, views.cancel.bottom - scroll.height) }
         }
         views.actions.forEach { it.isEnabled = canTurnPage() }
         val message = session.error ?: session.status ?: session.busy.takeUnless { session.isRendering }
