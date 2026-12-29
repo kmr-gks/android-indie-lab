@@ -87,6 +87,7 @@ class MainActivity : Activity() {
             return
         }
         session = retained ?: BookletSession(applicationContext)
+        pickingImages = state?.getBoolean("pickingImages") ?: false
         detailed = state?.getBoolean("details") ?: false
         compactOrder = state?.getBoolean("compactOrder") ?: false
         scroll = ScrollView(this).apply {
@@ -159,6 +160,7 @@ class MainActivity : Activity() {
         outState.putBoolean("compactOrder", compactOrder)
         outState.putInt("orderPosition", orderPosition)
         outState.putInt("orderTop", orderTop)
+        outState.putBoolean("pickingImages", pickingImages)
         outState.putBoolean("details", detailed)
         outState.putInt("scroll", scroll.scrollY)
         super.onSaveInstanceState(outState)
@@ -195,6 +197,7 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == OPEN_IMAGES || requestCode == ADD_IMAGES) {
+            pickingImages = false
             val uris = if (resultCode == RESULT_OK && data != null) {
                 data.clipData?.let { clips ->
                     (0 until clips.itemCount).mapNotNull { clips.getItemAt(it).uri }
@@ -238,7 +241,11 @@ class MainActivity : Activity() {
             .setType("application/pdf"), OPEN_PDF)
     }
 
+    private var pickingImages = false
+
     private fun pickImages() {
+        if (pickingImages) return
+        pickingImages = true
         if (session.screen == Screen.HOME) {
             orderPosition = -1
             orderTop = 0
@@ -250,7 +257,7 @@ class MainActivity : Activity() {
                 .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/png", "image/jpeg"))
                 .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), request)) {
             session.expectImages()
-        }
+        } else pickingImages = false
     }
 
     private fun rememberOrderPosition() {
