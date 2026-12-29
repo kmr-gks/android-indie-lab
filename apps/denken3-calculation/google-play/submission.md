@@ -47,6 +47,7 @@ https://laws.e-gov.go.jp/law/409M50000400052
 ・横画面の電卓と読み上げ、一覧から戻るときの操作を改善しました
 ・電卓の使い方に、表示中の値の逆数を求める手順を追加しました
 ・保存に失敗したときやボタンを素早く続けて押したときの動作を修正しました
+・公式一覧の記号説明と、計算問題の条件・選択肢・解説を見直しました
 </ja-JP>
 ```
 
@@ -114,7 +115,7 @@ preview 版の ID は `jp.androidindielab.denken3calc.preview`。
 
 日本語の掲載文と通常版 v0.1.6 の署名済み AAB を提出し、2026年12月27日に [Google Play](https://play.google.com/store/apps/details?id=jp.androidindielab.denken3calc) で公開されました。[v0.1.3](https://github.com/kmr-gks/android-indie-lab/releases/tag/denken3-calculation-v0.1.3) は、Android 13〜15の端末の戻る操作と電卓の小数表示に不具合があるため、提出対象外です。
 
-次に提出する版は、このPRの変更を含む次の GitHub Release の通常版。v0.1.7 は Google Play に未提出。
+次に提出する版は、改訂した問題の内容確認が済み、52種類すべてが出題対象になった後の GitHub Release の通常版。v0.1.7 は Google Play に未提出。
 
 ### 申告の根拠
 
