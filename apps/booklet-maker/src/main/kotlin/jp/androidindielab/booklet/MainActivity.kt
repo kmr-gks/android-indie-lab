@@ -432,7 +432,10 @@ class MainActivity : Activity() {
             hint = "1〜${count}ページ"
         }
         val dialog = AlertDialog.Builder(this).setTitle("何ページ目へ移動しますか？")
-            .setView(field).setNegativeButton("キャンセル", null).setPositiveButton("移動", null).show()
+            .setView(column().apply {
+                setPadding(dp(24), 0, dp(24), 0)
+                addView(field)
+            }).setNegativeButton("キャンセル", null).setPositiveButton("移動", null).show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val target = field.text.toString().toIntOrNull()
             if (target == null || target !in 1..count) {
