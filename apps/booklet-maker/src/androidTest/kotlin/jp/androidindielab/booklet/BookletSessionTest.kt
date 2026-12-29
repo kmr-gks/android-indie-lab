@@ -18,7 +18,7 @@ class BookletSessionTest {
     private val context = instrumentation.targetContext
 
     @Test fun excessivelyNestedPdfReleasesBusyAndRemovesTheFailedCopy() = withSession { session ->
-        val work = File(context.cacheDir, "imposition")
+        val work = File(context.noBackupFilesDir, "imposition")
         fun files() = work.walkTopDown().filter(File::isFile).toSet()
         val before = files()
         val uri = instrumentation.testDocument("deep-pdf", nestedPdf())
@@ -80,6 +80,17 @@ class BookletSessionTest {
             assertFalse(delivered)
             assertEquals("中止しました。", session.status)
         }
+    }
+
+    @Test fun missingProofRedrawKeepsSaveFailure() = withProof { session ->
+        val uri = instrumentation.testDocument("existing", byteArrayOf(5))
+        assertTrue(session.proof!!.full.delete())
+        instrumentation.runOnMainSync {
+            session.showPage()
+            session.save(uri)
+        }
+        instrumentation.await { session.busy == null }
+        assertTrue(session.error.orEmpty().contains("保存できませんでした"))
     }
 
     private fun awaitPage(session: BookletSession) {

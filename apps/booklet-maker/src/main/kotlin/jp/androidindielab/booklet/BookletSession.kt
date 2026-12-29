@@ -35,7 +35,7 @@ internal class BookletSession(private val context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val preferences = context.getSharedPreferences("print-settings", Context.MODE_PRIVATE)
     private val resolver = context.contentResolver
-    private val workRoot = File(context.cacheDir, "imposition")
+    private val workRoot = File(context.noBackupFilesDir, "imposition")
     private val processDirectory = File(workRoot, processId)
     private val working = File(processDirectory, UUID.randomUUID().toString())
     private val shared = File(context.cacheDir, "shared-pdf")
@@ -83,6 +83,7 @@ internal class BookletSession(private val context: Context) {
         PDFBoxResourceLoader.init(context)
         worker.execute {
             // A retained session survives rotation. A fresh process has no live manuscript.
+            File(context.cacheDir, "imposition").deleteRecursively()
             workRoot.listFiles()?.filter { it != processDirectory }?.forEach { it.deleteRecursively() }
             val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
             shared.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.deleteRecursively() }
@@ -220,6 +221,9 @@ internal class BookletSession(private val context: Context) {
         val name = if (pages.size > 1) "$base ほか" else base
         run(Operation.COMPOSE, ioError = "画像から原稿PDFを作れませんでした。",
             discard = { it.file.delete() }, work = {
+                if (pages.any { !it.encoded.exists() || it.profile?.exists() == false }) {
+                    throw PdfProblem("作業用の画像がありません。画像を選び直してください。")
+                }
                 val file = File.createTempFile("original-", ".pdf", working)
                 try {
                     pdf.imageManuscript(file, pages, name)
@@ -269,6 +273,7 @@ internal class BookletSession(private val context: Context) {
         val layout = layout() ?: return
         deleteProof()
         run(Operation.IMPOSE, discard = Proof::delete, work = { update ->
+            if (!source.file.exists()) throw PdfProblem("作業用の原稿がありません。原稿を選び直してください。")
             pdf.write(source, layout) { done, total -> update("用紙の面を配置中　$done / $total") }
         }) {
             proof = it
@@ -289,7 +294,10 @@ internal class BookletSession(private val context: Context) {
         this.index = index
         bitmap = null
         run(Operation.RENDER, preserveMessages = preserveMessages, discard = Bitmap::recycle,
-            work = { ProofRenderer.render(currentProof, book, index) }) { bitmap = it }
+            work = {
+                checkProof(if (book) currentProof.full else currentProof.export)
+                ProofRenderer.render(currentProof, book, index)
+            }) { bitmap = it }
     }
 
     fun settings() {
@@ -334,11 +342,16 @@ internal class BookletSession(private val context: Context) {
         }
     }
 
+    private fun checkProof(file: File) {
+        if (file.length() == 0L) throw PdfProblem("作業用のPDFがありません。設定に戻って作り直してください。")
+    }
+
     fun share() {
         val file = proof?.export ?: return
         val name = fileName()
         val folder = File(shared, UUID.randomUUID().toString())
         run(Operation.SHARE, resumePreview = true, discard = { folder.deleteRecursively() }, work = {
+            checkProof(file)
             if (!folder.mkdirs()) throw IOException()
             val copy = File(folder, name)
             try {
@@ -480,12 +493,12 @@ internal class BookletSession(private val context: Context) {
         generateSequence<Throwable>(failure) { it.cause.takeUnless { cause -> cause === it } }
             .any { it.message.orEmpty().lowercase(Locale.ROOT).let { text ->
                 "enospc" in text || "no space" in text || "not enough space" in text
-            } } || runCatching { StatFs(context.cacheDir.path).availableBytes < 1024 * 1024 }.getOrDefault(false)
+            } } || runCatching { StatFs(context.noBackupFilesDir.path).availableBytes < 1024 * 1024 }.getOrDefault(false)
 
     private fun fail(token: Int, message: String) {
         main.post {
             if (!closed && generation == token) {
-                finishWork { error = message }
+                finishWork { if (error == null) error = message }
             }
         }
     }

@@ -15,28 +15,50 @@ internal class DestinationFailure(val wasEmpty: Boolean, val removed: Boolean, c
 internal class SavedLengthMismatch : IOException("Saved PDF length differs from export")
 
 internal class PdfDestination(private val resolver: ContentResolver) {
-    fun recoverWithoutProof(uri: Uri): String {
-        val message = "保存できませんでした。原稿を選び直してください。"
+    fun recoverWithoutProof(
+        uri: Uri,
+        message: String = "保存できませんでした。原稿を選び直してください。",
+    ): String {
         if (!isEmpty(uri) || delete(uri)) return message
         return "$message 作成された空のファイルは保存先から削除してください。"
     }
 
     /** Returns whether the saved length could be verified. */
     fun write(uri: Uri, file: File): Boolean {
-        val wasEmpty = isEmpty(uri)
-        try {
-            open(uri).use { target -> file.inputStream().use { copyPdf(it, target) } }
-        } catch (failure: Exception) {
-            val removed = wasEmpty && delete(uri)
-            if (failure is CancellationException) throw failure
-            throw DestinationFailure(wasEmpty, removed, failure)
+        // Keep this descriptor open across truncation, even if the path disappears.
+        val input = try {
+            file.inputStream()
+        } catch (_: IOException) {
+            throw missingExport(uri)
+        }
+        val wasEmpty: Boolean
+        val expected = input.use {
+            val length = try {
+                if (it.read() < 0) throw IOException()
+                it.channel.position(0).size()
+            } catch (_: IOException) {
+                throw missingExport(uri)
+            }
+            wasEmpty = isEmpty(uri)
+            try {
+                open(uri).use { target -> copyPdf(input, target) }
+            } catch (failure: Exception) {
+                val removed = wasEmpty && delete(uri)
+                if (failure is CancellationException) throw failure
+                throw DestinationFailure(wasEmpty, removed, failure)
+            }
+            length
         }
         val size = savedLength(uri) ?: return false
-        if (size != file.length()) {
+        if (size != expected) {
             throw DestinationFailure(wasEmpty, false, SavedLengthMismatch())
         }
         return true
     }
+
+    private fun missingExport(uri: Uri) = PdfProblem(recoverWithoutProof(
+        uri, "作業用のPDFを読み込めず、保存できませんでした。設定に戻って作り直してください。",
+    ))
 
     private fun open(uri: Uri): OutputStream {
         // Providers can reject a truncating mode. Retry only when opening fails, never after writing.
