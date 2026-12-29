@@ -146,6 +146,13 @@ class MainActivity : Activity() {
             insets
         }
         setContentView(container)
+        if (Build.VERSION.SDK_INT >= 27) {
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT < 35) window.navigationBarColor = SURFACE
+            androidx.core.view.WindowCompat.getInsetsController(window, container)
+                .isAppearanceLightNavigationBars = true
+            if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
                 goBack()
