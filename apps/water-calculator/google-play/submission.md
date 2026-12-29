@@ -37,7 +37,7 @@ https://www.pref.saitama.lg.jp/documents/15289/todokedenotebiki04fukaryosokutei.
 
 ### リリースノート
 
-#### v0.1.13
+#### v0.1.14
 
 ```text
 <ja-JP>
@@ -112,7 +112,7 @@ preview 版の表示名は通常版と同じで、アプリ ID の末尾に `.pr
 
 2026年12月27日時点で Google Play に公開ページはない。
 
-次に提出する版は v0.1.13。
+次に提出する版は v0.1.14。
 
 ### 申告の根拠
 
