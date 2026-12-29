@@ -137,4 +137,14 @@ class CalculatorScreenTest {
             check(line("濃度").labelFor == inputs.first().id)
         }
     }
+
+    @Test fun secondarySize() {
+        open("滞留時間")
+        ui {
+            inputs.forEach { it.setText("24") }
+            calculate()
+            val summary = line("24 h").text as android.text.Spanned
+            check(summary.getSpans(0, summary.length, android.text.style.RelativeSizeSpan::class.java).single().sizeChange == 0.75f)
+        }
+    }
 }

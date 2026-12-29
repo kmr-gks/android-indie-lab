@@ -380,7 +380,7 @@ class CalculatorActivity : Activity() {
                 append('\n')
                 val secondaryStart = length
                 append(values.drop(1).joinToString("\n"))
-                setSpan(RelativeSizeSpan(0.6875f), secondaryStart, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(RelativeSizeSpan(0.75f), secondaryStart, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
         results.append(column(16).apply {
