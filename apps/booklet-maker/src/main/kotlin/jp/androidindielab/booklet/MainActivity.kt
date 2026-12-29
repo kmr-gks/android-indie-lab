@@ -153,11 +153,6 @@ class MainActivity : Activity() {
                 .isAppearanceLightNavigationBars = true
             if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         }
-        if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
-                goBack()
-            }
-        }
         ViewCompat.requestApplyInsets(container)
         session.onChange = ::paint
         paint()
@@ -195,6 +190,7 @@ class MainActivity : Activity() {
             super.onDestroy()
             return
         }
+        if (Build.VERSION.SDK_INT >= 33) updateBackCallback(false)
         session.onChange = null
         session.onShare = null
         if (!isChangingConfigurations) session.close()
@@ -205,6 +201,20 @@ class MainActivity : Activity() {
     @SuppressLint("GestureBackNavigation")
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() = goBack()
+
+    private var backCallback: android.window.OnBackInvokedCallback? = null
+
+    @android.annotation.TargetApi(33)
+    private fun updateBackCallback(intercept: Boolean) {
+        if (intercept && backCallback == null) {
+            val callback = android.window.OnBackInvokedCallback { goBack() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            backCallback = callback
+        } else if (!intercept) {
+            backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+            backCallback = null
+        }
+    }
 
     private fun goBack() {
         when {
@@ -319,6 +329,7 @@ class MainActivity : Activity() {
     }
 
     private fun paint() {
+        if (Build.VERSION.SDK_INT >= 33) updateBackCallback(session.screen != Screen.HOME || session.busy != null)
         if (session.screen != Screen.ORDER || session.busy != null) repeatPage = null
         val operation = session.operation.takeUnless { session.isRendering }
         if (paintedScreen != session.screen || previousOperation != operation) replaced = true
