@@ -747,7 +747,9 @@ class MainActivity : Activity() {
             addView(image, FrameLayout.LayoutParams(-1, -1))
             addView(loading, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER))
         }
-        root.addView(frame, LinearLayout.LayoutParams(-1, dp(if (resources.configuration.screenWidthDp > 600) 330 else 270)))
+        val config = resources.configuration
+        val height = minOf(config.screenHeightDp / 2, maxOf(270, config.smallestScreenWidthDp * 3 / 4))
+        root.addView(frame, LinearLayout.LayoutParams(-1, dp(height)))
         lateinit var previous: Button
         lateinit var next: Button
         group(LinearLayout.HORIZONTAL) {
@@ -798,7 +800,8 @@ class MainActivity : Activity() {
             val face = layout.exportFaces[index]
             "用紙 ${face.sheet}枚目・${if (face.back) "裏" else "表"}"
         }
-        if (views.label.text != description) views.label.text = description
+        val caption = "$description　${index + 1} / $count"
+        if (views.label.text != caption) views.label.text = caption
         views.wholeBook.visibility = if (book && layout.exportFaces.size != layout.faces.size) View.VISIBLE else View.GONE
         views.image.setImageBitmap(session.bitmap)
         views.image.contentDescription = description.takeIf { session.bitmap != null }
