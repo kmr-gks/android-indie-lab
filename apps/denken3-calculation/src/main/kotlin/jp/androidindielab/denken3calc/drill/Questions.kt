@@ -68,6 +68,7 @@ internal class Template(
 
     fun allows(value: Double) = value.isFinite() && value > 0.0 && value in range
     fun display(value: Double) = "${number(value, integer = integer)} $unit"
+    private fun selectionDisplay(value: Double) = "${number(value, integer = integer, normalize = false)} $unit"
 
     fun evaluate(input: List<Double>, pi: Double = PI, precision: Int? = null): Map<String, Double> {
         val values = inputs.map { it.symbol }.zip(input).toMap().toMutableMap()
@@ -114,8 +115,10 @@ internal class Template(
         val values = evaluate(numbers)
         val exact = values.getValue(result.symbol)
         require(allows(exact)) { "$id: $exact" }
-        val correct = Choice(exact, display(exact))
-        val sorted = options(correct, values, target, random)
+        val correct = Choice(exact, selectionDisplay(exact))
+        val ranked = options(correct, values, target, random)
+        val correctIndex = ranked.indexOf(correct)
+        val sorted = ranked.map { it.copy(display = display(it.value)) }
         val inputText = givens.joinToString("\n") {
             if (it.label != null) "${it.name}　${it.label}" else "${it.name} ${it.symbol} = ${it.display()}"
         }
@@ -144,12 +147,12 @@ internal class Template(
             add("公式\n$formula")
             add("代入\n$conversionLine$applied" + if (intermediate.isEmpty()) "\n$finalValue" else "")
             if (intermediate.isNotEmpty()) add("途中の値\n$intermediate\n$finalValue")
-            add("答え\n${correct.display}")
+            add("答え\n${sorted[correctIndex].display}")
         }
         return Question(
             QuestionKey(id, seed), givens,
             "$scenario\n\n$inputText\n\n$answerName [$unit] に最も近いものを選べ。",
-            exact, sorted, sorted.indexOf(correct),
+            exact, sorted, correctIndex,
             solution,
         )
     }
@@ -169,7 +172,7 @@ internal class Template(
     }
 
     private fun workingValue(step: Step, value: Double): String {
-        val rounded = BigDecimal.valueOf(value).round(MathContext(4, RoundingMode.HALF_UP)).toDouble()
+        val rounded = displayDecimal(value).round(MathContext(4, RoundingMode.HALF_UP)).toDouble()
         val relation = if (abs(value - rounded) <= Math.ulp(value) * 4) "=" else "≈"
         val unitSuffix = if (step.unit.isBlank()) "" else " ${step.unit}"
         return "${symbolText(step.symbol, id)} $relation ${scientific(rounded, 4)}$unitSuffix"
@@ -180,7 +183,7 @@ internal class Template(
         val minGap = exact * gap
         val lower = maxOf(range.start, exact * 0.15)
         val upper = minOf(range.endInclusive, exact * 7)
-        fun candidate(value: Double, reason: String? = null) = Choice(value, display(value), reason)
+        fun candidate(value: Double, reason: String? = null) = Choice(value, selectionDisplay(value), reason)
         fun compatible(choice: Choice, selected: List<Choice>) = selected.none {
             abs(it.value - choice.value) < minGap || abs(it.shownValue - choice.shownValue) < minGap
         }
@@ -248,8 +251,15 @@ internal class FixedRandom(private var state: Long) {
     }
 }
 
-internal fun number(value: Double, digits: Int = 3, integer: Boolean = false, groupLarge: Boolean = true): String {
-    val raw = BigDecimal.valueOf(value)
+// Remove floating-point noise only at the presentation boundary.
+private fun displayDecimal(value: Double) =
+    BigDecimal.valueOf(value).round(MathContext(15, RoundingMode.HALF_UP))
+
+internal fun number(
+    value: Double, digits: Int = 3, integer: Boolean = false, groupLarge: Boolean = true,
+    normalize: Boolean = true,
+): String {
+    val raw = if (normalize) displayDecimal(value) else BigDecimal.valueOf(value)
     val rounded = if (integer || (groupLarge && abs(value) >= 1000)) raw.setScale(0, RoundingMode.HALF_UP)
         else raw.round(MathContext(digits, RoundingMode.HALF_UP))
     val plain = rounded.stripTrailingZeros().toPlainString()
@@ -293,7 +303,7 @@ private val scaledInputPattern = Regex("\\{([A-Za-z0-9_]+)/([A-Za-z0-9]+)\\}")
 private val substitutionPattern = Regex("\\{[^}]+\\}|[^{}]+")
 private val superscript = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 private fun scientific(value: Double, digits: Int = 10): String {
-    val decimal = BigDecimal.valueOf(value).round(MathContext(digits, RoundingMode.HALF_UP)).stripTrailingZeros()
+    val decimal = displayDecimal(value).round(MathContext(digits, RoundingMode.HALF_UP)).stripTrailingZeros()
     val exponent = decimal.precision() - decimal.scale() - 1
     if (value == 0.0 || exponent in -3..5) return decimal.toPlainString()
     val power = exponent.toString().map { if (it == '-') '⁻' else superscript[it.digitToInt()] }.joinToString("")
