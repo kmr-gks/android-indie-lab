@@ -82,6 +82,7 @@ internal class Template(
         return values
     }
 
+    private val prioritizePosition = id in setOf("D3-P21-2", "D3-P23-2", "D3-M31-2")
     private val avoidMisleadingChoices = id in setOf("D3-L52-2", "D3-M42-2", "D3-P21-2")
 
     private fun safeChoices(question: Question): Boolean {
@@ -129,7 +130,7 @@ internal class Template(
     }
 
     private fun Question.rank(target: Int) =
-        explainedCount * 3 - abs(correctIndex - target) * if (id in setOf("D3-P23-2", "D3-M31-2")) 12 else 4
+        explainedCount * 3 - abs(correctIndex - target) * if (prioritizePosition) 12 else 4
 
     private val Question.explainedCount get() = choices.count { it.explanation != null }
 
@@ -247,7 +248,7 @@ internal class Template(
 
         val unconstrained = select(false)
         val targeted = select(true)
-        val maxOmitted = if (id in setOf("D3-P23-2", "D3-M31-2") || target == 0 || target == 4) 2 else 1
+        val maxOmitted = if (prioritizePosition || target == 0 || target == 4) 2 else 1
         val minimum = minOf(unconstrained.size, maxOf(3, unconstrained.size - maxOmitted))
         val selected = if (targeted.size >= minimum) targeted else unconstrained
 
