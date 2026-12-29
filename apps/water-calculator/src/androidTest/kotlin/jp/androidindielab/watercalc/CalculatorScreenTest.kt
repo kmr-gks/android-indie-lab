@@ -78,4 +78,22 @@ class CalculatorScreenTest {
             check(line("20 kg/日").isTextSelectable)
         }
     }
+
+    @Suppress("DEPRECATION")
+    private fun doubleOpen(name: String) {
+        ui {
+            val button = line(name)
+            repeat(2) { button.performClick() }
+        }
+        await { screen !is MainActivity && root.width > 0 }
+        ui {
+            val tasks = screen.getSystemService(android.app.ActivityManager::class.java).appTasks
+            val task = tasks.mapNotNull { it.taskInfo }.single { it.id == screen.taskId }
+            check(task.numActivities == 2) { "Task size: ${task.numActivities}" }
+        }
+    }
+
+    @Test fun singleCalculator() = doubleOpen("薬品注入量")
+
+    @Test fun singleReference() = doubleOpen("計算の根拠")
 }
