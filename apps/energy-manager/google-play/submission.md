@@ -109,7 +109,7 @@ https://www.eccj.or.jp/mgr1/test_guide/chap_01.html
 
 ### 公開状況
 
-[Google Play](https://play.google.com/store/apps/details?id=jp.androidindielab.energymanager) で公開済み。2026年12月28日時点のストア表示は v0.1.22。v0.1.29 への更新は審査に提出済みで、ストアへの反映待ち。[紹介ページ](../../../site/energy-manager/index.html)にも公開中と記載している。
+通常版 v0.1.29 は [Google Play](https://play.google.com/store/apps/details?id=jp.androidindielab.energymanager) で公開済み（2026年12月29日確認）。[紹介ページ](../../../site/energy-manager/index.html)
 
 [計画書](../../../android_app_development_project_master_plan.md#a-資格学習アプリと共通基盤)にも2026年12月25日時点で公開済みと記録されている。
 
