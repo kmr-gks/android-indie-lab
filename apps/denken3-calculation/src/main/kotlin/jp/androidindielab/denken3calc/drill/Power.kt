@@ -25,7 +25,8 @@ internal val power = listOf(
         note = "水車で利用できる落差は、総落差から損失水頭を引いた値。",
         formula = "H = H_g − H_l\nP = 9.8QHη",
         substitution = "H = {H_g} − {H_l}\nP = 9.8 × {Q} × H × {eta/100}",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "H　有効落差 [m]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-P18", Subject.POWER, "発電", "揚水の電動機入力",
@@ -52,7 +53,8 @@ internal val power = listOf(
         note = "水に与える動力をポンプと電動機の効率で順に割る。",
         formula = "H = H_s + H_l\nP = 9.8QH ÷ (η_p × η_m)",
         substitution = "H = {H_s} + {H_l}\nP = 9.8 × {Q} × H ÷ ({eta_p/100} × {eta_m/100})",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "H　全揚程 [m]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-P19", Subject.POWER, "発電", "汽力発電の燃料消費量",
@@ -76,7 +78,8 @@ internal val power = listOf(
         note = "電気出力に対応する1時間分の熱量を、熱効率と燃料の発熱量で割る。",
         formula = "B = E_h ÷ (ηH)\nE_h は1時間に得られる電気エネルギー",
         substitution = "E_h = {P} × 3,600 [MJ]\nB = E_h ÷ ({eta/100} × {H})",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "E_h　1時間に得られる電気エネルギー [MJ]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-P20", Subject.POWER, "発電", "質量欠損と発電電力量",
@@ -99,7 +102,8 @@ internal val power = listOf(
         note = "E = mc² のmは燃料全体の質量ではなく質量欠損。放出エネルギーに変換効率を掛ける。",
         formula = "E = mc²\nW = ηE",
         substitution = "E = {m/1e6} × (3×10⁸)² [J]\nW = {eta/100} × E [J]。MW·hへは3.6×10⁹で割る。",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "E　質量欠損に相当するエネルギー [J]\nc　真空中の光速 [m/s]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-P21-2", Subject.POWER, "短絡計算", "百分率インピーダンスの合成",
@@ -127,6 +131,7 @@ internal val power = listOf(
         note = "電圧基準が同じ場合は新容量÷旧容量を掛ける。抵抗分を無視できる直列合成では百分率を加える。",
         formula = "Z_1 = z_1 × S_b ÷ S_1\nZ_2 = z_2 × S_b ÷ S_2\nZ = Z_1 + Z_2",
         substitution = "Z_1 = {z_1} × {S_b} ÷ {S_1}\nZ_2 = {z_2} × {S_b} ÷ {S_2}\nZ = Z_1 + Z_2",
+        extraSymbols = "Z_1　共通容量基準に換算した機器1の百分率インピーダンス [%]\nZ_2　共通容量基準に換算した機器2の百分率インピーダンス [%]",
         reviewStatus = ReviewStatus.draft,
     ),
     template(
@@ -152,7 +157,8 @@ internal val power = listOf(
         note = "三相容量から基準電流を出し、百分率インピーダンスを小数に直して割る。",
         formula = "I_n = S ÷ (√3V)\nI_s = I_n ÷ Z（Zは小数）",
         substitution = "I_n = {S} ÷ (√3 × {V})\nI_s = I_n ÷ {Z/100}",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "I_n　三相の基準電流 [kA]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-P23-2", Subject.POWER, "送電", "送電端と受電端の電力",
@@ -231,7 +237,8 @@ internal val power = listOf(
         note = "負荷端の値から電流を出す。電力損失を求める抵抗は電線1線分。",
         formula = "I = P ÷ (√3V cos θ)\nP_l = 3I²R",
         substitution = "I = {P*1000} ÷ (√3 × {V} × {c})\nP_l = 3 × I² × {R}",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "I　負荷の線電流 [A]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-P26", Subject.POWER, "架空線路", "電線のたるみ",
@@ -281,6 +288,7 @@ internal val power = listOf(
         note = "1線の等価対地静電容量に相電圧（線間電圧÷√3）と 2πf を掛ける。",
         formula = "V_p = V ÷ √3\nI = 2πfCV_p",
         substitution = "V_p = {V*1000} ÷ √3\nI = 2 × π × {f} × {C/1e6} × V_p",
+        extraSymbols = "V_p　相電圧 [V]\nπ　円周率 [無次元]",
         reviewStatus = ReviewStatus.draft,
     ),
     template(
@@ -309,6 +317,7 @@ internal val power = listOf(
         note = "同じ基準にそろえたインピーダンスに反比例する。自己容量基準なら S_1/z_1 と S_2/z_2 の比で分ける。",
         formula = "A_1 = S_1/z_1、A_2 = S_2/z_2\nL_1 = S × A_1 ÷ (A_1 + A_2)",
         substitution = "A_1 = {S_1} ÷ {z_1}、A_2 = {S_2} ÷ {z_2}\nL_1 = {S} × A_1 ÷ (A_1 + A_2)",
+        extraSymbols = "A_1　変圧器1の容量を百分率インピーダンスの数値で割った負荷分担の重み [kV·A/%]\nA_2　変圧器2の容量を百分率インピーダンスの数値で割った負荷分担の重み [kV·A/%]",
         reviewStatus = ReviewStatus.draft,
     ),
 )

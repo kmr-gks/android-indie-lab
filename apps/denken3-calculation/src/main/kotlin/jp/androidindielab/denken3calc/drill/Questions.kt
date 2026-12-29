@@ -51,6 +51,7 @@ internal class Template(
     val formula: String,
     substitution: String,
     val reviewStatus: ReviewStatus = ReviewStatus.draft,
+    extraSymbols: String = "",
     val gap: Double = 0.05,
     val range: ClosedFloatingPointRange<Double> = 0.0..Double.MAX_VALUE,
     private val integer: Boolean = false,
@@ -64,7 +65,7 @@ internal class Template(
     }
     val symbols = inputs.filter { it.labels.isEmpty() }.joinToString("\n") {
         "${symbolText(it.symbol, id)}　${it.name}${if (it.unit.isEmpty()) "" else " [${it.unit}]"}"
-    } + "\n${symbolText(result.symbol, id)}　$answerName [$unit]"
+    } + "\n${symbolText(result.symbol, id)}　$answerName [$unit]" + if (extraSymbols.isEmpty()) "" else "\n$extraSymbols"
 
     fun allows(value: Double) = value.isFinite() && value > 0.0 && value in range
     fun display(value: Double) = "${number(value, integer = integer)} $unit"

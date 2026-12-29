@@ -15,7 +15,7 @@ internal fun template(
     id: String, subject: Subject, field: String, title: String, scenario: String,
     given: String, answer: String, steps: String, errors: String,
     conversion: String = "",
-    note: String, formula: String, substitution: String, gap: Double = 0.05,
+    note: String, formula: String, substitution: String, extraSymbols: String = "", gap: Double = 0.05,
     range: ClosedFloatingPointRange<Double> = 0.0..Double.MAX_VALUE, integer: Boolean = false,
     reviewStatus: ReviewStatus = ReviewStatus.draft,
 ) = Template(
@@ -37,5 +37,5 @@ internal fun template(
         val (formula, explanation) = row.split('|')
         WrongRule(Expression(formula), explanation)
     },
-    conversion, note, formula, substitution, reviewStatus = reviewStatus, gap = gap, range = range, integer = integer,
+    conversion, note, formula, substitution, reviewStatus = reviewStatus, extraSymbols = extraSymbols, gap = gap, range = range, integer = integer,
 )

@@ -45,7 +45,8 @@ internal val theory = listOf(
         note = "電極の向かい合う面積を使う。誘電体は板間全体を満たすものとする。",
         formula = "C = ε_0 × ε_r × S ÷ d",
         substitution = "C = 8.85×10⁻¹² × {e_r} × {S/10000} ÷ {d/1000} [F]",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "ε_0　真空の誘電率 [F/m]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T03-2", Subject.THEORY, "静電気", "直列コンデンサの分担電圧",
@@ -140,7 +141,8 @@ internal val theory = listOf(
         note = "並列部分の電圧は両枝で同じ。抵抗の大きい枝の電流は小さい。",
         formula = "R_p = R_2 × R_3 ÷ (R_2 + R_3)\nI = V ÷ (R_1 + R_p)\nI_2 = I × R_3 ÷ (R_2 + R_3)",
         substitution = "R_p = {R_2} × {R_3} ÷ ({R_2} + {R_3})\nI = {V} ÷ ({R_1} + R_p)\nI_2 = I × {R_3} ÷ ({R_2} + {R_3})",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "R_p　並列部の合成抵抗 [Ω]\nI　回路の全電流 [A]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T07", Subject.THEORY, "直流回路", "テブナンの定理",
@@ -166,7 +168,8 @@ internal val theory = listOf(
         note = "開放端子電圧を求めてから、理想電圧源を短絡したときの端子間抵抗を求める。",
         formula = "E_t = E × R_2 ÷ (R_1 + R_2)\nR_t = R_1 × R_2 ÷ (R_1 + R_2)\nI = E_t ÷ (R_t + R)",
         substitution = "E_t = {E} × {R_2} ÷ ({R_1} + {R_2})\nR_t = {R_1} × {R_2} ÷ ({R_1} + {R_2})\nI = E_t ÷ (R_t + {R})",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "E_t　テブナンの等価電圧 [V]\nR_t　テブナンの等価抵抗 [Ω]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T08", Subject.THEORY, "直流回路", "ミルマンの定理",
@@ -193,7 +196,8 @@ internal val theory = listOf(
         note = "電源のない枝も端子間のコンダクタンスには含める。電圧源の向きで分子の符号が変わる。",
         formula = "I_n = E_1/R_1 + E_2/R_2\nG = 1/R_1 + 1/R_2 + 1/R_3\nV = I_n ÷ G",
         substitution = "I_n = {E_1} ÷ {R_1} + {E_2} ÷ {R_2}\nG = 1 ÷ {R_1} + 1 ÷ {R_2} + 1 ÷ {R_3}\nV = I_n ÷ G",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "I_n　等価電流源の電流 [A]\nG　全枝のコンダクタンスの和 [S]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T09", Subject.THEORY, "直流回路", "最大供給電力",
@@ -262,7 +266,8 @@ internal val theory = listOf(
         note = "抵抗成分とリアクタンス成分は直交する。電圧には実効値を使う。",
         formula = "Z = √(R² + X²)\nI = V ÷ Z",
         substitution = "Z = √({R}² + {X}²)\nI = {V} ÷ Z",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "Z　直列回路のインピーダンスの大きさ [Ω]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T12", Subject.THEORY, "交流回路", "直列共振周波数",
@@ -285,7 +290,8 @@ internal val theory = listOf(
         note = "誘導性と容量性のリアクタンスの大きさが等しいときに共振する。",
         formula = "f = 1 ÷ (2π√(LC))",
         substitution = "f = 1 ÷ (2 × π × √({L/1000} × {C/1e6}))",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "π　円周率 [無次元]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T13", Subject.THEORY, "交流回路", "RL直列回路の有効電力",
@@ -309,6 +315,7 @@ internal val theory = listOf(
         note = "消費するのは抵抗だけ。電流を代入すれば、有効電力は V²R ÷ (R² + X²) でも求められる。",
         formula = "I = V ÷ √(R² + X²)\nP = I²R",
         substitution = "I = {V} ÷ √({R}² + {X}²)\nP = I² × {R}",
+        extraSymbols = "I　電流の実効値 [A]",
         reviewStatus = ReviewStatus.draft,
     ),
     template(
@@ -332,7 +339,8 @@ internal val theory = listOf(
         note = "Y結線の線電流は相電流と等しい。相電圧は線間電圧を√3で割る。",
         formula = "V_p = V ÷ √3\nI = V_p ÷ Z",
         substitution = "V_p = {V} ÷ √3\nI = V_p ÷ {Z}",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "V_p　相電圧 [V]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T15", Subject.THEORY, "三相交流", "Δ結線の線電流",
@@ -355,7 +363,8 @@ internal val theory = listOf(
         note = "Δ結線では負荷1本に線間電圧が掛かる。位相差を含めた2つの相電流の差が線電流になる。",
         formula = "I_p = V ÷ Z\nI = √3 × I_p",
         substitution = "I_p = {V} ÷ {Z}\nI = √3 × I_p",
-        reviewStatus = ReviewStatus.verified,
+        extraSymbols = "I_p　相電流 [A]",
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T16", Subject.THEORY, "三相交流", "二電力計法の無効電力",
