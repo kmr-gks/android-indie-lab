@@ -26,7 +26,7 @@ internal val machines = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-M30", Subject.MACHINES, "直流機", "直流発電機の誘導起電力",
+        "D3-M30-2", Subject.MACHINES, "直流機", "直流発電機の誘導起電力",
         "単重巻の直流発電機を一定速度で回す。磁束は1極当たりの値を用いる。",
         given = """
         p|極数|極|4 6 8
@@ -50,7 +50,7 @@ internal val machines = listOf(
         note = "aは並列回路数。単重の重ね巻は極数、単重の波巻は2を使う。",
         formula = "E = pZΦn ÷ (60a)\na：重ね巻は極数、波巻は2",
         substitution = "E = {p} × {Z} × {Phi/1000} × {n} ÷ (60 × {p})|E = {p} × {Z} × {Phi/1000} × {n} ÷ (60 × 2)",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-M31-2", Subject.MACHINES, "誘導機", "誘導電動機の回転速度",

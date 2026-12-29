@@ -156,7 +156,7 @@ internal val law = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-L49", Subject.LAW, "電気設備の技術基準", "架空電線の風圧荷重",
+        "D3-L49-2", Subject.LAW, "電気設備の技術基準", "架空電線の風圧荷重",
         "単導体の架空電線に、垂直投影面を使う方法で風圧荷重を計算する。氷雪自体の重さは求めない。",
         given = """
         d|着氷前の外径|mm|15 18 22 26 30
@@ -181,7 +181,7 @@ internal val law = listOf(
         note = "乙種の外径には氷雪の両側分12 mmを加え、圧力を甲種の半分とする。電気設備の技術基準の解釈 第58条第1号イ・58-1表／電気設備に関する技術基準を定める省令 第32条第1項（2026年12月25日確認）。",
         formula = "F = 980d（甲種）\nF = 490(d + 0.012)（乙種）\nF = 490d（丙種）",
         substitution = "F = 980 × {d/1000}|F = 490 × {(d+12)/1000}|F = 490 × {d/1000}",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-L50", Subject.LAW, "架空線路", "支線の引張強さ",

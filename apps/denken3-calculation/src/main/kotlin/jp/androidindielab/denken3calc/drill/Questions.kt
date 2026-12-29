@@ -103,9 +103,18 @@ internal class Template(
             in 58..78 -> 3
             else -> 4
         }
+        val balanced = when (id) {
+            "D3-M30-2" -> setOf("p", "k")
+            "D3-L49-2" -> setOf("k")
+            else -> emptySet()
+        }
+        // Keep these categories when comparing candidate questions for the same seed.
+        val fixedInputs = inputs.filter { it.symbol in balanced }.associate {
+            it.symbol to it.values[random.index(it.values.size)]
+        }
         var best: Question? = null
         repeat(if (avoidMisleadingChoices) 64 else 8) {
-            val next = candidate(seed, random, target)
+            val next = candidate(seed, random, target, fixedInputs)
             if (safeChoices(next)) {
                 if (best == null || next.rank(target) > checkNotNull(best).rank(target)) best = next
                 val preferred = checkNotNull(best)
@@ -123,11 +132,11 @@ internal class Template(
 
     private val Question.explainedCount get() = choices.count { it.explanation != null }
 
-    private fun candidate(seed: Long, random: FixedRandom, target: Int): Question {
+    private fun candidate(seed: Long, random: FixedRandom, target: Int, fixedInputs: Map<String, Double>): Question {
         var selection = 0
         val numbers = inputs.map {
             if (!it.linked) selection = random.index(it.values.size)
-            it.values[selection]
+            fixedInputs[it.symbol] ?: it.values[selection]
         }
         val givens = inputs.zip(numbers).map { (rule, value) -> Given(symbolText(rule.symbol, id), rule.name, rule.unit, value, rule.labels.getOrNull(value.toInt() - 1)) }
         val values = evaluate(numbers)
