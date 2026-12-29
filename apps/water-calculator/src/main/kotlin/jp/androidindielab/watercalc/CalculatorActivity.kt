@@ -57,6 +57,7 @@ class CalculatorActivity : Activity() {
         val input: EditText,
         val unit: Spinner?,
         val help: TextView,
+        val label: TextView,
     )
 
     private lateinit var content: CalculationContent
@@ -209,7 +210,7 @@ class CalculatorActivity : Activity() {
             accessibilityDelegate = object : View.AccessibilityDelegate() {
                 override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
-                    info.text = this@CalculatorActivity.text.inputLabel(name, units.getValue(field.key))
+                    info.text = this@CalculatorActivity.text.inputLabel((host as TextView).text.toString(), units.getValue(field.key))
                 }
             }
         }
@@ -220,7 +221,7 @@ class CalculatorActivity : Activity() {
         group.append(if (unitView == null) input else inputWithUnit(input, unitView))
         group.append(help, 4)
         group.append(error, 4)
-        views[field.key] = FieldViews(group, input, chooseUnit, help)
+        views[field.key] = FieldViews(group, input, chooseUnit, help, label)
         errors[field.key] = error
         return group
     }
@@ -320,8 +321,9 @@ class CalculatorActivity : Activity() {
         val state = inputState()
         for (field in content.calculator.fields) {
             val row = views.getValue(field.key)
-            val label = getString(content.fieldLabel(field))
             val unit = units.getValue(field.key)
+            val label = getString(content.fieldLabel(field, unit))
+            row.label.text = label
             row.group.visibility = if (field.visibleWhen(state)) View.VISIBLE else View.GONE
             row.unit?.contentDescription = getString(R.string.unit_picker, label, getString(unit.text))
             val help = content.fieldHelp(field, state)

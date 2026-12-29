@@ -39,6 +39,8 @@
     <string name="date_pattern" translatable="false">yyyy/MM/dd HH:mm:ss z</string>
     <string name="field_concentration">濃度</string>
     <string name="field_flow">流量</string>
+    <string name="field_water">水量</string>
+    <string name="field_inflow">流入水量</string>
     <string name="field_daily_flow">1日の水量</string>
     <string name="field_bod_flow">1日の流入水量</string>
     <string name="field_operating_hours">1日の運転時間</string>

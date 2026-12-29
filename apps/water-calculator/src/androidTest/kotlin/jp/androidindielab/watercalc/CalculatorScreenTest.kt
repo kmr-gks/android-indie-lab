@@ -162,4 +162,18 @@ class CalculatorScreenTest {
             }
         }
     }
+
+    @Test fun flowLabelFollowsUnit() {
+        open("BOD容積負荷")
+        ui { inputs[1].setText("12.5") }
+        for (index in listOf(1, 2, 0)) {
+            ui { widgets<Spinner>()[1].setSelection(index) }
+            val name = if (index == 0) "1日の流入水量" else "流入水量"
+            await { widgets<TextView>().any { it.text.toString() == name } }
+            ui {
+                check(line(name).createAccessibilityNodeInfo().text.startsWith(name))
+                check(inputs[1].text.toString() == "12.5")
+            }
+        }
+    }
 }

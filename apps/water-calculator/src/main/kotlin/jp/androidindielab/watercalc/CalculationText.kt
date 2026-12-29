@@ -41,7 +41,7 @@ internal class CalculationText(private val resources: TextResources) {
         val inputs = content.calculator.fields.filter { it.visibleWhen(state) }.map { field ->
             val unit = state.units[field.key] ?: field.units.first()
             val value = state.values[field.key] ?: field.initialText
-            resources.get(R.string.input_line, resources.get(content.fieldLabel(field)), withUnit(value.trim(), unit))
+            resources.get(R.string.input_line, resources.get(content.fieldLabel(field, unit)), withUnit(value.trim(), unit))
         } + listOfNotNull(state.doseBasis?.let {
             resources.get(R.string.input_line, resources.get(R.string.field_dose_basis), resources.get(it.text))
         })

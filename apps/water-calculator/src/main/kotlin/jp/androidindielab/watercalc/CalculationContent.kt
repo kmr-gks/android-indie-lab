@@ -31,11 +31,12 @@ internal class CalculationContent(
         else -> listOf(formula)
     }
 
-    fun fieldLabel(field: InputField) = when (field.label) {
+    fun fieldLabel(field: InputField, unit: MeasureUnit = field.units.first()) = when (field.label) {
         "field_concentration" -> R.string.field_concentration
         "field_flow" -> when (id) {
-            "pollutant_load" -> R.string.field_daily_flow
-            "bod_volume_load", "bod_mlss_load" -> R.string.field_bod_flow
+            "pollutant_load" -> if (unit == MeasureUnit.M3_PER_DAY) R.string.field_daily_flow else R.string.field_water
+            "bod_volume_load", "bod_mlss_load" ->
+                if (unit == MeasureUnit.M3_PER_DAY) R.string.field_bod_flow else R.string.field_inflow
             else -> R.string.field_flow
         }
         "field_volume" -> when (id) {

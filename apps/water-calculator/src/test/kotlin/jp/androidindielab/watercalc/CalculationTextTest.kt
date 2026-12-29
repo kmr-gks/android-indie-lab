@@ -20,6 +20,15 @@ import org.w3c.dom.Element
 class CalculationTextTest {
     private val text = CalculationText(resources)
 
+    @Test fun shareUsesHourlyFlowLabel() {
+        val content = content("bod_volume_load")
+        val state = InputState(mapOf("bod" to "200", "flow" to "12.5", "operating_hours" to "8", "volume" to "50"),
+            mapOf("flow" to MeasureUnit.M3_PER_HOUR))
+        val shared = text.share(content, state, success(content, state), "12:00")
+        assertTrue(shared.contains("流入水量 12.5 m³/h"))
+        assertFalse(shared.contains("1日の流入水量"))
+    }
+
     @Test fun referenceLabelsEachDoseFormula() {
         assertEquals(listOf(R.string.basis_active_ingredient, R.string.formula_active_dose,
             R.string.basis_product, R.string.formula_product_dose, R.string.formula_dose_units),
