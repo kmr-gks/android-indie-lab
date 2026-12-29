@@ -14,17 +14,35 @@ internal class DestinationFailure(val wasEmpty: Boolean, val removed: Boolean, c
 
 internal class SavedLengthMismatch : IOException("Saved PDF length differs from export")
 
-internal class PdfDestination(private val resolver: ContentResolver) {
+internal class PdfDestination(
+    private val resolver: ContentResolver,
+    private val signal: android.os.CancellationSignal = android.os.CancellationSignal(),
+) {
+    private companion object {
+        val active = java.util.concurrent.ConcurrentHashMap.newKeySet<Uri>()
+    }
+
+    private inline fun <T> exclusive(uri: Uri, action: () -> T): T {
+        if (!active.add(uri)) throw PdfProblem("この保存先では前の保存が続いています。終了後にもう一度保存してください。")
+        try {
+            return action()
+        } finally {
+            active.remove(uri)
+        }
+    }
+
     fun recoverWithoutProof(
         uri: Uri,
         message: String = "保存できませんでした。原稿を選び直してください。",
-    ): String {
+    ): String = exclusive(uri) { recover(uri, message) }
+
+    private fun recover(uri: Uri, message: String): String {
         if (!isEmpty(uri) || delete(uri)) return message
         return "$message 作成された空のファイルは保存先から削除してください。"
     }
 
     /** Returns whether the saved length could be verified. */
-    fun write(uri: Uri, file: File): Boolean {
+    fun write(uri: Uri, file: File): Boolean = exclusive(uri) {
         // Keep this descriptor open across truncation, even if the path disappears.
         val input = try {
             file.inputStream()
@@ -43,8 +61,10 @@ internal class PdfDestination(private val resolver: ContentResolver) {
             try {
                 open(uri).use { target -> copyPdf(input, target) }
             } catch (failure: Exception) {
+                checkpoint()
+                signal.throwIfCanceled()
+                if (failure is CancellationException || failure is android.os.OperationCanceledException) throw failure
                 val removed = wasEmpty && delete(uri)
-                if (failure is CancellationException) throw failure
                 throw DestinationFailure(wasEmpty, removed, failure)
             }
             length
@@ -56,7 +76,7 @@ internal class PdfDestination(private val resolver: ContentResolver) {
         return true
     }
 
-    private fun missingExport(uri: Uri) = PdfProblem(recoverWithoutProof(
+    private fun missingExport(uri: Uri) = PdfProblem(recover(
         uri, "作業用のPDFを読み込めず、保存できませんでした。設定に戻って作り直してください。",
     ))
 
@@ -64,21 +84,27 @@ internal class PdfDestination(private val resolver: ContentResolver) {
         // Providers can reject a truncating mode. Retry only when opening fails, never after writing.
         for (mode in listOf("wt", "rwt")) {
             try {
-                resolver.openOutputStream(uri, mode)?.let { return it }
+                output(uri, mode)?.let { return it }
             } catch (_: FileNotFoundException) {
             } catch (_: IllegalArgumentException) {
             } catch (_: UnsupportedOperationException) {
             }
         }
-        return resolver.openOutputStream(uri, "w") ?: throw IOException("Cannot open the destination")
+        return output(uri, "w") ?: throw IOException("Cannot open the destination")
+    }
+
+    private fun output(uri: Uri, mode: String): OutputStream? {
+        checkpoint()
+        signal.throwIfCanceled()
+        return resolver.openAssetFileDescriptor(uri, mode, signal)?.createOutputStream()
     }
 
     private fun isEmpty(uri: Uri): Boolean = runCatching {
-        resolver.openInputStream(uri)?.use { it.read() == -1 } == true
+        resolver.openAssetFileDescriptor(uri, "r", signal)?.createInputStream()?.use { it.read() == -1 } == true
     }.getOrDefault(false)
 
     private fun savedLength(uri: Uri): Long? = runCatching {
-        resolver.openAssetFileDescriptor(uri, "r")?.use { asset ->
+        resolver.openAssetFileDescriptor(uri, "r", signal)?.use { asset ->
             // Only a whole regular file's stat size can confirm the length after close.
             asset.parcelFileDescriptor.statSize.takeIf {
                 it >= 0 && asset.startOffset == 0L &&
@@ -88,5 +114,6 @@ internal class PdfDestination(private val resolver: ContentResolver) {
     }.getOrNull()
 
     private fun delete(uri: Uri): Boolean =
-        runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
+        !signal.isCanceled && !Thread.currentThread().isInterrupted &&
+            runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
 }

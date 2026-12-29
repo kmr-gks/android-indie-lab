@@ -73,7 +73,7 @@ class MainActivity : Activity() {
     private data class ProofViews(
         val book: Button, val sheets: Button, val label: TextView, val wholeBook: TextView,
         val image: ImageView, val loading: ProgressBar, val previous: Button, val next: Button,
-        val retry: Button, val actions: List<Button>, val message: TextView,
+        val retry: Button, val actions: List<Button>, val message: TextView, val cancel: Button,
     )
 
     override fun onCreate(state: Bundle?) {
@@ -171,7 +171,7 @@ class MainActivity : Activity() {
 
     private fun goBack() {
         when {
-            session.operation == Operation.SAVE -> Unit
+            session.operation == Operation.SAVE && !session.canCancelSave -> Unit
             session.busy != null -> session.cancel()
             session.screen == Screen.PROOF -> session.settings()
             session.screen == Screen.SETTINGS && session.images.isNotEmpty() -> session.order()
@@ -298,7 +298,7 @@ class MainActivity : Activity() {
                 topMargin = dp(16)
             })
             progress = text(busy, live = true)
-            if (session.operation != Operation.SAVE) button("中止", action = session::cancel)
+            if (session.operation != Operation.SAVE || session.canCancelSave) button("中止", action = session::cancel)
         }
         session.error?.let { text(it, color = WARNING, live = true) }
         session.status?.let { text(it, live = true) }
@@ -653,7 +653,7 @@ class MainActivity : Activity() {
         actions += button("印刷と折り方", action = ::instructions)
         actions += button("設定に戻る", action = session::settings)
         proofViews = ProofViews(book, sheets, label, wholeBook, image, loading, previous, next,
-            retry, actions, text("", live = true))
+            retry, actions, text("", live = true), button("中止", action = session::cancel))
         updateProof()
     }
 
@@ -692,6 +692,11 @@ class MainActivity : Activity() {
             button.isEnabled = canTurnPage()
             button.alpha = if (available && canTurnPage()) 1f else 0.54f
             ViewCompat.setStateDescription(button, if (available) null else "この先のページはありません")
+        }
+        val cancel = session.canCancelSave || session.operation == Operation.SHARE
+        if (cancel != (views.cancel.visibility == View.VISIBLE)) {
+            views.cancel.visibility = if (cancel) View.VISIBLE else View.GONE
+            if (cancel) scroll.post { scroll.smoothScrollTo(0, views.cancel.bottom - scroll.height) }
         }
         views.actions.forEach { it.isEnabled = canTurnPage() }
         val message = session.error ?: session.status ?: session.busy.takeUnless { session.isRendering }

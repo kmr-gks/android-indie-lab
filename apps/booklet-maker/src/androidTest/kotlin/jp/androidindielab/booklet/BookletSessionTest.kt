@@ -122,6 +122,43 @@ class BookletSessionTest {
         assertEquals(other, session.options.binding)
     }
 
+    @Test fun stalledProviderDoesNotBlockNextOpen() = withSession { session ->
+        val uri = instrumentation.testDocument("stall")
+        instrumentation.runOnMainSync { session.open(uri) }
+        awaitStall(uri)
+        instrumentation.runOnMainSync {
+            session.cancel()
+            session.open(null)
+        }
+        instrumentation.await { session.screen == Screen.SETTINGS }
+        instrumentation.await { context.contentResolver.call(uri, "probe", null, null)!!.getBoolean("cancelled") }
+    }
+
+    private fun awaitStall(uri: Uri) {
+        instrumentation.await { context.contentResolver.call(uri, "probe", null, null)!!.getBoolean("started") }
+    }
+
+    @Test fun slowSaveCanBeCancelledAndLateCompletionIsIgnored() = withProof { session ->
+        val uri = instrumentation.testDocument("stall-save")
+        instrumentation.runOnMainSync { session.save(uri) }
+        awaitStall(uri)
+        instrumentation.await { session.canCancelSave }
+        instrumentation.runOnMainSync { session.cancel() }
+        assertTrue(session.status.orEmpty().contains("不完全"))
+        instrumentation.runOnMainSync { session.save(uri) }
+        instrumentation.await { session.busy == null }
+        assertTrue(session.error.orEmpty().contains("前の保存"))
+        instrumentation.runOnMainSync { session.settings(); session.open(null) }
+        instrumentation.await { session.busy == null }
+        val replacement = session.manuscript
+        SystemClock.sleep(8500)
+        assertNotNull(context.contentResolver.openInputStream(uri)?.use { it.read() })
+        assertSame(replacement, session.manuscript)
+        assertNull(session.error)
+        assertNull(session.status)
+        assertTrue(context.contentResolver.call(uri, "probe", null, null)!!.getBoolean("cancelled"))
+    }
+
     private fun awaitPage(session: BookletSession) {
         instrumentation.await { session.busy == null && session.bitmap != null }
         instrumentation.runOnMainSync {

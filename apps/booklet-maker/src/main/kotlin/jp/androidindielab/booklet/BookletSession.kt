@@ -3,6 +3,7 @@ package jp.androidindielab.booklet
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
@@ -17,6 +18,10 @@ import java.util.UUID
 import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 internal enum class Operation(val label: String) {
     OPEN("PDFを読み込んでいます…"),
@@ -40,10 +45,13 @@ internal class BookletSession(private val context: Context) {
     private val working = File(processDirectory, UUID.randomUUID().toString())
     private val shared = File(context.cacheDir, "shared-pdf")
     private val pdf = PdfFiles(working)
-    private val imageFiles = ImageFiles(working)
+    private var providerSignal: CancellationSignal? = null
+    private var pendingFolder: File? = null
+    var canCancelSave = false
+        private set
     private var current: Future<*>? = null
     private var generation = 0
-    private var closed = false
+    @Volatile private var closed = false
     private var resumePreview = false
     private var sampleBinding: Binding? = null
     private var receivedImages = false
@@ -102,16 +110,17 @@ internal class BookletSession(private val context: Context) {
 
     fun open(uri: Uri?) {
         val binding = options.binding
-        run(Operation.OPEN, discard = { it.file.delete() }, work = {
-            if (!working.isDirectory && !working.mkdirs()) throw IOException()
-            val file = File.createTempFile("original-", ".pdf", working)
+        val folder = if (uri == null) working else File(working, UUID.randomUUID().toString())
+        run(Operation.OPEN, provider = uri != null, staging = folder.takeIf { uri != null }, discard = { it.file.delete() }, work = {
+            if (!folder.isDirectory && !folder.mkdirs()) throw IOException()
+            val file = File.createTempFile("original-", ".pdf", folder)
             try {
                 val name = if (uri == null) {
                     pdf.sample(file, binding)
                     "8ページの見本"
                 } else {
-                    val name = displayName(uri)
-                    resolver.openInputStream(uri)?.use { input ->
+                    val name = displayName(uri, this)
+                    input(uri, this)?.use { input ->
                         file.outputStream().use { copyPdf(input, it) }
                     } ?: throw IOException()
                     name?.takeIf { it.isNotBlank() } ?: "原稿.pdf"
@@ -129,8 +138,13 @@ internal class BookletSession(private val context: Context) {
         }
     }
 
-    private fun displayName(uri: Uri): String? = runCatching {
-        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+    private fun input(uri: Uri, signal: CancellationSignal): java.io.InputStream? {
+        checkpoint()
+        return resolver.openAssetFileDescriptor(uri, "r", signal)?.createInputStream()
+    }
+
+    private fun displayName(uri: Uri, signal: CancellationSignal): String? = runCatching {
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null, signal)?.use {
             val column = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
             if (column >= 0 && it.moveToFirst()) it.getString(column)?.takeIf(String::isNotBlank) else null
         }
@@ -153,13 +167,15 @@ internal class BookletSession(private val context: Context) {
         screen = Screen.ORDER
         val available = MAX_IMAGE_PAGES - images.size
         val previousIssues = imageIssues
-        run(Operation.IMPORT, discard = { it.first.forEach(ImagePage::delete) }, work = { update ->
+        val folder = File(working, UUID.randomUUID().toString())
+        val imageFiles = ImageFiles(folder)
+        run(Operation.IMPORT, provider = true, staging = folder, discard = { it.first.forEach(ImagePage::delete) }, work = { update ->
             val added = mutableListOf<ImagePage>()
             val issues = mutableListOf<String>()
             try {
                 val named = uris.mapIndexed { index, uri ->
                     checkpoint()
-                    uri to (displayName(uri) ?: "画像 ${index + 1}")
+                    uri to (displayName(uri, this) ?: "画像 ${index + 1}")
                 }.sortedWith(compareBy(naturalFileOrder) { it.second })
                 for ((index, entry) in named.withIndex()) {
                     checkpoint()
@@ -170,7 +186,7 @@ internal class BookletSession(private val context: Context) {
                     val (uri, name) = entry
                     update("画像を読み込み中　${index + 1} / ${named.size}")
                     try {
-                        val page = resolver.openInputStream(uri)?.use { imageFiles.import(name, it) }
+                        val page = input(uri, this)?.use { imageFiles.import(name, it) }
                             ?: throw ImageProblem("ファイルを開けませんでした。")
                         added += page
                     } catch (failure: CancellationException) {
@@ -336,12 +352,11 @@ internal class BookletSession(private val context: Context) {
 
     fun save(uri: Uri) {
         val file = proof?.export
-        val destination = PdfDestination(resolver)
         if (file == null) {
-            run(Operation.SAVE, work = { destination.recoverWithoutProof(uri) }) { error = it }
+            run(Operation.SAVE, work = { PdfDestination(resolver, this).recoverWithoutProof(uri) }) { error = it }
             return
         }
-        run(Operation.SAVE, resumePreview = true, work = { destination.write(uri, file) }) { verified ->
+        run(Operation.SAVE, resumePreview = true, work = { PdfDestination(resolver, this).write(uri, file) }) { verified ->
             status = if (verified) "PDFを保存しました。"
                 else "書き込みは完了しました。保存先のファイルを開いて確認してください。"
         }
@@ -380,9 +395,10 @@ internal class BookletSession(private val context: Context) {
 
     fun cancel() {
         val redraw = resumePreview
+        val saving = operation == Operation.SAVE
         stop()
         error = null
-        status = "中止しました。"
+        status = if (saving) "保存を中止しました。保存先のファイルが不完全な可能性があります。" else "中止しました。"
         updateAfterWork(redraw)
     }
 
@@ -418,6 +434,11 @@ internal class BookletSession(private val context: Context) {
     private fun stop() {
         generation++
         current?.cancel(true)
+        providerSignal?.let { signal -> cancellations.execute { signal.cancel() } }
+        pendingFolder?.let { folder -> worker.execute { folder.deleteRecursively() } }
+        providerSignal = null
+        pendingFolder = null
+        canCancelSave = false
         current = null
         operation = null
         progress = null
@@ -437,7 +458,9 @@ internal class BookletSession(private val context: Context) {
         discard: (T) -> Unit = {},
         preserveMessages: Boolean = false,
         resumePreview: Boolean = false,
-        work: ((String) -> Unit) -> T,
+        provider: Boolean = operation == Operation.SAVE,
+        staging: File? = null,
+        work: CancellationSignal.((String) -> Unit) -> T,
         complete: (T) -> Unit,
     ) {
         stop()
@@ -448,9 +471,18 @@ internal class BookletSession(private val context: Context) {
         }
         this.resumePreview = resumePreview
         this.operation = operation
-        current = worker.submit {
+        val signal = CancellationSignal()
+        providerSignal = signal.takeIf { provider }
+        pendingFolder = staging
+        if (operation == Operation.SAVE) main.postDelayed({
+            if (!closed && generation == token && this.operation == Operation.SAVE) {
+                canCancelSave = true
+                changed()
+            }
+        }, 3000)
+        val task = Runnable {
             try {
-                val result = work { message ->
+                val result = signal.work { message ->
                     main.post {
                         if (generation == token) {
                             progress = message
@@ -461,7 +493,11 @@ internal class BookletSession(private val context: Context) {
                 main.post {
                     if (!closed && generation == token) {
                         finishWork { complete(result) }
-                    } else discard(result)
+                    } else {
+                        discard(result)
+                        staging?.deleteRecursively()
+                        if (closed) working.delete()
+                    }
                 }
             } catch (_: CancellationException) {
                 main.post {
@@ -490,7 +526,16 @@ internal class BookletSession(private val context: Context) {
                 fail(token, "PDFの構造が複雑すぎて読み込めません。元のアプリでPDFを作り直してください。")
             } catch (_: OutOfMemoryError) {
                 fail(token, "メモリが足りません。ほかのアプリを閉じるか、原稿を分けて試してください。")
+            } finally {
+                staging?.delete() // Only if empty. Successful imports retain their files.
+                if (closed) staging?.deleteRecursively()
+                if (closed) working.delete()
             }
+        }
+        try {
+            current = (if (provider) providers else worker).submit(task)
+        } catch (_: RejectedExecutionException) {
+            fail(token, "ファイルの提供元が応答していません。しばらくしてから試してください。")
         }
         changed()
     }
@@ -511,6 +556,9 @@ internal class BookletSession(private val context: Context) {
 
     private inline fun finishWork(complete: () -> Unit) {
         val redraw = resumePreview
+        providerSignal = null
+        pendingFolder = null
+        canCancelSave = false
         operation = null
         progress = null
         current = null
@@ -520,6 +568,10 @@ internal class BookletSession(private val context: Context) {
     }
 
     private companion object {
+        // A provider can ignore interruption indefinitely. Never queue new work behind it.
+        val providers = ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS, SynchronousQueue())
+        val cancellations = ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS, SynchronousQueue(),
+            ThreadPoolExecutor.DiscardPolicy())
         val processId: String = UUID.randomUUID().toString()
     }
 }
