@@ -75,6 +75,7 @@ class ImageOrderActivityTest {
             instrumentation.await { control(activity, "100ページ、後ろへ移動")?.isEnabled == true }
             instrumentation.runOnMainSync {
                 val move = checkNotNull(control(activity, "100ページ、後ろへ移動"))
+                assertNotNull(control(activity, "100ページ、移動先を指定"))
                 assertTrue(move.requestFocus())
                 assertTrue(move.performClick())
             }
@@ -98,11 +99,27 @@ class ImageOrderActivityTest {
                 deliver(recreated, ADD_IMAGES, Intent().setData(duplicate))
             }
             instrumentation.await {
-                find(recreated, "1ページ / 最大200ページ") != null &&
+                find(recreated, "image.png") != null &&
+                    find(recreated, "1ページ / 最大200ページ") != null &&
                     find(recreated, "アプリが終了したため、追加前の画像と順番は失われました。") != null
             }
         } finally {
             finish(recreated)
+        }
+    }
+
+    @Test fun undoRestoresRemovedPage() {
+        val activity = start()
+        try {
+            val image = instrumentation.testDocument("image", tinyPng())
+            instrumentation.runOnMainSync { deliver(activity, OPEN_IMAGES, Intent().setData(image)) }
+            instrumentation.await { control(activity, "1ページ、削除") != null }
+            instrumentation.runOnMainSync { control(activity, "1ページ、削除")!!.performClick() }
+            instrumentation.await { find(activity, "元に戻す") != null }
+            instrumentation.runOnMainSync { find(activity, "元に戻す")!!.performClick() }
+            instrumentation.await { find(activity, "image.png") != null }
+        } finally {
+            finish(activity)
         }
     }
 

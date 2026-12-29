@@ -72,9 +72,13 @@ internal fun readImage(source: InputStream, encoded: File, pngThumbnailSource: O
 }
 
 // Compare digit runs by magnitude without parsing them into a bounded integer.
+private fun String.orderKey() = lowercase(Locale.ROOT).map {
+    if (it in '０'..'９') '0' + (it - '０') else it
+}.joinToString("")
+
 internal val naturalFileOrder = Comparator<String> { first, second ->
-    val a = first.lowercase(Locale.ROOT)
-    val b = second.lowercase(Locale.ROOT)
+    val a = first.orderKey()
+    val b = second.orderKey()
     var i = 0
     var j = 0
     var tie = 0

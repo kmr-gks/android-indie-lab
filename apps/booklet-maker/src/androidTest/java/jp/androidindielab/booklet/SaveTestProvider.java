@@ -25,10 +25,37 @@ public final class SaveTestProvider extends ContentProvider {
 
     private File file(String name) {
         if (!Arrays.asList("existing", "empty", "no-truncate", "unreadable", "fail-empty", "fail-existing",
-                "stale-size", "image", "bad-image", "deep-pdf").contains(name)) {
+                "stall", "stall-save", "stale-size", "image", "bad-image", "deep-pdf").contains(name)) {
             throw new IllegalArgumentException(name);
         }
         return new File(getContext().getCacheDir(), "save-test-" + name);
+    }
+
+    private volatile boolean started;
+    private volatile boolean cancelled;
+
+    @Override
+    public Cursor query(Uri uri, String[] projection, String selection, String[] args, String order,
+                        android.os.CancellationSignal signal) {
+        if ("stall".equals(uri.getLastPathSegment())) stall(signal);
+        return query(uri, projection, selection, args, order);
+    }
+
+    private void stall(android.os.CancellationSignal signal) {
+        if (signal != null) signal.setOnCancelListener(() -> cancelled = true);
+        started = true;
+        android.os.SystemClock.sleep(10000);
+    }
+
+    @Override
+    public android.content.res.AssetFileDescriptor openAssetFile(Uri uri, String mode,
+            android.os.CancellationSignal signal) throws FileNotFoundException {
+        String name = uri.getLastPathSegment();
+        if ("stall-save".equals(name) && !"r".equals(mode)) {
+            stall(signal);
+            if (cancelled) throw new FileNotFoundException();
+        }
+        return super.openAssetFile(uri, mode, signal);
     }
 
     @Override
@@ -74,7 +101,12 @@ public final class SaveTestProvider extends ContentProvider {
     public Bundle call(String method, String arg, Bundle extras) {
         Bundle result = new Bundle();
         switch (method) {
+            case "probe":
+                result.putBoolean("started", started);
+                result.putBoolean("cancelled", cancelled);
+                return result;
             case "reset":
+                started = cancelled = false;
                 byte[] data = extras.getByteArray("bytes");
                 if (data == null) {
                     data = new byte[extras.getInt("length")];

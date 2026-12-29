@@ -227,6 +227,20 @@ class ImageDataTest {
         val icc = ICC_Profile.getInstance(ColorSpace.CS_sRGB).data
         val midpoint = icc.size / 2
         val original = jpeg.toByteArray()
+        fun adobe(payload: ByteArray) = bytes {
+            writeShort(0xffd8)
+            segment(0xee, payload)
+            write(original, 2, original.size - 2)
+        }
+        val marker = "Adobe".toByteArray() + ByteArray(6) + byteArrayOf(1)
+        val cleaned = temporary.newFile()
+        readImage(adobe(marker).inputStream(), cleaned)
+        val expected = cleaned.readBytes()
+        readImage(adobe(marker + byteArrayOf(42)).inputStream(), cleaned)
+        assertArrayEquals(expected, cleaned.readBytes())
+        for (bad in listOf(marker.copyOf(11), marker.copyOf(11) + byteArrayOf(3))) {
+            assertThrows(IOException::class.java) { readImage(adobe(bad).inputStream(), cleaned) }
+        }
         val withProfile = bytes {
             writeShort(0xffd8)
             val tag = "ICC_PROFILE\u0000".toByteArray()
@@ -258,6 +272,19 @@ class ImageDataTest {
     }
 
     // A one-block JPEG with one DC and one AC Huffman symbol. Real JPEGs are tested on device.
+    @Test fun pngOrientation() {
+        for (value in 0..9) {
+            val tag = byteArrayOf(73,73,42,0,8,0,0,0,1,0,18,1,3,0,1,0,0,0,value.toByte(),0,0,0,0,0,0,0)
+            val png = png(1, 1, 8, 0, byteArrayOf(0,0), "eXIf" to tag)
+            assertEquals(if (value in 1..8) value else 1, readImage(png.inputStream(), temporary.newFile()).orientation)
+        }
+    }
+
+    @Test fun mixedDigits() {
+        val names = listOf("原稿２", "原稿1０", "原稿２1", "原稿１００")
+        assertEquals(names, names.reversed().sortedWith(naturalFileOrder))
+    }
+
     private fun jpegStructure(channels: Int, metadata: Boolean = true): ByteArray = bytes {
         writeShort(0xffd8)
         if (metadata) {

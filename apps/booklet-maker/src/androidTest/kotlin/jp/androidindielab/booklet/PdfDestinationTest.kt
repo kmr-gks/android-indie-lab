@@ -29,6 +29,19 @@ class PdfDestinationTest {
 
     @After fun cleanup() { export.delete() }
 
+    @Test fun missingOrEmptyExportLeavesEveryByteIntact() {
+        for (missing in listOf(true, false)) {
+            val uri = prepareDocument("existing", 4577)
+            val before = read(uri)
+            if (missing) export.delete() else export.writeBytes(byteArrayOf())
+            assertThrows(java.io.IOException::class.java) { destination.write(uri, export) }
+            assertArrayEquals(before, read(uri))
+            val empty = prepareDocument("empty", 0)
+            assertThrows(java.io.IOException::class.java) { destination.write(empty, export) }
+            assertThrows(FileNotFoundException::class.java) { read(empty) }
+        }
+    }
+
     @Test fun replacingLargerDocumentTruncatesTheOldTail() {
         val uri = prepareDocument("existing", 301_056)
         destination.write(uri, export)

@@ -18,7 +18,7 @@ class BookletSessionTest {
     private val context = instrumentation.targetContext
 
     @Test fun excessivelyNestedPdfReleasesBusyAndRemovesTheFailedCopy() = withSession { session ->
-        val work = File(context.cacheDir, "imposition")
+        val work = File(context.noBackupFilesDir, "imposition")
         fun files() = work.walkTopDown().filter(File::isFile).toSet()
         val before = files()
         val uri = instrumentation.testDocument("deep-pdf", nestedPdf())
@@ -80,6 +80,103 @@ class BookletSessionTest {
             assertFalse(delivered)
             assertEquals("中止しました。", session.status)
         }
+    }
+
+    @Test fun missingProofRedrawKeepsSaveFailure() = withProof { session ->
+        val uri = instrumentation.testDocument("existing", byteArrayOf(5))
+        assertTrue(session.proof!!.full.delete())
+        instrumentation.runOnMainSync {
+            session.showPage()
+            session.save(uri)
+        }
+        instrumentation.await { session.busy == null }
+        assertTrue(session.error.orEmpty().contains("保存できませんでした"))
+    }
+
+    @Test fun failedReplacementKeepsOriginal() = withSession { session ->
+        instrumentation.runOnMainSync { session.open(null) }
+        instrumentation.await { session.screen == Screen.SETTINGS }
+        val original = session.manuscript!!
+        val uri = instrumentation.testDocument("bad-image", byteArrayOf(1))
+        instrumentation.runOnMainSync { session.open(uri) }
+        instrumentation.await { session.busy == null }
+        assertSame(original, session.manuscript)
+        assertTrue(original.file.exists())
+        assertEquals(Screen.SETTINGS, session.screen)
+    }
+
+    @Test fun bindingChangesReplaceSampleInSettings() = withSession { session ->
+        instrumentation.runOnMainSync { session.open(null) }
+        instrumentation.await { session.screen == Screen.SETTINGS }
+        val original = session.manuscript!!
+        val initial = session.options.binding
+        val other = if (initial == Binding.LEFT) Binding.RIGHT else Binding.LEFT
+        instrumentation.runOnMainSync {
+            for (binding in listOf(other, initial, other)) {
+                session.change(session.options.copy(binding = binding))
+                assertEquals(Screen.SETTINGS, session.screen)
+            }
+        }
+        instrumentation.await { session.busy == null }
+        assertNotEquals(original.file, session.manuscript!!.file)
+        assertEquals(other, session.options.binding)
+    }
+
+    @Test fun stalledProviderDoesNotBlockNextOpen() = withSession { session ->
+        val uri = instrumentation.testDocument("stall")
+        instrumentation.runOnMainSync { session.open(uri) }
+        awaitStall(uri)
+        instrumentation.runOnMainSync {
+            session.cancel()
+            session.open(null)
+        }
+        instrumentation.await { session.screen == Screen.SETTINGS }
+        instrumentation.await { context.contentResolver.call(uri, "probe", null, null)!!.getBoolean("cancelled") }
+    }
+
+    private fun awaitStall(uri: Uri) {
+        instrumentation.await { context.contentResolver.call(uri, "probe", null, null)!!.getBoolean("started") }
+    }
+
+    @Test fun slowSaveCanBeCancelledAndLateCompletionIsIgnored() = withProof { session ->
+        val uri = instrumentation.testDocument("stall-save")
+        instrumentation.runOnMainSync { session.save(uri) }
+        awaitStall(uri)
+        instrumentation.await { session.canCancelSave }
+        instrumentation.runOnMainSync { session.cancel() }
+        assertTrue(session.status.orEmpty().contains("不完全"))
+        instrumentation.runOnMainSync { session.save(uri) }
+        instrumentation.await { session.busy == null }
+        assertTrue(session.error.orEmpty().contains("前の保存"))
+        instrumentation.runOnMainSync { session.settings(); session.open(null) }
+        instrumentation.await { session.busy == null }
+        val replacement = session.manuscript
+        SystemClock.sleep(8500)
+        assertNotNull(context.contentResolver.openInputStream(uri)?.use { it.read() })
+        assertSame(replacement, session.manuscript)
+        assertNull(session.error)
+        assertNull(session.status)
+        assertTrue(context.contentResolver.call(uri, "probe", null, null)!!.getBoolean("cancelled"))
+    }
+
+    @Test fun deferredShareDeliveredOnce() = withProof { session ->
+        instrumentation.runOnMainSync { session.share() }
+        instrumentation.await { session.busy == null }
+        instrumentation.runOnMainSync {
+            var count = 0
+            session.onShare = { count++ }
+            repeat(2) { session.deliverShare() }
+            assertEquals(1, count)
+        }
+    }
+
+    @Test fun namesRespectClustersAndByteLimit() {
+        val suffix = "_中綴じ_A4_表紙.pdf"
+        for (cluster in listOf("😀", "が", "👩‍💻")) {
+            val prefix = "a".repeat(59) + cluster
+            assertEquals(prefix + suffix, exportName(prefix + "b", suffix))
+        }
+        assertTrue(exportName("😀".repeat(70), suffix).toByteArray().size <= 255)
     }
 
     private fun awaitPage(session: BookletSession) {
