@@ -181,6 +181,7 @@ class CalculatorScreenTest {
         await { inputs.size == count }
         ui {
             inputs.forEachIndexed { index, input ->
+                check(input.imeOptions and EditorInfo.IME_FLAG_NO_FULLSCREEN != 0)
                 val action = input.imeOptions and EditorInfo.IME_MASK_ACTION
                 if (index == count - 1) check(action == EditorInfo.IME_ACTION_DONE)
                 else {

@@ -356,7 +356,8 @@ class CalculatorActivity : Activity() {
         visible.forEachIndexed { index, row ->
             val next = visible.getOrNull(index + 1)?.input
             row.input.nextFocusForwardId = next?.id ?: View.NO_ID
-            val options = if (next == null) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT
+            val action = if (next == null) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT
+            val options = action or EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             if (row.input.imeOptions != options) {
                 row.input.imeOptions = options
                 if (row.input.hasFocus()) getSystemService(InputMethodManager::class.java).restartInput(row.input)
