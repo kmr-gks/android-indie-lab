@@ -82,7 +82,7 @@ internal class Template(
         return values
     }
 
-    private val prioritizePosition = id in setOf("D3-P21-2", "D3-P23-2", "D3-M31-2")
+    private val prioritizePosition = id in setOf("D3-P21-2", "D3-P23-2", "D3-M31-2", "D3-L49-2")
     private val avoidMisleadingChoices = id in setOf("D3-L52-2", "D3-M42-2", "D3-P21-2")
 
     private fun safeChoices(question: Question): Boolean {
@@ -248,8 +248,13 @@ internal class Template(
 
         val unconstrained = select(false)
         val targeted = select(true)
-        val maxOmitted = if (prioritizePosition || target == 0 || target == 4) 2 else 1
-        val minimum = minOf(unconstrained.size, maxOf(3, unconstrained.size - maxOmitted))
+        val isHeiWind = id == "D3-L49-2" && values.getValue("k") == 3.0
+        val maxOmitted = when {
+            isHeiWind -> 3
+            prioritizePosition || target == 0 || target == 4 -> 2
+            else -> 1
+        }
+        val minimum = minOf(unconstrained.size, maxOf(if (isHeiWind) 2 else 3, unconstrained.size - maxOmitted))
         val selected = if (targeted.size >= minimum) targeted else unconstrained
 
         while (selected.size < 5) {
