@@ -186,7 +186,7 @@ class MainActivity : Activity() {
             session.busy != null -> session.cancel()
             session.screen == Screen.PROOF -> session.settings()
             session.screen == Screen.SETTINGS && session.images.isNotEmpty() -> session.order()
-            session.screen == Screen.SETTINGS || session.screen == Screen.ORDER -> session.home()
+            session.screen == Screen.SETTINGS || session.screen == Screen.ORDER -> returnHome()
             else -> finish()
         }
     }
@@ -223,6 +223,14 @@ class MainActivity : Activity() {
                 .setPositiveButton("閉じる", null).show()
             return false
         }
+    }
+
+    private fun returnHome() {
+        if (session.images.isEmpty()) return session.home()
+        AlertDialog.Builder(this).setTitle("ホームに戻りますか？")
+            .setMessage("取り込んだ画像と順番を破棄します。元の画像は残ります。")
+            .setNegativeButton("キャンセル", null)
+            .setPositiveButton("破棄して戻る") { _, _ -> session.home() }.show()
     }
 
     private fun pick() {
@@ -457,7 +465,7 @@ class MainActivity : Activity() {
         } else {
             group(LinearLayout.HORIZONTAL) {
                 button("画像を追加", pages.size >= MAX_IMAGE_PAGES, action = ::pickImages)
-                button("ホームに戻る", action = session::home)
+                button("ホームに戻る", action = ::returnHome)
             }
             button("この順番で進む", pages.isEmpty(), primary = true, action = session::useImages)
         }
@@ -550,7 +558,7 @@ class MainActivity : Activity() {
         }
         button("仕上がりを確認", disabled || session.sampleOutdated || layout == null, primary = true, action = session::makeProof)
         button("印刷と折り方", disabled, action = ::instructions)
-        button("ホームに戻る", disabled, action = session::home)
+        button("ホームに戻る", disabled, action = ::returnHome)
     }
 
     private fun details(options: Options, disabled: Boolean) = group {
