@@ -233,6 +233,10 @@ class MainActivity : Activity() {
             append(title(template.title, 19f), 12)
             append(label(mathText(template.formula), 17f, ACCENT), 6)
             append(label(mathText(template.symbols), 14f, MUTED), 8)
+            if (template.conversion.isNotEmpty()) {
+                append(title("単位換算", 16f), 10)
+                append(label(mathText(template.conversion), 15f), 4)
+            }
             append(label(mathText(template.note), 15f), 8)
             append(control("この公式の問題を解く") { start(Mode.SINGLE, listOf(template)) }, 6)
         }
