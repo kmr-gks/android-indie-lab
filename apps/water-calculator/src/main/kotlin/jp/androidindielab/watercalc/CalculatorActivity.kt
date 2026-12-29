@@ -436,6 +436,9 @@ class CalculatorActivity : Activity() {
             background = roundedSurface(0xFFF0F6F7.toInt())
             append(heading(R.string.result))
             append(summaryView, 6)
+            if (Notice.ROUNDED_STOCK_VOLUME in result.notices) {
+                append(body(getString(R.string.rounded_stock_volume)), 6)
+            }
             append(body(getString(Notice.REFERENCE_VALUES.text), color = MUTED_INK), 8)
         }, 16)
         if (result.warnings.isNotEmpty()) {
@@ -449,7 +452,7 @@ class CalculatorActivity : Activity() {
             results.append(heading(R.string.reference_ranges), 20)
             content.ranges.forEach { results.append(body(getString(it)), 6) }
         }
-        val notices = result.notices.filterNot { it == Notice.REFERENCE_VALUES }
+        val notices = result.notices.filterNot { it == Notice.REFERENCE_VALUES || it == Notice.ROUNDED_STOCK_VOLUME }
         if (notices.isNotEmpty()) results.append(heading(R.string.notice), 20)
         notices.forEach { results.append(body(getString(it.text)), 6) }
         results.append(action(R.string.share) { share(result) }, 12)

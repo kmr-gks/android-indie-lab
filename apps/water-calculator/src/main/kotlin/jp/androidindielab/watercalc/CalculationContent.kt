@@ -169,6 +169,7 @@ internal val Notice.text: Int
         Notice.DAILY_FLOW_AVERAGE -> R.string.notice_daily_flow_average
         Notice.DOSE_USE_OPERATING_FLOW -> R.string.notice_dose_use_operating_flow
         Notice.ACTIVE_DOSE_EXCLUDES_EXISTING_AND_CONSUMED -> R.string.notice_active_dose_excludes_existing_and_consumed
+        Notice.ROUNDED_STOCK_VOLUME -> R.string.rounded_stock_volume
         Notice.DILUTED_PRODUCT -> R.string.notice_diluted_product
         Notice.USE_DILUTED_STRENGTH_AND_DENSITY -> R.string.notice_use_diluted_strength_and_density
         Notice.CHECK_ACTUAL_STRENGTH_AND_RESIDUAL -> R.string.notice_check_actual_strength_and_residual

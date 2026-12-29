@@ -26,6 +26,7 @@
     <string name="steps">途中式</string>
     <string name="reference_ranges">参考範囲</string>
     <string name="notice">注意</string>
+    <string name="rounded_stock_volume">四捨五入で同じ表示ですが、実際の原液の量は作る量より少なくなります。</string>
     <string name="warning">入力値と単位を確認してください</string>
     <string name="warning_scope">この範囲はアプリの入力確認用です。水質や運転の基準ではありません。</string>
     <string name="warning_stock">%1$s %2$s（入力確認の上限は2,000,000 mg/L）</string>

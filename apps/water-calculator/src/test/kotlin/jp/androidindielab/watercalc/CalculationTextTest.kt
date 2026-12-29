@@ -20,6 +20,16 @@ import org.w3c.dom.Element
 class CalculationTextTest {
     private val text = CalculationText(resources)
 
+    @Test fun equalRoundedLitersAreExplainedOnlyWhenNeeded() {
+        val content = content("dilution")
+        for (target in listOf("999.96", "999")) {
+            val state = InputState(mapOf("stock" to "1", "target" to target, "volume" to "1"),
+                mapOf("stock" to MeasureUnit.G_PER_L))
+            val shared = text.share(content, state, success(content, state), "12:00")
+            assertEquals(target == "999.96", shared.contains("四捨五入で同じ表示"))
+        }
+    }
+
     @Test fun shareUsesHourlyFlowLabel() {
         val content = content("bod_volume_load")
         val state = InputState(mapOf("bod" to "200", "flow" to "12.5", "operating_hours" to "8", "volume" to "50"),

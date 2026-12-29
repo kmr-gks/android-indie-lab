@@ -50,6 +50,7 @@ internal class CalculationText(private val resources: TextResources) {
             add(resources.get(content.name))
             add((listOf(resources.get(R.string.inputs)) + inputs).joinToString("\n"))
             add((listOf(resources.get(R.string.result)) + result.outputs.map { output(it.quantity) }).joinToString("\n"))
+            if (Notice.ROUNDED_STOCK_VOLUME in result.notices) add(resources.get(R.string.rounded_stock_volume))
             add((listOf(resources.get(R.string.steps)) + steps(content, state, result)).joinToString("\n"))
             add(resources.get(R.string.calculated_at, time))
             if (result.warnings.isNotEmpty()) {

@@ -139,7 +139,12 @@ object Calculators {
             val numerator = listOf(liters, target)
             val denominator = listOf(stockMg)
             val stockMl = step(DILUTION_ML, ML, numerator + Amount(thousand, ML_PER_L), denominator)
-            finish(step(DILUTION_L, L, numerator, denominator), stockMl)
+            val stockLiters = step(DILUTION_L, L, numerator, denominator)
+            // The target is strictly below the stock concentration, so the actual volumes differ.
+            if (NumberFormat.format(stockLiters.quantity().value) == NumberFormat.format(liters.quantity().value)) {
+                notices += Notice.ROUNDED_STOCK_VOLUME
+            }
+            finish(stockLiters, stockMl)
         }
     }
 
