@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private lateinit var store: ProgressStore
     private var page = Page.HOME
     private var quizReturn = Page.HOME
+    private var quizReturnY = 0
     private var subject = Subject.THEORY
     private var session: Session? = null
     private var calculator = Calculator()
@@ -64,6 +65,7 @@ class MainActivity : Activity() {
         store = ProgressStore(getSharedPreferences("study", MODE_PRIVATE))
         page = parsePage(savedInstanceState?.getString("page"))
         quizReturn = parsePage(savedInstanceState?.getString("quizReturn"))
+        quizReturnY = savedInstanceState?.getInt("quizReturnY") ?: 0
         subject = Subject.entries.firstOrNull { it.name == savedInstanceState?.getString("subject") } ?: Subject.THEORY
         session = Session.restore(savedInstanceState?.getBundle("session"), allowed.keys)
         calculator = Calculator.restore(savedInstanceState?.getStringArrayList("calculator"))
@@ -76,6 +78,7 @@ class MainActivity : Activity() {
         super.onSaveInstanceState(outState)
         outState.putString("page", page.name)
         outState.putString("quizReturn", quizReturn.name)
+        outState.putInt("quizReturnY", quizReturnY)
         outState.putString("subject", subject.name)
         outState.putBundle("session", session?.save())
         outState.putStringArrayList("calculator", calculator.save())
@@ -127,9 +130,10 @@ class MainActivity : Activity() {
     private fun parsePage(name: String?) = Page.entries.firstOrNull { it.name == name } ?: Page.HOME
 
     private fun navigate(to: Page) {
+        val y = if (page == Page.QUIZ && to == quizReturn) quizReturnY else 0
         if (to != Page.QUIZ) session = null
         page = to
-        render()
+        render(y)
     }
 
     private fun render(y: Int = 0, calculatorY: Int = 0) {
@@ -264,7 +268,10 @@ class MainActivity : Activity() {
 
     private fun start(mode: Mode, templates: List<Template>, previous: Map<String, Question> = emptyMap()) {
         if (templates.isEmpty()) return
-        if (page != Page.QUIZ) quizReturn = page
+        if (page != Page.QUIZ) {
+            quizReturn = page
+            quizReturnY = scroll?.scrollY ?: 0
+        }
         session = Session(mode, templates.map {
             val last = store.previousSeed(it.id)?.let(it::generate)
             differentQuestion(it, Random.nextLong(), previous[it.id], last).key
