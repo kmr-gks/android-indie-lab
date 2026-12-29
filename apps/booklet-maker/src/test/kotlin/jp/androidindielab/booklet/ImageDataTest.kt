@@ -271,7 +271,6 @@ class ImageDataTest {
         }
     }
 
-    // A one-block JPEG with one DC and one AC Huffman symbol. Real JPEGs are tested on device.
     @Test fun pngOrientation() {
         for (value in 0..9) {
             val tag = byteArrayOf(73,73,42,0,8,0,0,0,1,0,18,1,3,0,1,0,0,0,value.toByte(),0,0,0,0,0,0,0)
@@ -285,6 +284,7 @@ class ImageDataTest {
         assertEquals(names, names.reversed().sortedWith(naturalFileOrder))
     }
 
+    // A one-block JPEG with one DC and one AC Huffman symbol. Real JPEGs are tested on device.
     private fun jpegStructure(channels: Int, metadata: Boolean = true): ByteArray = bytes {
         writeShort(0xffd8)
         if (metadata) {
