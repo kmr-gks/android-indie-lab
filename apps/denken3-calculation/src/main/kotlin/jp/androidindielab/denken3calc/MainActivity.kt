@@ -378,6 +378,7 @@ class MainActivity : Activity() {
                 append(label(mathText("${index + 1}.　${option.explanation}"), 15f, MUTED), 5)
             }
         }
+        append(label(mathText(template.note), 15f), 12)
         append(control("数値を変えてもう一度") { retry(drill, template, question) }, 16)
         if (drill.mode != Mode.SINGLE) {
             val next = if (drill.index == drill.keys.lastIndex) "結果を見る" else "次の問題"
