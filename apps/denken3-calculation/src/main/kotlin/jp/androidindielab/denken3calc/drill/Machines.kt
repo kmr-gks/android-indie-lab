@@ -53,7 +53,7 @@ internal val machines = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-M31", Subject.MACHINES, "誘導機", "誘導電動機の回転速度",
+        "D3-M31-2", Subject.MACHINES, "誘導機", "誘導電動機の回転速度",
         "誘導電動機を一定の負荷で運転し、電源周波数とすべりを記録した。",
         given = """
         f|電源周波数|Hz|50 60
@@ -70,6 +70,7 @@ internal val machines = listOf(
         N_s*(1+s/100)|すべりの分だけ加速すると考えた。
         N_s*(1-s/200)|すべりを半分にして使った。
         N_s*(1-2*s/100)|すべりを2倍の値で使った。
+        N/2|極数を極対数に直さず、120の代わりに60を使った。
         """,
         conversion = "1% = 0.01。120は、極数を極対数に直す2と、秒を分に直す60の積。",
         note = "N_sは同期速度。電動機運転では回転速度が同期速度より低い。",

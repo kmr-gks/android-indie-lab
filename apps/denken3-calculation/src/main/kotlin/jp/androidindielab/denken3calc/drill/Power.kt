@@ -155,7 +155,7 @@ internal val power = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-P23", Subject.POWER, "送電", "送電端と受電端の電力",
+        "D3-P23-2", Subject.POWER, "送電", "送電端と受電端の電力",
         "三相送電線の抵抗と静電容量を無視する。送電端の電圧位相が受電端より進んでおり、その位相差の正弦が与えられている。",
         given = """
         V_s|送電端の線間電圧|kV|66 70 77
@@ -170,6 +170,7 @@ internal val power = listOf(
         errors = """
         V_s*V_r/X|位相差の正弦を掛けなかった。
         P/3|1相のみを計算して三相分に戻さなかった。
+        P/sqrt(3)|線間電圧の一方だけを相電圧に直した。
         P*3|線間電圧を使ったあとでさらに三相分を掛けた。
         V_s*V_r*sqrt(1-s^2)/X|正弦の代わりに余弦を使った。
         """,
@@ -177,7 +178,7 @@ internal val power = listOf(
         note = "相電圧で計算する場合は3相分を掛ける。線間電圧同士を使う式では係数3が相殺される。",
         formula = "P = V_s × V_r sin δ ÷ X",
         substitution = "P = {V_s} × {V_r} × {s} ÷ {X}",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-P24", Subject.POWER, "送電", "三相3線式の電圧降下",

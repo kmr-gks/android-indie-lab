@@ -119,7 +119,7 @@ internal class Template(
     }
 
     private fun Question.rank(target: Int) =
-        explainedCount * 3 - abs(correctIndex - target) * 4
+        explainedCount * 3 - abs(correctIndex - target) * if (id in setOf("D3-P23-2", "D3-M31-2")) 12 else 4
 
     private val Question.explainedCount get() = choices.count { it.explanation != null }
 
@@ -229,7 +229,7 @@ internal class Template(
 
         val unconstrained = select(false)
         val targeted = select(true)
-        val maxOmitted = if (target == 0 || target == 4) 2 else 1
+        val maxOmitted = if (id in setOf("D3-P23-2", "D3-M31-2") || target == 0 || target == 4) 2 else 1
         val minimum = minOf(unconstrained.size, maxOf(3, unconstrained.size - maxOmitted))
         val selected = if (targeted.size >= minimum) targeted else unconstrained
 
@@ -336,7 +336,7 @@ private fun scientific(value: Double, digits: Int = 10): String {
 private fun symbolText(symbol: String, template: String) = when {
     symbol == "c" && template == "D3-M41" -> "cos α"
     symbol == "c" && template in setOf("D3-P24", "D3-P25", "D3-M34", "D3-M36") -> "cos θ"
-    symbol == "s" && template == "D3-P23" -> "sin δ"
+    symbol == "s" && template == "D3-P23-2" -> "sin δ"
     symbol == "s" && template in setOf("D3-P24", "D3-M36") -> "sin θ"
     symbol == "a" && template in setOf("D3-M34", "D3-M35") -> "α"
     symbol == "e" && template == "D3-M36" -> "ε"
