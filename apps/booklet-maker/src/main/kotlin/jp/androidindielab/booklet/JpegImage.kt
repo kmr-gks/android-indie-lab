@@ -62,7 +62,7 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
                 in 0xc0..0xcf ->
                     throw ImageProblem("対応していないJPEGの圧縮方式です。一般的なRGBのJPEGかPNGで書き出してください。")
                 0xda -> {
-                    val header = frame ?: throw IOException("Missing JPEG frame")
+                    val header = frame ?: throw ImageProblem(CORRUPT_IMAGE)
                     jpegCheck(length >= 6)
                     val count = segment.u8(0)
                     jpegCheck(count in 1..header.u8(5) && length == 4 + count * 2 && ++scans <= 1024)
@@ -137,7 +137,7 @@ internal fun readJpeg(input: DataInputStream, encoded: File): ImageData {
         jpegCheck(coding?.complete == true && (marker == 0xd9 || coding.completeWithoutEoi))
         output.writeShort(0xffd9)
     }
-    val header = frame ?: throw IOException("Missing JPEG frame")
+    val header = frame ?: throw ImageProblem(CORRUPT_IMAGE)
     val channels = header.u8(5)
     jpegCheck(adobe != 2)
     val profile = if (!badProfile && profileCount > 0 && profiles.size == profileCount) {

@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
-import android.os.StatFs
 import android.provider.OpenableColumns
 import android.graphics.Bitmap
 import androidx.core.content.FileProvider
@@ -145,9 +144,9 @@ internal class BookletSession(private val context: Context) {
                     "8ページの見本"
                 } else {
                     val name = displayName(uri, this)
-                    input(uri, this)?.use { input ->
+                    input(uri, this).use { input ->
                         file.outputStream().use { copyPdf(input, it) }
-                    } ?: throw IOException()
+                    }
                     name?.takeIf { it.isNotBlank() } ?: "原稿.pdf"
                 }
                 pdf.inspect(file, name)
@@ -163,9 +162,9 @@ internal class BookletSession(private val context: Context) {
         }
     }
 
-    private fun input(uri: Uri, signal: CancellationSignal): java.io.InputStream? {
+    private fun input(uri: Uri, signal: CancellationSignal): java.io.InputStream {
         checkpoint()
-        return resolver.openAssetFileDescriptor(uri, "r", signal)?.createInputStream()
+        return providerStream { resolver.openAssetFileDescriptor(uri, "r", signal)?.createInputStream() }
     }
 
     private fun displayName(uri: Uri, signal: CancellationSignal): String? = runCatching {
@@ -211,18 +210,13 @@ internal class BookletSession(private val context: Context) {
                     val (uri, name) = entry
                     update("画像を読み込み中　${index + 1} / ${named.size}")
                     try {
-                        val page = input(uri, this)?.use { imageFiles.import(name, it) }
-                            ?: throw ImageProblem("ファイルを開けませんでした。")
+                        val page = input(uri, this).use { imageFiles.import(name, it) }
                         added += page
                     } catch (failure: CancellationException) {
                         throw failure
                     } catch (failure: Exception) {
-                        val reason = when {
-                            failure is ImageProblem -> failure.message
-                            outOfSpace(failure) -> "端末の空き容量が足りません。"
-                            failure is SecurityException -> "ファイルを開く権限を取得できませんでした。"
-                            else -> "データが壊れているか、読み込めません。書き出し直してください。"
-                        }
+                        val reason = if (failure is ImageProblem) failure.message
+                        else fileMessage(Operation.IMPORT, failure, "画像を読み込めません。原稿を確認してください。")
                         issues += "$name：$reason"
                     }
                 }
@@ -498,7 +492,7 @@ internal class BookletSession(private val context: Context) {
 
     private fun <T> run(
         operation: Operation,
-        ioError: String = "PDFを処理できませんでした。ファイルが壊れていないか確認し、元のアプリでPDFを作り直してください。",
+        ioError: String = "PDFを処理できませんでした。原稿を確認してもう一度試してください。",
         discard: (T) -> Unit = {},
         preserveMessages: Boolean = false,
         resumePreview: Boolean = false,
@@ -552,20 +546,15 @@ internal class BookletSession(private val context: Context) {
                 fail(token, when (failure) {
                     is PdfProblem -> failure.message ?: ioError
                     is DestinationFailure -> {
-                        val message = if (outOfSpace(failure)) {
-                            "空き容量が足りません。端末に空き容量を作るか、別の保存先を選んでください。"
-                        } else {
-                            "保存先に書き込めませんでした。別の保存先を選んでください。"
-                        }
+                        val message = fileMessage(operation, failure,
+                            "保存先に書き込めませんでした。別の保存先を選んでください。")
                         when {
                             !failure.wasEmpty || failure.cause is SavedLengthMismatch -> "$message 保存先のファイルの内容が壊れた可能性があります。"
                             !failure.removed -> "$message 書きかけのファイルは保存先から削除してください。"
                             else -> message
                         }
                     }
-                    else -> if (outOfSpace(failure)) {
-                        "空き容量が足りません。端末に空き容量を作るか、別の保存先を選んでください。"
-                    } else ioError
+                    else -> fileMessage(operation, failure, ioError)
                 })
             } catch (_: StackOverflowError) {
                 fail(token, "PDFの構造が複雑すぎて読み込めません。元のアプリでPDFを作り直してください。")
@@ -584,12 +573,6 @@ internal class BookletSession(private val context: Context) {
         }
         changed()
     }
-
-    private fun outOfSpace(failure: Exception): Boolean =
-        generateSequence<Throwable>(failure) { it.cause.takeUnless { cause -> cause === it } }
-            .any { it.message.orEmpty().lowercase(Locale.ROOT).let { text ->
-                "enospc" in text || "no space" in text || "not enough space" in text
-            } } || runCatching { StatFs(context.noBackupFilesDir.path).availableBytes < 1024 * 1024 }.getOrDefault(false)
 
     private fun fail(token: Int, message: String) {
         main.post {

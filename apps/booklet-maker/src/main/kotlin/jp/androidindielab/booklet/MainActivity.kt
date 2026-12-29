@@ -277,7 +277,10 @@ class MainActivity : Activity() {
             }
             return true
         } catch (_: ActivityNotFoundException) {
-            AlertDialog.Builder(this).setMessage("操作を開けません。PDFを扱えるアプリが端末にあるか確認してください。")
+            val message = if (request == OPEN_IMAGES || request == ADD_IMAGES)
+                "画像を選べるアプリが見つかりません。"
+            else "PDFを扱えるアプリが見つかりません。"
+            AlertDialog.Builder(this).setMessage(message)
                 .setPositiveButton("閉じる", null).show()
             return false
         }

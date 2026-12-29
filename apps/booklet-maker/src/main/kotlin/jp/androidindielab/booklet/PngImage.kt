@@ -13,7 +13,7 @@ import java.util.zip.InflaterInputStream
 import kotlin.math.abs
 
 private fun pngCheck(condition: Boolean) {
-    if (!condition) throw IOException("Invalid PNG structure")
+    if (!condition) throw ImageProblem(CORRUPT_IMAGE)
 }
 
 private data class PngHeader(val width: Int, val height: Int, val bits: Int, val type: Int, val interlaced: Boolean) {
