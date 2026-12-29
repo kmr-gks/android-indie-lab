@@ -12,12 +12,27 @@ internal class ProgressStore(private val prefs: SharedPreferences) {
 
     fun record(token: String, id: String, seed: Long, option: Int, isCorrect: Boolean): Boolean {
         if (recentAnswer(token, id) != null) return true
-        // The confirmation and all counters become visible together, even after recreation.
-        return prefs.edit()
-            .putString("progress.$id", progress(id).record(isCorrect).encode())
-            .putString("last.$id", "$token:$option")
-            .putLong("seed.$id", seed)
-            .commit()
+        val progressKey = "progress.$id"
+        val answerKey = "last.$id"
+        val seedKey = "seed.$id"
+        val before = prefs.all
+        if (prefs.edit()
+                .putString(progressKey, progress(id).record(isCorrect).encode())
+                .putString(answerKey, "$token:$option")
+                .putLong(seedKey, seed)
+                .commit()
+        ) return true
+
+        // commit() updates the in-process preferences even when the disk write fails.
+        // Restore the previous values before any screen can read the failed answer.
+        prefs.edit()
+            .putString(progressKey, before[progressKey] as? String)
+            .putString(answerKey, before[answerKey] as? String)
+            .apply {
+                val previous = before[seedKey] as? Long
+                if (previous == null) remove(seedKey) else putLong(seedKey, previous)
+            }.commit()
+        return false
     }
 
     fun clear() = prefs.edit().clear().commit()

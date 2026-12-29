@@ -322,16 +322,16 @@ class MainActivity : Activity() {
             val chosen = drill.choice
             if (chosen in question.choices.indices) {
                 val correct = chosen == question.correctIndex
-                if (store.record(drill.token, template.id, question.key.seed, chosen, correct)) {
-                    drill.confirm(chosen, correct)
-                    render(viewport.scrollY, calculatorScroll?.scrollY ?: 0)
-                    scroll?.let { newScroll ->
-                        newScroll.post {
-                            val verdict = newScroll.findViewWithTag<View>("verdict")
-                            if (verdict != null) newScroll.smoothScrollTo(0, verdict.top)
-                        }
+                val recorded = store.record(drill.token, template.id, question.key.seed, chosen, correct)
+                drill.confirm(chosen, correct)
+                render(viewport.scrollY, calculatorScroll?.scrollY ?: 0)
+                scroll?.let { newScroll ->
+                    newScroll.post {
+                        val verdict = newScroll.findViewWithTag<View>("verdict")
+                        if (verdict != null) newScroll.smoothScrollTo(0, verdict.top)
                     }
-                } else storageError()
+                }
+                if (!recorded) storageError()
             }
         }.apply { isEnabled = drill.choice != -1 }
         for ((index, option) in question.choices.withIndex()) {
