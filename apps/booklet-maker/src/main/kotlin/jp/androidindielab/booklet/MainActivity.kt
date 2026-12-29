@@ -146,11 +146,21 @@ class MainActivity : Activity() {
         }
         ViewCompat.requestApplyInsets(container)
         session.onChange = ::paint
-        session.onShare = { openIntent(Intent.createChooser(it, "PDFを共有")) }
         paint()
         val offset = state?.getInt("scroll") ?: 0
         if (session.screen != Screen.HOME) scroll.post { scroll.scrollTo(0, offset) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!::session.isInitialized) return
+        session.onShare = { openIntent(Intent.createChooser(it, "PDFを共有")) }
         session.deliverShare()
+    }
+
+    override fun onPause() {
+        if (::session.isInitialized) session.onShare = null
+        super.onPause()
     }
 
     override fun onRetainNonConfigurationInstance(): Any = session

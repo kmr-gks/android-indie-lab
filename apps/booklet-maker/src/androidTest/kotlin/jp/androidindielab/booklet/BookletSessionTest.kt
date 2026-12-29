@@ -159,6 +159,17 @@ class BookletSessionTest {
         assertTrue(context.contentResolver.call(uri, "probe", null, null)!!.getBoolean("cancelled"))
     }
 
+    @Test fun deferredShareDeliveredOnce() = withProof { session ->
+        instrumentation.runOnMainSync { session.share() }
+        instrumentation.await { session.busy == null }
+        instrumentation.runOnMainSync {
+            var count = 0
+            session.onShare = { count++ }
+            repeat(2) { session.deliverShare() }
+            assertEquals(1, count)
+        }
+    }
+
     private fun awaitPage(session: BookletSession) {
         instrumentation.await { session.busy == null && session.bitmap != null }
         instrumentation.runOnMainSync {
