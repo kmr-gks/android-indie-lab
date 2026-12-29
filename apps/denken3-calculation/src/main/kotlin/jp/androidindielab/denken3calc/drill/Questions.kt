@@ -200,9 +200,11 @@ internal class Template(
         val exact = correct.value
         val minGap = exact * gap
         val lower = maxOf(range.start, exact * 0.15)
-        val upper = minOf(range.endInclusive, exact * 7)
+        val physicalUpper = if (id in setOf("D3-T03-2", "D3-P28-2")) values.getValue(if (subject == Subject.THEORY) "V" else "S")
+            else Double.MAX_VALUE
+        val upper = minOf(range.endInclusive, exact * 7, physicalUpper)
         fun candidate(value: Double, reason: String? = null) = Choice(value, selectionDisplay(value), reason)
-        fun compatible(choice: Choice, selected: List<Choice>) = selected.none {
+        fun compatible(choice: Choice, selected: List<Choice>) = choice.shownValue <= physicalUpper && selected.none {
             abs(it.value - choice.value) < minGap || abs(it.shownValue - choice.shownValue) < minGap
         }
 

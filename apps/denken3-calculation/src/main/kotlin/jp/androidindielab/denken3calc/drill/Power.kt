@@ -284,7 +284,7 @@ internal val power = listOf(
         reviewStatus = ReviewStatus.draft,
     ),
     template(
-        "D3-P28", Subject.POWER, "配電", "並行変圧器の負荷分担",
+        "D3-P28-2", Subject.POWER, "配電", "並行変圧器の負荷分担",
         "2台の変圧器を並行運転する。電圧比と抵抗対リアクタンス比は等しく、極性や位相関係は一致している。各百分率インピーダンスは自己容量基準である。",
         given = """
         S_1|変圧器1の定格容量|kV·A|300 400 500

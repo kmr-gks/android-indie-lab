@@ -48,7 +48,7 @@ internal val theory = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-T03", Subject.THEORY, "静電気", "直列コンデンサの分担電圧",
+        "D3-T03-2", Subject.THEORY, "静電気", "直列コンデンサの分担電圧",
         "充電されていない2個のコンデンサを直列につなぎ、両端に直流電圧を加えた。十分時間が経過したときの分担を調べる。",
         given = """
         C_1|コンデンサ1の容量|μF|2 3 4 5
