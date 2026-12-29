@@ -346,7 +346,11 @@ class MainActivity : Activity() {
                 addView(control("使い方") {
                     AlertDialog.Builder(this@MainActivity)
                         .setTitle("電卓の使い方")
-                        .setMessage("逆数は 1 ÷ 数 = で求められます。たとえば 8 の逆数は 1 ÷ 8 = です。")
+                        .setMessage(
+                            "逆数は 1 ÷ 数 = で求められます。\n" +
+                                "表示中の値の逆数は、続けて ÷ ÷ = = と押します。\n" +
+                                "÷ = だけでは逆数にならず、1 になります。",
+                        )
                         .setPositiveButton("閉じる", null)
                         .show().window?.decorView?.useJapaneseGlyphs()
                 })
