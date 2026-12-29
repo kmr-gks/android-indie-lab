@@ -356,6 +356,17 @@ class MainActivity : Activity() {
         }
         content.append(group, 10)
         if (answer == -1) content.append(submit, 8) else showAnswer(content, drill, template, question)
+        if (drill.mode != Mode.SINGLE && (answer != -1 || drill.retry != null)) {
+            val next = if (drill.index == drill.keys.lastIndex) "結果を見る" else "次の問題"
+            content.append(control(next, primary = true) {
+                drill.index++
+                drill.retry = null
+                drill.attempt = 0
+                drill.choice = -1
+                drill.answer = -1
+                render()
+            }, 5)
+        }
         frame.useJapaneseGlyphs()
         fitGameScreen(frame, Color.WHITE)
         viewport.post { viewport.scrollTo(0, y) }
@@ -387,17 +398,6 @@ class MainActivity : Activity() {
         }
         append(label(mathText(template.note), 15f), 12)
         append(control("数値を変えてもう一度") { retry(drill, template, question) }, 16)
-        if (drill.mode != Mode.SINGLE) {
-            val next = if (drill.index == drill.keys.lastIndex) "結果を見る" else "次の問題"
-            append(control(next, primary = true) {
-                drill.index++
-                drill.retry = null
-                drill.attempt = 0
-                drill.choice = -1
-                drill.answer = -1
-                render()
-            }, 5)
-        }
     }
 
     private fun retry(drill: Session, template: Template, question: Question) {
