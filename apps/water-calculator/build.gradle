@@ -12,6 +12,7 @@ android {
         applicationId 'jp.androidindielab.watercalc'
         minSdk 24
         targetSdk 37
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -26,4 +27,5 @@ android {
 dependencies {
     implementation project(':game-ui')
     testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation "androidx.test:runner:1.6.1"
 }

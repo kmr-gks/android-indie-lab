@@ -1,0 +1,81 @@
+package jp.androidindielab.watercalc
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Rect
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.ScrollView
+import android.widget.Spinner
+import android.widget.TextView
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+class CalculatorScreenTest {
+    private val runner = InstrumentationRegistry.getInstrumentation()
+    private val context = runner.targetContext
+    private val lifecycle get() = ActivityLifecycleMonitorRegistry.getInstance()
+    private val screen get() = lifecycle.getActivitiesInStage(Stage.RESUMED).single()
+    private val root get() = screen.findViewById<ViewGroup>(android.R.id.content)
+
+    private fun View.tree(): Sequence<View> = sequence {
+        yield(this@tree)
+        if (this@tree is ViewGroup) for (i in 0 until childCount) yieldAll(getChildAt(i).tree())
+    }
+
+    private inline fun <reified T : View> widgets() = root.tree().filterIsInstance<T>().filter { it.isShown }.toList()
+    private fun line(prefix: String) = widgets<TextView>().first { it.text.startsWith(prefix) }
+    private val inputs get() = widgets<EditText>()
+    private val scroll get() = widgets<ScrollView>().single()
+    private fun calculate() = line("計算する").performClick()
+
+    private fun ui(block: () -> Unit) {
+        runner.waitForIdleSync()
+        runner.runOnMainSync(block)
+        runner.waitForIdleSync()
+    }
+
+    @Before fun launch() {
+        context.getSharedPreferences("watercalc.units", 0).edit().clear().commit()
+        runner.startActivitySync(Intent(context, MainActivity::class.java).addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK,
+        ))
+    }
+
+    @After fun close() = ui {
+        lifecycle.getActivitiesInStage(Stage.RESUMED).firstOrNull()?.finishAffinity()
+    }
+
+    private fun open(name: String) {
+        ui { line(name).performClick() }
+        await { screen !is MainActivity && root.width > 0 }
+    }
+
+    private fun await(condition: () -> Boolean) {
+        repeat(100) {
+            var ready = false
+            ui { ready = lifecycle.getActivitiesInStage(Stage.RESUMED).size == 1 && condition() }
+            if (ready) return
+            Thread.sleep(50)
+        }
+        error("Screen did not settle")
+    }
+
+    @Test fun pollutantLoad() {
+        open("汚濁負荷量")
+        ui {
+            inputs[0].setText("200")
+            inputs[1].setText("100")
+            calculate()
+            check(line("20 kg/日").isTextSelectable)
+        }
+    }
+}
