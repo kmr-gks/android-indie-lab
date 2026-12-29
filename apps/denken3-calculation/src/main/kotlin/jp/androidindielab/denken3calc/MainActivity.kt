@@ -312,10 +312,23 @@ class MainActivity : Activity() {
         panes.addView(viewport, if (split) LinearLayout.LayoutParams(0, -1, 0.39f)
             else LinearLayout.LayoutParams(-1, 0, 1f))
         frame.addView(panes, LinearLayout.LayoutParams(-1, 0, 1f))
-        frame.append(control(if (calculatorOpen) "電卓を閉じる" else "電卓を開く") {
+        val calculatorToggle = control(if (calculatorOpen) "電卓を閉じる" else "電卓を開く") {
             calculatorOpen = !calculatorOpen
             render(viewport.scrollY)
-        })
+        }
+        val calculatorControls = LinearLayout(this).apply {
+            addView(calculatorToggle, LinearLayout.LayoutParams(0, -2, 1f))
+            if (calculatorOpen) {
+                addView(control("使い方") {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("電卓の使い方")
+                        .setMessage("逆数は 1 ÷ 数 = で求められます。たとえば 8 の逆数は 1 ÷ 8 = です。")
+                        .setPositiveButton("閉じる", null)
+                        .show().window?.decorView?.useJapaneseGlyphs()
+                })
+            }
+        }
+        frame.append(calculatorControls)
         if (calculatorOpen) {
             val calculatorPane = calculatorPanel(compact = landscape && resources.configuration.screenWidthDp >= 330)
             panes.addView(calculatorPane, if (split) LinearLayout.LayoutParams(0, -1, 0.61f)
