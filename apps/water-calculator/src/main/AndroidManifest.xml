@@ -7,10 +7,10 @@
         android:theme="@style/WaterCalculatorTheme"
         tools:ignore="DataExtractionRules">
         <activity
-            android:name=".CalculatorActivity" android:launchMode="singleTop"
+            android:name=".CalculatorActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ReferenceActivity" android:launchMode="singleTop" android:exported="false" />
+        <activity android:name=".ReferenceActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
