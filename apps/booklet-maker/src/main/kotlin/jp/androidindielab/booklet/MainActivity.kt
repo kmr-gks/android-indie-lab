@@ -524,6 +524,7 @@ class MainActivity : Activity() {
                 dialog("読み込めなかった画像") { issues.forEach { text(it) } }
             }
             if (issues.size == 1) text(issues.first(), color = WARNING)
+            button("警告を閉じる", busy != null, action = session::dismissIssues)
         }
         val list = ListView(this).apply {
             divider = null

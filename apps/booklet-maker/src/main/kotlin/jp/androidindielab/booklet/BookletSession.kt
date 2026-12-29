@@ -82,8 +82,14 @@ internal class BookletSession(private val context: Context) {
         private set
     var images: List<ImagePage> = emptyList()
         private set
-    var imageIssues: List<String> = emptyList()
-        private set
+    private var issuesByUri = emptyMap<Uri?, String>()
+    val imageIssues get() = issuesByUri.values.toList()
+
+    fun dismissIssues() {
+        issuesByUri = emptyMap()
+        changed()
+    }
+
     var imageOrderLost = false
         private set
     var manuscript: Manuscript? = null
@@ -190,12 +196,13 @@ internal class BookletSession(private val context: Context) {
     private fun openImages(uris: List<Uri>) {
         screen = Screen.ORDER
         val available = MAX_IMAGE_PAGES - images.size
-        val previousIssues = imageIssues
+        issuesByUri = issuesByUri - null
+        val previousIssues = issuesByUri
         val folder = File(working, UUID.randomUUID().toString())
         val imageFiles = ImageFiles(folder)
         run(Operation.IMPORT, provider = true, staging = folder, discard = { it.first.forEach(ImagePage::delete) }, work = { update ->
             val added = mutableListOf<ImagePage>()
-            val issues = mutableListOf<String>()
+            val issues = previousIssues.toMutableMap()
             try {
                 val named = uris.mapIndexed { index, uri ->
                     checkpoint()
@@ -204,7 +211,7 @@ internal class BookletSession(private val context: Context) {
                 for ((index, entry) in named.withIndex()) {
                     checkpoint()
                     if (added.size >= available) {
-                        issues += "上限は200ページです。残りの${named.size - index}枚は追加できませんでした。"
+                        issues[null] = "上限は200ページです。残りの${named.size - index}枚は追加できませんでした。"
                         break
                     }
                     val (uri, name) = entry
@@ -212,12 +219,13 @@ internal class BookletSession(private val context: Context) {
                     try {
                         val page = input(uri, this).use { imageFiles.import(name, it) }
                         added += page
+                        issues.remove(uri)
                     } catch (failure: CancellationException) {
                         throw failure
                     } catch (failure: Exception) {
                         val reason = if (failure is ImageProblem) failure.message
                         else fileMessage(Operation.IMPORT, failure, "画像を読み込めません。原稿を確認してください。")
-                        issues += "$name：$reason"
+                        issues[uri] = "$name：$reason"
                     }
                 }
                 added to issues
@@ -228,7 +236,7 @@ internal class BookletSession(private val context: Context) {
         }) { (added, issues) ->
             if (added.isNotEmpty()) forgetRemoval()
             images = images + added
-            imageIssues = issues.ifEmpty { previousIssues }
+            issuesByUri = issues
         }
     }
 
@@ -456,7 +464,7 @@ internal class BookletSession(private val context: Context) {
         forgetRemoval()
         val old = images
         images = emptyList()
-        imageIssues = emptyList()
+        issuesByUri = emptyMap()
         imageOrderLost = false
         if (old.isNotEmpty()) worker.execute { old.forEach(ImagePage::delete) }
     }
