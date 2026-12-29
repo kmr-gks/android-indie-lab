@@ -22,7 +22,10 @@ internal class CalculationContent(
         R.string.formula_active_dose -> when (basis) {
             DoseBasis.ACTIVE_INGREDIENT -> listOf(formula, R.string.formula_dose_units)
             DoseBasis.PRODUCT -> listOf(R.string.formula_product_dose, R.string.formula_dose_units)
-            null -> listOf(formula, R.string.formula_product_dose, R.string.formula_dose_units)
+            null -> listOf(
+                DoseBasis.ACTIVE_INGREDIENT.text, formula,
+                DoseBasis.PRODUCT.text, R.string.formula_product_dose, R.string.formula_dose_units,
+            )
         }
         R.string.formula_dilution -> listOf(R.string.formula_stock, formula)
         else -> listOf(formula)

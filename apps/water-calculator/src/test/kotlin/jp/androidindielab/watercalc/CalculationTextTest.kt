@@ -20,6 +20,12 @@ import org.w3c.dom.Element
 class CalculationTextTest {
     private val text = CalculationText(resources)
 
+    @Test fun referenceLabelsEachDoseFormula() {
+        assertEquals(listOf(R.string.basis_active_ingredient, R.string.formula_active_dose,
+            R.string.basis_product, R.string.formula_product_dose, R.string.formula_dose_units),
+            content("chemical_dose").formulas())
+    }
+
     @Test fun stockLimitIsExclusiveInBothUnits() {
         val content = content("dilution")
         for ((unit, limit) in listOf(MeasureUnit.G_PER_L to 2000, MeasureUnit.MG_PER_L to 2000000)) {
