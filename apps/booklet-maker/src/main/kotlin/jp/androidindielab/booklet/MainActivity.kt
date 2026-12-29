@@ -185,6 +185,7 @@ class MainActivity : Activity() {
     private fun goBack() {
         when {
             session.operation == Operation.SAVE && !session.canCancelSave -> Unit
+            session.isRendering -> session.settings()
             session.busy != null -> session.cancel()
             session.screen == Screen.PROOF -> session.settings()
             session.screen == Screen.SETTINGS && session.images.isNotEmpty() -> session.order()

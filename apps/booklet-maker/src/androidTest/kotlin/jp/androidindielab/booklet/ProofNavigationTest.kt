@@ -58,6 +58,12 @@ class ProofNavigationTest {
                 assertNull(preview.contentDescription)
             }
             await(root) { view -> view is ImageView && view.contentDescription == "4ページと5ページ" }
+            instrumentation.runOnMainSync {
+                find(root, "次へ")!!.performClick()
+                @Suppress("DEPRECATION")
+                activity.onBackPressed()
+                assertNotNull(find(root, "本の作り方を設定"))
+            }
         } finally {
             instrumentation.runOnMainSync { activity.finish() }
         }
