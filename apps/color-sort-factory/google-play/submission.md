@@ -56,7 +56,7 @@ Color Sort Factory 色分け出荷パズル
 | アプリへのアクセス | 制限なし |
 | 広告 | 広告を含まない |
 | コンテンツのレーティング | 3歳以上（日本向けの Google Play 掲載ページで確認） |
-| 対象年齢 | 申告済み。Play Console で選択した区分は未確認。 |
+| 対象年齢 | 申告済み。Play Console で選択した区分は「13〜15歳、16〜17歳、18歳以上」。 |
 | データセーフティ | 収集なし・共有なし |
 
 ### 審査用の操作手順
@@ -119,13 +119,13 @@ Color Sort Factory 色分け出荷パズル
 
 | 項目 | 掲載ページと申告の確認状況 |
 | --- | --- |
-| 対象年齢 | 申告済み。Play Console で選択した区分は未確認。[対象ユーザーとコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja) |
+| 対象年齢 | 2026年12月29日のユーザーの回答によると、Play Console で選択した区分は「13〜15歳、16〜17歳、18歳以上」。[対象ユーザーとコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja) |
 | コンテンツのレーティング | 日本向けの掲載ページで「3歳以上」と表示されることを確認した。IARC 質問票の個々の回答は未確認。[コンテンツのレーティング](https://support.google.com/googleplay/android-developer/answer/9859655?hl=ja) |
 | カテゴリ・配信先 | 掲載ページでカテゴリ「パズル」を確認した。配信先は日本のみとし、掲載情報は日本語で案内する。[アプリの設定](https://support.google.com/googleplay/android-developer/answer/9859152?hl=ja) |
 
 ### 未決定の項目
 
-なし。Play Console で選択した対象年齢の区分と IARC 質問票の個々の回答は未確認。
+なし。IARC 質問票の個々の回答は未確認。
 
 ### 提出前の確認
 
