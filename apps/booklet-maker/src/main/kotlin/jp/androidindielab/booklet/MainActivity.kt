@@ -279,7 +279,29 @@ class MainActivity : Activity() {
         }
     }
 
+    private var lastUp = -1000L
+    private var lastX = 0f
+    private var lastY = 0f
+    private var replaced = false
+    private var previousOperation: Operation? = null
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            if (replaced && event.eventTime - lastUp in 0..350 &&
+                kotlin.math.abs(lastX - event.x) < dp(24) && kotlin.math.abs(lastY - event.y) < dp(24)) return true
+            replaced = false
+        } else if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
+            lastUp = event.eventTime
+            lastX = event.x
+            lastY = event.y
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
     private fun paint() {
+        val operation = session.operation.takeUnless { session.isRendering }
+        if (paintedScreen != session.screen || previousOperation != operation) replaced = true
+        previousOperation = operation
         if (session.screen == Screen.ORDER) {
             scroll.visibility = View.GONE
             order.visibility = View.VISIBLE
