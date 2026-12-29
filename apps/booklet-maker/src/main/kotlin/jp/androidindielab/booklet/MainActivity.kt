@@ -64,6 +64,8 @@ class MainActivity : Activity() {
     private data class PageFocus(val row: Int, val action: Int, val keyboard: Boolean, val accessibility: Boolean)
     private var progress: TextView? = null
     private var paintedScreen: Screen? = null
+    private var settingsOffset = 0
+    private var settingsSource: Manuscript? = null
     private var detailed = false
     private var proofViews: ProofViews? = null
     private val settingViews = mutableMapOf<String, View>()
@@ -94,6 +96,8 @@ class MainActivity : Activity() {
             !pickingImages && !choosingDestination
         ) session.reportLostWork()
         detailed = state?.getBoolean("details") ?: false
+        settingsOffset = state?.getInt("settingsOffset") ?: 0
+        settingsSource = session.manuscript
         compactOrder = state?.getBoolean("compactOrder") ?: false
         scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -189,6 +193,7 @@ class MainActivity : Activity() {
             outState.putString("workingProcess", BookletSession.processId)
         }
         outState.putBoolean("details", detailed)
+        outState.putInt("settingsOffset", settingsOffset)
         outState.putInt("scroll", scroll.scrollY)
         super.onSaveInstanceState(outState)
     }
@@ -387,7 +392,15 @@ class MainActivity : Activity() {
             currentProgress.text = busy
             return
         }
-        val offset = if (paintedScreen == session.screen) scroll.scrollY else 0
+        val offset = when {
+            session.screen == Screen.SETTINGS && settingsSource !== session.manuscript -> {
+                settingsSource = session.manuscript
+                0
+            }
+            paintedScreen == Screen.PROOF && session.screen == Screen.SETTINGS -> settingsOffset
+            paintedScreen == session.screen -> scroll.scrollY
+            else -> 0
+        }
         paintedScreen = session.screen
         root.removeAllViews()
         settingViews.clear()
@@ -693,7 +706,10 @@ class MainActivity : Activity() {
         if (session.sampleOutdated && !disabled) {
             button("見本を作り直す") { session.open(null) }
         }
-        button("仕上がりを確認", disabled || session.sampleOutdated || layout == null, primary = true, action = session::makeProof)
+        button("仕上がりを確認", disabled || session.sampleOutdated || layout == null, primary = true) {
+            settingsOffset = scroll.scrollY
+            session.makeProof()
+        }
         button("印刷と折り方", disabled, action = ::instructions)
         button("ホームに戻る", disabled, action = ::returnHome)
     }
