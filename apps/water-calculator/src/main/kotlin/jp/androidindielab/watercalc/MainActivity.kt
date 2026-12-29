@@ -23,6 +23,12 @@ import jp.androidindielab.gameui.privacyPolicyButton
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && lastNonConfigurationInstance == null && !isTaskRoot &&
+            intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        ) {
+            finish()
+            return
+        }
         val page = column(10)
         page.append(heading(R.string.app_name, 28f), 12)
         for ((group, entries) in CalculationContent.groups) {

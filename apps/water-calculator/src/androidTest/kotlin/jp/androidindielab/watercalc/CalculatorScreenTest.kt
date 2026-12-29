@@ -263,4 +263,16 @@ class CalculatorScreenTest {
         open("計算の根拠")
         recreateReadingPage()
     }
+
+    @Test fun launcherDoesNotCoverCalculator() {
+        open("汚濁負荷量")
+        val monitor = runner.addMonitor(MainActivity::class.java.name, null, false)
+        ui {
+            screen.startActivity(Intent(screen, MainActivity::class.java)
+                .setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER))
+        }
+        await { monitor.hits > 0 }
+        runner.removeMonitor(monitor)
+        await { screen is CalculatorActivity }
+    }
 }
