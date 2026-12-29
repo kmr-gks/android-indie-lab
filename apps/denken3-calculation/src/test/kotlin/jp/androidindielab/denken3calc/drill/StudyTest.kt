@@ -22,6 +22,14 @@ class StudyTest {
         assertEquals(valid, Progress.decode(valid.encode()))
     }
 
+    @Test fun readsRecordsWrittenByPublishedVersion016() {
+        val progress = Progress.decode("17|11|○×××○|1")
+        assertEquals(Progress(17, 11, "○×××○", 1), progress)
+        assertTrue(progress.needsReview)
+        assertFalse(progress.record(true).needsReview)
+        assertEquals(Progress(8, 6, "××○○○", -1), Progress.decode("8|6|××○○○|-1"))
+    }
+
     @Test fun tenQuestionsHaveUniqueIdsAndRetryChangesInputs() {
         for (seed in 0L..100L) {
             for (pool in listOf(Catalog.all) + Subject.entries.map { s -> Catalog.all.filter { it.subject == s } }) {
