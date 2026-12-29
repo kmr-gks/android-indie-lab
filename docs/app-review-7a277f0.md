@@ -341,42 +341,42 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 
 ### 中
 
-**水質1　薬品注入量の説明どおりに入れると、必要量の約8分の1になることがある【再現】**
+**水質1　薬品注入量の説明どおりに入れると、必要量の約8分の1になることがある【再現】【修正済み】**
 
 「製品（薬液）として」を選ぶと、濃度の欄がないのに「薄めた後の濃度と比重を使ってください」と案内する。原液や粉末の製品量で決めた注入率のまま、薄めた液の比重だけを入れると、薄めた分だけ少ない注入量が警告なしで出る。確かめた例では、必要な277.8 mL/minに対して32.68 mL/minになった。API 37 で32.68 mL/minになることを、API 24 では別の値で同じ案内と警告なしの結果を確かめた。
 
 - 場所：[CalculationContent.kt:70](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculationContent.kt#L70)
 - 直し方：計算式は変えず、説明を基準ごとに分ける。製品基準では「薄めた液は『有効成分として』を選び、液に含まれる製品の質量%と液の比重を入れる」と案内する。
 
-**水質2　「0,125」が125として計算される【再現】**
+**水質2　「0,125」が125として計算される【再現】【修正済み】**
 
 小数点のつもりでカンマを打ち、整数部が0で小数部がちょうど3桁のとき（「0,125」「0,500」など）、エラーにならず値が1,000倍になる。Codex が両端末の汚濁負荷量で、水量100 m³/日のとき、「0,125」は12.5 kg/日、「0.125」は0.0125 kg/日になることを確かめた。
 
 - 場所：[NumberInput.kt:6](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/calc/NumberInput.kt#L6)
 - 直し方：桁区切りの先頭の組を、1〜9で始まる形に限る。「1,234.5」は今までどおり使える。
 
-**水質3　Android 11 以降で、下のほうの入力欄がキーボードに隠れる【再現】**
+**水質3　Android 11 以降で、下のほうの入力欄がキーボードに隠れる【再現】【修正済み】**
 
 数字を打ち始めても自動ではスクロールしない。薬品注入量の「注入率」「薬液の濃度」「比重」は、標準の文字サイズでも隠れやすい。
 
 - 場所：[CalculatorActivity.kt:145](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L145)
 - 直し方：キーボードの分の余白を、スクロール画面ではなく外側の枠に付ける。水質4も同時に直る。
 
-**水質4　Android 11 以降で、エラー文がステータスバーの裏に入る【再現】**
+**水質4　Android 11 以降で、エラー文がステータスバーの裏に入る【再現】【修正済み】**
 
 画面の上に外れた欄に間違いがあると、「計算する」を押してもエラー文の1行目が見えない。1行だけの「値を入力してください。」は全部隠れることが多く、ボタンが効いていないように見える。
 
 - 場所：[CalculatorActivity.kt:343](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L343)
 - 直し方：水質3の修正で直る。欄名まで見せるには、エラー文ではなく欄全体を表示範囲に入れる。
 
-**水質5　計算結果が TalkBack で読み上げられない**
+**水質5　計算結果が TalkBack で読み上げられない【修正済み】**
 
 電験2と同じ原因で、結果の文字を毎回新しく作っているため、自動読み上げの指定が働かない。
 
 - 場所：[CalculatorActivity.kt:380](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L380)
 - 直し方：結果の文字を常に画面に置いて中身だけを差し替えるか、計算後に読み上げ位置を結果へ移す。
 
-**水質6　TalkBack で、計算画面の見出しと欄名が1つの項目にまとまる**
+**水質6　TalkBack で、計算画面の見出しと欄名が1つの項目にまとまる【修正済み】**
 
 「結果」「途中式」「注意」へ、見出し単位で移動できない。
 
@@ -385,19 +385,19 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 
 ### 低
 
-- **水質7　「入力値と単位を確認してください」が一番下に出て、気付きにくい【再現】**　大きな文字で1,000分の1の結果が出ても、警告は途中式や参考範囲より下にある。[CalculatorActivity.kt:393](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L393)　直し方：警告があるときだけ、結果のすぐ下に出す。
-- **水質8　希釈で、あり得ない原液の濃さを入れても警告が出ない【再現】**　前回の単位 g/L が残ったまま、mg/L のつもりで120,000を入れると、答えが1,000分の1になる。[Calculators.kt:126](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/calc/Calculators.kt#L126)　直し方：物理的にあり得ない濃さなら、同じ警告を出す。
-- **水質9　根拠の画面に薬品注入量の式が2つ並び、どちらがどの基準か分からない【再現】**　[strings.xml:132](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/res/values/strings.xml#L132)
-- **水質10　単位を m³/h にしても、欄名が「1日の水量」のまま【再現】**　[strings.xml:41](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/res/values/strings.xml#L41)
-- **水質11　キーボードのキーがどの欄でも「完了」で、次の欄へ進めない【再現】**　[CalculatorActivity.kt:164](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L164)　水質3を先に直す。
-- **水質12　横画面で、キーボードによっては入力中に欄名と単位が見えなくなる【再現】**　[CalculatorActivity.kt:164](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L164)
-- **水質19　入力中に欄の下の説明文を押すと、続けて打った数字が入らない【再現】**　選択位置が説明文に移り、キーボードも数字用から英字用に変わる。外付けキーボードの Enter でも、次の欄ではなく説明文に移る。API 24 で確認。[CalculatorViews.kt:15](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorViews.kt#L15)　直し方：欄の説明文とエラーの文を選択できないようにする。
-- **水質13　一覧の項目を素早く2回押すと、計算画面が2枚開くことがある（推定）**　[MainActivity.kt:37](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/MainActivity.kt#L37)　両端末で連打したが、開いた画面は毎回1枚だった。処理の遅い端末では未確認。
-- **水質14　回転すると、一覧と根拠の画面が先頭に戻る【再現】**　[ReadingViews.kt:34](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/game-ui/src/main/kotlin/jp/androidindielab/gameui/ReadingViews.kt#L34)　確かめたのは根拠の画面だけで、一覧は未確認。
-- **水質15　2つ目以降の結果の文字が、設計書より小さい**　設計書は24 sp以上、実際は22 sp。[CalculatorActivity.kt:373](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L373)
-- **水質16　計算画面の動作を確かめる自動テストがない**　[build.gradle:28](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/build.gradle#L28)
+- **水質7　「入力値と単位を確認してください」が一番下に出て、気付きにくい【再現】【修正済み】**　大きな文字で1,000分の1の結果が出ても、警告は途中式や参考範囲より下にある。[CalculatorActivity.kt:393](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L393)　直し方：警告があるときだけ、結果のすぐ下に出す。
+- **水質8　希釈で、あり得ない原液の濃さを入れても警告が出ない【再現】【修正済み】**　前回の単位 g/L が残ったまま、mg/L のつもりで120,000を入れると、答えが1,000分の1になる。[Calculators.kt:126](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/calc/Calculators.kt#L126)　直し方：物理的にあり得ない濃さなら、同じ警告を出す。
+- **水質9　根拠の画面に薬品注入量の式が2つ並び、どちらがどの基準か分からない【再現】【修正済み】**　[strings.xml:132](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/res/values/strings.xml#L132)
+- **水質10　単位を m³/h にしても、欄名が「1日の水量」のまま【再現】【修正済み】**　[strings.xml:41](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/res/values/strings.xml#L41)
+- **水質11　キーボードのキーがどの欄でも「完了」で、次の欄へ進めない【再現】【修正済み】**　[CalculatorActivity.kt:164](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L164)　水質3を先に直す。
+- **水質12　横画面で、キーボードによっては入力中に欄名と単位が見えなくなる【再現】【修正済み】**　[CalculatorActivity.kt:164](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L164)
+- **水質19　入力中に欄の下の説明文を押すと、続けて打った数字が入らない【再現】【修正済み】**　選択位置が説明文に移り、キーボードも数字用から英字用に変わる。外付けキーボードの Enter でも、次の欄ではなく説明文に移る。API 24 で確認。[CalculatorViews.kt:15](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorViews.kt#L15)　直し方：欄の説明文とエラーの文を選択できないようにする。
+- **水質13　一覧の項目を素早く2回押すと、計算画面が2枚開くことがある（推定）【修正済み】**　[MainActivity.kt:37](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/MainActivity.kt#L37)　両端末で連打したが、開いた画面は毎回1枚だった。処理の遅い端末では未確認。
+- **水質14　回転すると、一覧と根拠の画面が先頭に戻る【再現】【修正済み】**　[ReadingViews.kt:34](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/game-ui/src/main/kotlin/jp/androidindielab/gameui/ReadingViews.kt#L34)　確かめたのは根拠の画面だけで、一覧は未確認。
+- **水質15　2つ目以降の結果の文字が、設計書より小さい【修正済み】**　設計書は24 sp以上、実際は22 sp。[CalculatorActivity.kt:373](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L373)
+- **水質16　計算画面の動作を確かめる自動テストがない【修正済み】**　[build.gradle:28](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/build.gradle#L28)
 - **水質17　アプリを離れている間に終了させられると、入力値と結果が消える【再現】**　Codex が両端末の汚濁負荷量で確かめた。回転では消えない。履歴を保存しない設計の範囲内なので、不具合ではなく改善の候補。[CalculatorActivity.kt:90](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/CalculatorActivity.kt#L90)　直し方：作業中の値だけを一時的に復元するかを決める。
-- **水質18　希釈で原液と目標の濃度が非常に近いと、原液の量と作る量が同じ表示になる【再現】**　原液1 g/L、目標999.96 mg/L、作る量1 L など。結果を、1,000未満は有効数字4桁、1,000以上は整数に丸めて表示するため。[NumberFormat.kt:10](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/calc/NumberFormat.kt#L10)　直し方：表示の桁数か注記を検討する。　API 37 では、原液50 g/L、目標49,999 mg/L、作る量2 m³で、どちらも2,000 Lと出た。mL の行では差が分かる。
+- **水質18　希釈で原液と目標の濃度が非常に近いと、原液の量と作る量が同じ表示になる【再現】【修正済み】**　原液1 g/L、目標999.96 mg/L、作る量1 L など。結果を、1,000未満は有効数字4桁、1,000以上は整数に丸めて表示するため。[NumberFormat.kt:10](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/water-calculator/src/main/kotlin/jp/androidindielab/watercalc/calc/NumberFormat.kt#L10)　直し方：表示の桁数か注記を検討する。　API 37 では、原液50 g/L、目標49,999 mg/L、作る量2 m³で、どちらも2,000 Lと出た。mL の行では差が分かる。
 
 ---
 
@@ -407,7 +407,7 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 
 ### 低
 
-- **共通1　Android 7〜10 で、アプリの画面が二重に重なる【再現】**　CSF1と同じ原因で、電験、水質、資格2アプリ、折り本でも起きる見込み。途中の問題や入力が消えたように見えるが、記録は失われない。[RollActivity.kt:83-88](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L83-L88) と同じ判定で直る。資格は `onDestroy` の `history.close()`、折り本は `session` が作られる前に終了しないよう、判定を置く位置に注意する。　API 24 の電験、水質、資格2アプリで再現した。折り本は未確認。　電験のみ【修正済み】。
+- **共通1　Android 7〜10 で、アプリの画面が二重に重なる【再現】**　CSF1と同じ原因で、電験、水質、資格2アプリ、折り本でも起きる見込み。途中の問題や入力が消えたように見えるが、記録は失われない。[RollActivity.kt:83-88](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L83-L88) と同じ判定で直る。資格は `onDestroy` の `history.close()`、折り本は `session` が作られる前に終了しないよう、判定を置く位置に注意する。　API 24 の電験、水質、資格2アプリで再現した。折り本は未確認。　電験と水質は【修正済み】。
 - **共通2　Android 16 以降で、アプリを閉じるときの「戻る」の予告アニメーションが出ない【再現】**　折り本、Roll & Escape、資格2アプリ。閉じる動作は正しい。　確かめたのは公害防止管理者だけ。
 - **共通3　折り本以外の6アプリに、Kotlin のライブラリ（Apache License 2.0）の表示がない**　利用者への害はないが、ライセンスの条件への形式的な対応が漏れている。
 - **共通4　実用アプリ5本は、端末をダークテーマにしても明るいまま【再現】**　未対応の機能で、不具合ではない。　確かめたのは電験とエネルギー管理士。読めない色はなかった。
@@ -421,7 +421,7 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
   - 公害防止とエネ管の提出メモに、初回公開前の確認項目が残っている（[submission.md:124](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L124) など）。
   - 同じ2つの提出メモの「端末での表示名」が、実際にアイコンの下に出る「公害防止水質」「エネ管演習」と違う（[submission.md:99](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L99)、[submission.md:101](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/energy-manager/google-play/submission.md#L101)）。
   - Roll & Escape の提出メモに、まだない v0.1.16 が「次に提出する版」と書かれている（[submission.md:107](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/google-play/submission.md#L107)）。
-  - 水質計算の薬品の資料確認は済んでいるのに、計画書では公開前の作業のまま（[android_app_development_project_master_plan.md:168](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/android_app_development_project_master_plan.md#L168)）。
+  - 水質計算の薬品の資料確認は済んでいるのに、計画書では公開前の作業のまま（[android_app_development_project_master_plan.md:168](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/android_app_development_project_master_plan.md#L168)）【修正済み】。
   - 折り本の試し刷りの結果が、計画書、README、設計書、提出メモの4か所に反映されていない（[android_app_development_project_master_plan.md:132](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/android_app_development_project_master_plan.md#L132) など）。どこまで試したかを確かめてから直す。
   - 空欄問題の設計書が、実装前の説明のまま（[blank-question-design.md:11](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/docs/qualification-learning/blank-question-design.md#L11)）。
 - **共通12　PRに追加で push したとき、テストとビルドが自動で動かない**　今は手元で確かめる決まりにしている。[pr-checks.yml:5](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/.github/workflows/pr-checks.yml#L5)　直し方：更新時の自動実行を検討する。

@@ -7,6 +7,7 @@ class NumbersTest {
     @Test fun parsesOnlyDecimalNumbersWithValidGrouping() {
         val valid = mapOf(
             " 　１，２３４．５　" to "1234.5",
+            "1,234.5" to "1234.5",
             "0" to "0",
             ".5" to "0.5",
             "1." to "1",
@@ -26,6 +27,9 @@ class NumbersTest {
             "0" to InputErrorKind.ZERO,
             "999,999,999.9999" to InputErrorKind.TOO_MANY_DIGITS,
             "0000000000001" to InputErrorKind.TOO_MANY_DIGITS,
+            "0,125" to InputErrorKind.INVALID_NUMBER,
+            "０，５００" to InputErrorKind.INVALID_NUMBER,
+            "01,234" to InputErrorKind.INVALID_NUMBER,
             "1,23" to InputErrorKind.INVALID_NUMBER,
             "1234,567" to InputErrorKind.INVALID_NUMBER,
             "1,234.5,678" to InputErrorKind.INVALID_NUMBER,

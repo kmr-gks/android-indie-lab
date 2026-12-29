@@ -26,8 +26,10 @@
     <string name="steps">途中式</string>
     <string name="reference_ranges">参考範囲</string>
     <string name="notice">注意</string>
+    <string name="rounded_stock_volume">四捨五入で同じ表示ですが、実際の原液の量は作る量より少なくなります。</string>
     <string name="warning">入力値と単位を確認してください</string>
     <string name="warning_scope">この範囲はアプリの入力確認用です。水質や運転の基準ではありません。</string>
+    <string name="warning_stock">%1$s %2$s（入力確認の上限は2,000,000 mg/L）</string>
     <string name="warning_mlss">%1$s %2$s（入力確認の目安は500〜20,000 mg/L）</string>
     <string name="warning_concentration">%1$s %2$s（入力確認の上限は50,000 mg/L）</string>
     <string name="warning_density">%1$s %2$s（入力確認の目安は0.8〜2.0）</string>
@@ -38,6 +40,8 @@
     <string name="date_pattern" translatable="false">yyyy/MM/dd HH:mm:ss z</string>
     <string name="field_concentration">濃度</string>
     <string name="field_flow">流量</string>
+    <string name="field_water">水量</string>
+    <string name="field_inflow">流入水量</string>
     <string name="field_daily_flow">1日の水量</string>
     <string name="field_bod_flow">1日の流入水量</string>
     <string name="field_operating_hours">1日の運転時間</string>
@@ -59,7 +63,7 @@
     <string name="basis_active_ingredient">有効成分として</string>
     <string name="basis_product">製品（薬液）として</string>
     <string name="basis_help">有効塩素や酸化アルミニウム（Al₂O₃）など成分の量で決める場合は「有効成分として」、薬液そのものの質量で決める場合は「製品（薬液）として」を選びます。体積で決めた注入率（mL/m³など）は対象外です。そのまま入力すると比重で割るため、結果がずれます。</string>
-    <string name="strength_help" formatted="false">注入率と同じ有効成分の質量%を入力してください。12%なら12を入力します。</string>
+    <string name="strength_help" formatted="false">注入率と同じ有効成分の質量%を入力してください。製品の量で注入率を決めた場合は、薄めた液に含まれる製品の質量%を入力します。12%なら12です。</string>
     <string name="stock_strength_help" formatted="false">原液の質量%を入力してください。6%なら6を入力します。</string>
     <string name="gravity_help">比重の数値を密度（g/mL）の近似値として使います。使用する製品の表示やSDSで確認してください。</string>
     <string name="hours_help">この流量で運転する1日の時間を入力してください（0より大きく24以下）。</string>
@@ -111,6 +115,7 @@
     <string name="notice_daily_flow_average">m³/日は24時間の平均流量として計算します。</string>
     <string name="notice_dose_use_operating_flow">運転中の注入量を求める場合は、運転中の流量をm³/hまたはL/minで入力してください。</string>
     <string name="notice_active_dose_excludes_existing_and_consumed">原水量に対する有効成分の添加量を求めます。原水中の既存濃度と薬品の消費は計算に含めません。</string>
+    <string name="notice_diluted_product" formatted="false">薄めた液を注入するときは「有効成分として」を選び、薬液の濃度に薄めた液に含まれる製品の質量%、比重に薄めた液の比重を入力してください。</string>
     <string name="notice_use_diluted_strength_and_density">薄めた薬液を注入するときは、薄めた後の濃度と比重を使ってください。</string>
     <string name="notice_check_actual_strength_and_residual">薬品は保管中に濃度が下がることがあります。実際の濃度を使い、注入後に残留塩素などを測って確かめてください。</string>
     <string name="notice_dilute_to_final_volume">原液を量り取り、全体が作る量になるまで水を加える計算です。混合で体積が変わることがあるため、水の量は表示しません。</string>

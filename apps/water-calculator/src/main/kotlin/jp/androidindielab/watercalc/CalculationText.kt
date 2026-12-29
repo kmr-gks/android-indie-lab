@@ -41,7 +41,7 @@ internal class CalculationText(private val resources: TextResources) {
         val inputs = content.calculator.fields.filter { it.visibleWhen(state) }.map { field ->
             val unit = state.units[field.key] ?: field.units.first()
             val value = state.values[field.key] ?: field.initialText
-            resources.get(R.string.input_line, resources.get(content.fieldLabel(field)), withUnit(value.trim(), unit))
+            resources.get(R.string.input_line, resources.get(content.fieldLabel(field, unit)), withUnit(value.trim(), unit))
         } + listOfNotNull(state.doseBasis?.let {
             resources.get(R.string.input_line, resources.get(R.string.field_dose_basis), resources.get(it.text))
         })
@@ -50,6 +50,7 @@ internal class CalculationText(private val resources: TextResources) {
             add(resources.get(content.name))
             add((listOf(resources.get(R.string.inputs)) + inputs).joinToString("\n"))
             add((listOf(resources.get(R.string.result)) + result.outputs.map { output(it.quantity) }).joinToString("\n"))
+            if (Notice.ROUNDED_STOCK_VOLUME in result.notices) add(resources.get(R.string.rounded_stock_volume))
             add((listOf(resources.get(R.string.steps)) + steps(content, state, result)).joinToString("\n"))
             add(resources.get(R.string.calculated_at, time))
             if (result.warnings.isNotEmpty()) {
@@ -80,6 +81,7 @@ internal class CalculationText(private val resources: TextResources) {
     fun warning(content: CalculationContent, warning: InputWarning): String {
         val field = content.calculator.fields.first { it.key == warning.field }
         val template = when (warning.kind) {
+            WarningKind.STOCK_ABOVE_RANGE -> R.string.warning_stock
             WarningKind.MLSS_OUTSIDE_RANGE -> R.string.warning_mlss
             WarningKind.CONCENTRATION_ABOVE_RANGE -> R.string.warning_concentration
             WarningKind.DENSITY_OUTSIDE_RANGE -> R.string.warning_density
