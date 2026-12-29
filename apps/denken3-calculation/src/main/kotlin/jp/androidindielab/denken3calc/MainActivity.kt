@@ -479,6 +479,22 @@ class MainActivity : Activity() {
         val panel = column(6).apply { background = roundedSurface(TINT, BORDER) }
         val pad = column()
         val display = monoLabel(calculator.display, 27f).apply {
+            tag = "calculator-display"
+            setSingleLine()
+        }
+        val displaySize = display.textSize
+        fun fitDisplay(width: Int) {
+            val available = width - display.compoundPaddingLeft - display.compoundPaddingRight
+            if (available <= 0) return
+            val paint = android.text.TextPaint(display.paint).apply { textSize = displaySize }
+            val measured = paint.measureText(display.text.toString())
+            val size = if (measured > available) displaySize * (available - 1) / measured else displaySize
+            display.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size)
+        }
+        display.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) fitDisplay(right - left)
+        }
+        display.apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
         }
@@ -490,6 +506,7 @@ class MainActivity : Activity() {
         }
         fun update() {
             display.text = calculator.display
+            fitDisplay(display.width)
             memory.visibility = if (calculator.hasMemory) View.VISIBLE else View.GONE
         }
         panel.append(header)
