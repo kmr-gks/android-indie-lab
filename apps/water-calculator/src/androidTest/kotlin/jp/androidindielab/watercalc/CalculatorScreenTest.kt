@@ -147,4 +147,19 @@ class CalculatorScreenTest {
             check(summary.getSpans(0, summary.length, android.text.style.RelativeSizeSpan::class.java).single().sizeChange == 0.75f)
         }
     }
+
+    @Test fun warningBeforeSteps() {
+        open("汚濁負荷量")
+        ui {
+            inputs[1].setText("100")
+            for (value in listOf("60000", "200")) {
+                inputs.first().setText(value)
+                calculate()
+                val lines = widgets<TextView>()
+                val warnings = lines.filter { it.text.startsWith("入力値と単位") }
+                if (value == "200") check(warnings.isEmpty())
+                else check(lines.indexOf(warnings.single()) in (lines.indexOf(line("結果")) + 1) until lines.indexOf(line("途中式")))
+            }
+        }
+    }
 }

@@ -391,6 +391,11 @@ class CalculatorActivity : Activity() {
             }, 6)
             append(body(getString(Notice.REFERENCE_VALUES.text), color = MUTED_INK), 8)
         }, 16)
+        if (result.warnings.isNotEmpty()) {
+            results.append(heading(R.string.warning, 17f), 10)
+            result.warnings.forEach { results.append(body(text.warning(content, it)), 6) }
+            results.append(body(getString(R.string.warning_scope), color = MUTED_INK), 6)
+        }
         results.append(heading(R.string.steps), 20)
         text.steps(content, inputState(), result).forEach { results.append(body(it), 6) }
         if (content.ranges.isNotEmpty()) {
@@ -398,13 +403,8 @@ class CalculatorActivity : Activity() {
             content.ranges.forEach { results.append(body(getString(it)), 6) }
         }
         val notices = result.notices.filterNot { it == Notice.REFERENCE_VALUES }
-        if (notices.isNotEmpty() || result.warnings.isNotEmpty()) results.append(heading(R.string.notice), 20)
+        if (notices.isNotEmpty()) results.append(heading(R.string.notice), 20)
         notices.forEach { results.append(body(getString(it.text)), 6) }
-        if (result.warnings.isNotEmpty()) {
-            results.append(heading(R.string.warning, 17f), 10)
-            result.warnings.forEach { results.append(body(text.warning(content, it)), 6) }
-            results.append(body(getString(R.string.warning_scope), color = MUTED_INK), 6)
-        }
         results.append(action(R.string.share) { share(result) }, 12)
     }
 
