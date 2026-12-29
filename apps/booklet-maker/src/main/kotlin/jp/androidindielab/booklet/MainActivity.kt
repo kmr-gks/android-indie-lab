@@ -79,7 +79,14 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         @Suppress("DEPRECATION")
-        session = lastNonConfigurationInstance as? BookletSession ?: BookletSession(applicationContext)
+        val retained = lastNonConfigurationInstance as? BookletSession
+        if (state == null && retained == null && !isTaskRoot &&
+            intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        ) {
+            finish()
+            return
+        }
+        session = retained ?: BookletSession(applicationContext)
         detailed = state?.getBoolean("details") ?: false
         compactOrder = state?.getBoolean("compactOrder") ?: false
         scroll = ScrollView(this).apply {
@@ -158,6 +165,10 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (!::session.isInitialized) {
+            super.onDestroy()
+            return
+        }
         session.onChange = null
         session.onShare = null
         if (!isChangingConfigurations) session.close()
