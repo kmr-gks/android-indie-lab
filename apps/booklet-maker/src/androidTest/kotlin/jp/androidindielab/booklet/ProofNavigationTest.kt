@@ -30,6 +30,9 @@ class ProofNavigationTest {
             val backCover = "最後のページを裏表紙にする"
             instrumentation.runOnMainSync {
                 val setting = find(root, backCover) as CheckBox
+                val bars = allViews(root).filterIsInstance<android.widget.SeekBar>().toList()
+                assertEquals(2, bars.size)
+                bars.forEach { assertTrue(it.height >= 48 * it.resources.displayMetrics.density) }
                 assertTrue(setting.requestFocus())
                 setting.performClick()
             }

@@ -895,7 +895,7 @@ class MainActivity : Activity() {
             })
         }
         settingViews[label] = slider
-        root.addView(slider, LinearLayout.LayoutParams(-1, -2))
+        root.addView(slider, LinearLayout.LayoutParams(-1, dp(48)))
     }
 
     private fun check(label: String, checked: Boolean, disabled: Boolean, action: (Boolean) -> Unit) {
