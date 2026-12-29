@@ -62,14 +62,14 @@ internal val theory = listOf(
         errors = """
         C_1*V/(C_1+C_2)|容量の比を逆にした。
         V/2|異なる容量でも電圧が等分されると考えた。
-        V|加えた電圧がすべて1に掛かると考えた。
+        V|加えた電圧がすべてコンデンサ1に掛かると考えた。
         V*C_1/C_2|容量の比だけで分圧し、容量の和を使わなかった。
         """,
         conversion = "容量同士は同じ単位なのでμFのまま比を取る。",
         note = "直列の2個に蓄えられる電荷の大きさは等しく、容量が小さい側の電圧が高い。",
         formula = "V_1 = C_2 × V ÷ (C_1 + C_2)",
         substitution = "V_1 = {C_2} × {V} ÷ ({C_1} + {C_2})",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T04", Subject.THEORY, "静電気", "静電エネルギー",
@@ -86,11 +86,11 @@ internal val theory = listOf(
         2*W|½を掛けなかった。
         W/V|電圧を2乗しなかった。
         """,
-        conversion = "1 μF = 10⁻⁶ F、1 J = 1,000 mJ。積算で容量の数値を1,000で割る。",
+        conversion = "1 μF = 10⁻⁶ F、1 J = 1,000 mJ。容量をμFのまま使う場合は、CV² ÷ 2 の数値を1,000で割るとmJになる。",
         note = "充電中の電圧は0から最終値まで変化するため、電荷と最終電圧の積の半分になる。",
         formula = "W = CV² ÷ 2",
         substitution = "W = {C/1e6} × {V}² ÷ 2 [J]",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T05", Subject.THEORY, "磁気", "平行な直線電流間の力",
@@ -100,7 +100,7 @@ internal val theory = listOf(
         I_2|導線2の電流|A|30 36 40 48
         r|導線間隔|cm|4 5 8 10
         """,
-        answer = "一方の導線1 m当たりの力",
+        answer = "導線1本の長さ1 m当たりに働く力",
         steps = """
         F|mN/m|0.0002*I_1*I_2/(r/100)
         """,
@@ -114,7 +114,7 @@ internal val theory = listOf(
         note = "電流が同方向なら引力、反対方向なら斥力。同じ大きさの力が各導線に働く。",
         formula = "F = 2×10⁻⁷ × I_1 × I_2 ÷ r",
         substitution = "F = 2×10⁻⁷ × {I_1} × {I_2} ÷ {r/100} [N/m]",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T06", Subject.THEORY, "直流回路", "直並列回路の枝電流",
@@ -306,10 +306,10 @@ internal val theory = listOf(
         V^2/R|抵抗だけに電源電圧が掛かると考えた。
         (V/(R+X))^2*R|抵抗とリアクタンスを単純に足して電流を出した。
         """,
-        note = "消費するのは抵抗だけ。有効電力は I²R でも求められる。",
+        note = "消費するのは抵抗だけ。電流を代入すれば、有効電力は V²R ÷ (R² + X²) でも求められる。",
         formula = "I = V ÷ √(R² + X²)\nP = I²R",
         substitution = "I = {V} ÷ √({R}² + {X}²)\nP = I² × {R}",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-T14", Subject.THEORY, "三相交流", "Y結線の線電流",

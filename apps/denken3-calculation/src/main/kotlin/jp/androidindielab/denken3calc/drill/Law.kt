@@ -39,7 +39,7 @@ internal val law = listOf(
         """,
         errors = """
         1.5*V_n*k|最大使用電圧と公称電圧を同じとした。
-        V_m*k|試験電圧の1.5倍を掛けなかった。
+        V_m*k|最大使用電圧に1.5を掛けなかった。
         V_m*1.25*k|7,000 Vを超える範囲の倍率1.25を適用した。
         V_m*1.5*(3-k)|交流と直流の試験方式を取り違えた。
         V_m*2*k|交流試験電圧の倍率1.5を2にした。
@@ -49,7 +49,7 @@ internal val law = listOf(
         substitution = "V_m = {V_n} × 1.15 ÷ 1.1\nV_t = 1.5 × V_m|V_m = {V_n} × 1.15 ÷ 1.1\nV_t = 2 × 1.5 × V_m",
         gap = 0.035,
         integer = true,
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-L45", Subject.LAW, "電気保安", "絶縁耐力試験の充電容量",

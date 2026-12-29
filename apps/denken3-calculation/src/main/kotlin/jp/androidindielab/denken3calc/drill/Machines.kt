@@ -71,13 +71,13 @@ internal val machines = listOf(
         N_s*(1-s/200)|すべりを半分にして使った。
         N_s*(1-2*s/100)|すべりを2倍の値で使った。
         """,
-        conversion = "1% = 0.01。120は極数を使うための2と minへの換算の60の積。",
+        conversion = "1% = 0.01。120は、極数を極対数に直す2と、秒を分に直す60の積。",
         note = "N_sは同期速度。電動機運転では回転速度が同期速度より低い。",
         formula = "N_s = 120f ÷ p\nN = N_s(1 − s)",
         substitution = "N_s = 120 × {f} ÷ {p}\nN = N_s × (1 − {s/100})",
         gap = 0.01,
         integer = true,
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-M32", Subject.MACHINES, "誘導機", "誘導電動機の二次銅損",

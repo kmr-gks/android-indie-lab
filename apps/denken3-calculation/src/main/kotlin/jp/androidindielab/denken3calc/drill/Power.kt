@@ -277,10 +277,10 @@ internal val power = listOf(
         I/sqrt(2)|実効値をさらに√2で割った。
         """,
         conversion = "1 μF = 10⁻⁶ F、1 kV = 1,000 V。πは3.14で計算してもよい。",
-        note = "1線の等価対地静電容量に線間電圧÷√3を掛ける。",
+        note = "1線の等価対地静電容量に相電圧（線間電圧÷√3）と 2πf を掛ける。",
         formula = "V_p = V ÷ √3\nI = 2πfCV_p",
         substitution = "V_p = {V*1000} ÷ √3\nI = 2 × π × {f} × {C/1e6} × V_p",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-P28", Subject.POWER, "配電", "並行変圧器の負荷分担",
@@ -294,8 +294,8 @@ internal val power = listOf(
         """,
         answer = "変圧器1が受け持つ皮相電力",
         steps = """
-        A_1|kV·A|S_1/z_1
-        A_2|kV·A|S_2/z_2
+        A_1|kV·A/%|S_1/z_1
+        A_2|kV·A/%|S_2/z_2
         L_1|kV·A|S*A_1/(A_1+A_2)
         """,
         errors = """
@@ -308,6 +308,6 @@ internal val power = listOf(
         note = "同じ基準にそろえたインピーダンスに反比例する。自己容量基準なら S_1/z_1 と S_2/z_2 の比で分ける。",
         formula = "A_1 = S_1/z_1、A_2 = S_2/z_2\nL_1 = S × A_1 ÷ (A_1 + A_2)",
         substitution = "A_1 = {S_1} ÷ {z_1}、A_2 = {S_2} ÷ {z_2}\nL_1 = {S} × A_1 ÷ (A_1 + A_2)",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
 )
