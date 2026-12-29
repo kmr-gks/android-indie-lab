@@ -10,6 +10,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,6 +19,41 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ProofNavigationTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @Test fun instructionsKeepTextScaleAndScrollOnRecreation() {
+        val context = instrumentation.targetContext
+        var activity = instrumentation.startActivitySync(
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        fun instructions(): android.widget.ScrollView? {
+            val field = MainActivity::class.java.getDeclaredField("dialogs").apply { isAccessible = true }
+            val dialog = (field.get(activity) as Map<*, *>).keys.firstOrNull() as? android.app.AlertDialog
+            return dialog?.window?.decorView?.findViewWithTag("dialogScroll")
+        }
+        try {
+            click(activity.window.decorView, "見本で試す")
+            click(activity.window.decorView, "印刷と折り方")
+            instrumentation.await { (instructions()?.height ?: 0) > 0 }
+            var offset = 0
+            val original = activity
+            instrumentation.runOnMainSync {
+                val scroll = checkNotNull(instructions())
+                val title = allViews(scroll.rootView).filterIsInstance<TextView>().first { it.text == "印刷と折り方" }
+                assertEquals(activity.resources.configuration.fontScale, title.resources.configuration.fontScale, 0.01f)
+                scroll.scrollTo(0, 100)
+                offset = scroll.scrollY
+                original.recreate()
+            }
+            instrumentation.await {
+                val resumed = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                activity = resumed.firstOrNull { it is MainActivity && it !== original } ?: return@await false
+                instructions()?.let { it.height > 0 && it.scrollY == offset } == true
+            }
+        } finally {
+            instrumentation.runOnMainSync { activity.finish() }
+        }
+    }
+
 
     @Test fun rapidTurnsKeepControlsAndFocusAndRenderOnlyTheLastSelection() {
         instrumentation.setInTouchMode(false)

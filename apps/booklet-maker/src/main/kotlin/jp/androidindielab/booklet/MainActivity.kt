@@ -164,6 +164,11 @@ class MainActivity : Activity() {
         ViewCompat.requestApplyInsets(container)
         session.onChange = ::paint
         paint()
+        if (retained != null && state != null) {
+            repeat(state.getInt("dialogCount")) { index ->
+                state.getBundle("dialog$index")?.let(::restoreDialog)
+            }
+        }
         val offset = state?.getInt("scroll") ?: 0
         if (session.screen != Screen.HOME) scroll.post { scroll.scrollTo(0, offset) }
     }
@@ -195,6 +200,8 @@ class MainActivity : Activity() {
         outState.putBoolean("details", detailed)
         outState.putInt("settingsOffset", settingsOffset)
         outState.putInt("scroll", scroll.scrollY)
+        outState.putInt("dialogCount", dialogs.size)
+        dialogs.values.forEachIndexed { index, save -> outState.putBundle("dialog$index", save()) }
         super.onSaveInstanceState(outState)
     }
 
@@ -204,6 +211,8 @@ class MainActivity : Activity() {
             return
         }
         if (Build.VERSION.SDK_INT >= 33) updateBackCallback(false)
+        dialogs.keys.toList().asReversed().forEach { it.dismiss() }
+        dialogs.clear()
         session.onChange = null
         session.onShare = null
         if (!isChangingConfigurations) session.close()
@@ -269,6 +278,37 @@ class MainActivity : Activity() {
         }
     }
 
+    private val dialogs = linkedMapOf<AlertDialog, () -> Bundle>()
+
+    private fun AlertDialog.Builder.present(key: String, save: Bundle.() -> Unit = {}): AlertDialog {
+        val dialog = show()
+        dialogs[dialog] = { Bundle().apply { putString("key", key); save() } }
+        dialog.setOnDismissListener { dialogs.remove(dialog) }
+        return dialog
+    }
+
+    private fun restoreDialog(state: Bundle) {
+        val key = state.getString("key") ?: return
+        when (key) {
+            "印刷と折り方" -> instructions()
+            "ライセンス" -> licenses()
+            "読み込めなかった画像" -> dialog(key) { session.imageIssues.forEach { text(it) } }
+            "home" -> returnHome()
+            "move" -> {
+                val row = state.getInt("row")
+                if (row in session.images.indices) {
+                    moveDialog(PageFocus(row, 3, state.getBoolean("keyboard"), state.getBoolean("accessibility")),
+                        session.images.size, state.getString("number").orEmpty())
+                }
+            }
+            "message" -> showMessage(state.getString("body").orEmpty())
+            else -> if (key.startsWith("license/")) license(key.removePrefix("license/"))
+                else settingViews[key]?.performClick()
+        }
+        val content = dialogs.keys.lastOrNull()?.window?.decorView?.findViewWithTag<ScrollView>("dialogScroll")
+        content?.post { content.scrollTo(0, state.getInt("offset")) }
+    }
+
     @SuppressLint("AppBundleLocaleChanges") // Only selects Japanese glyphs for framework widgets.
     private fun dialogBuilder(): AlertDialog.Builder {
         val localized = android.view.ContextThemeWrapper(this, R.style.BookletTheme)
@@ -290,10 +330,14 @@ class MainActivity : Activity() {
             val message = if (request == OPEN_IMAGES || request == ADD_IMAGES)
                 "画像を選べるアプリが見つかりません。"
             else "PDFを扱えるアプリが見つかりません。"
-            dialogBuilder().setMessage(message)
-                .setPositiveButton("閉じる", null).show()
+            showMessage(message)
             return false
         }
+    }
+
+    private fun showMessage(message: String) {
+        dialogBuilder().setMessage(message).setPositiveButton("閉じる", null)
+            .present("message") { putString("body", message) }
     }
 
     private fun returnHome() {
@@ -301,7 +345,7 @@ class MainActivity : Activity() {
         dialogBuilder().setTitle("ホームに戻りますか？")
             .setMessage("取り込んだ画像と順番を破棄します。元の画像は残ります。")
             .setNegativeButton("キャンセル", null)
-            .setPositiveButton("破棄して戻る") { _, _ -> session.home() }.show()
+            .setPositiveButton("破棄して戻る") { _, _ -> session.home() }.present("home")
     }
 
     private fun pick() {
@@ -488,17 +532,24 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun moveDialog(focus: PageFocus, count: Int) {
+    private fun moveDialog(focus: PageFocus, count: Int, number: String = "") {
         val field = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             textLocale = Locale.JAPAN
+            setText(number)
+            setSelection(number.length)
             hint = "1〜${count}ページ"
         }
         val dialog = dialogBuilder().setTitle("何ページ目へ移動しますか？")
             .setView(column().apply {
                 setPadding(dp(24), 0, dp(24), 0)
                 addView(field)
-            }).setNegativeButton("キャンセル", null).setPositiveButton("移動", null).show()
+            }).setNegativeButton("キャンセル", null).setPositiveButton("移動", null).present("move") {
+                putInt("row", focus.row)
+                putBoolean("keyboard", focus.keyboard)
+                putBoolean("accessibility", focus.accessibility)
+                putString("number", field.text.toString())
+            }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val target = field.text.toString().toIntOrNull()
             if (target == null || target !in 1..count) {
@@ -929,20 +980,26 @@ class MainActivity : Activity() {
         text("このアプリに含まれるライブラリとフォントの著作権表示・ライセンスです。")
         assets.list("licenses").orEmpty().sorted().forEach { entry ->
             val name = entry.substringAfter('_').substringBeforeLast('.')
-            button(name) {
-                dialog(name) { text(assets.open("licenses/$entry").bufferedReader().use { it.readText() }) }
-            }
+            button(name) { license(entry) }
         }
     }
 
-    private fun dialog(title: String, content: () -> Unit) {
+    private fun license(entry: String) {
+        dialog(entry.substringAfter('_').substringBeforeLast('.'), "license/$entry") {
+            text(assets.open("licenses/$entry").bufferedReader().use { it.readText() })
+        }
+    }
+
+    private fun dialog(title: String, key: String = title, content: () -> Unit) {
         val old = root
         root = column().apply { setPadding(dp(20), dp(8), dp(20), dp(16)) }
         content()
         val scroller = ScrollView(this)
+        scroller.tag = "dialogScroll"
         scroller.addView(root)
         root = old
-        dialogBuilder().setTitle(title).setView(scroller).setPositiveButton("閉じる", null).show()
+        dialogBuilder().setTitle(title).setView(scroller).setPositiveButton("閉じる", null)
+            .present(key) { putInt("offset", scroller.scrollY) }
     }
 
     private fun margin(label: String, value: Int, disabled: Boolean, update: (Int) -> Unit) {
@@ -1002,7 +1059,7 @@ class MainActivity : Activity() {
             ) { picker, index ->
                 picker.dismiss()
                 action(values[index])
-            }.setNegativeButton("閉じる", null).show()
+            }.setNegativeButton("閉じる", null).present(label)
             dialog.listView.minimumHeight = dp(48)
         }.also { settingViews[label] = it }
     }
