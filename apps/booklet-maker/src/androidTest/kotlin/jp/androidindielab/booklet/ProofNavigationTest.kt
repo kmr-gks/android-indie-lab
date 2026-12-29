@@ -69,7 +69,10 @@ class ProofNavigationTest {
                 val setting = find(root, backCover) as CheckBox
                 val bars = allViews(root).filterIsInstance<android.widget.SeekBar>().toList()
                 assertEquals(2, bars.size)
-                bars.forEach { assertTrue(it.height >= 48 * it.resources.displayMetrics.density) }
+                bars.forEach {
+                    assertTrue(it.height >= 48 * it.resources.displayMetrics.density)
+                    assertEquals("${it.progress} mm", androidx.core.view.ViewCompat.getStateDescription(it))
+                }
                 assertTrue(setting.requestFocus())
                 setting.performClick()
             }
@@ -88,6 +91,7 @@ class ProofNavigationTest {
                 assertNotNull(find(root, "表紙　1ページ　1 / 5"))
                 val next = find(root, "次へ") as Button
                 val previous = find(root, "前へ") as Button
+                assertEquals("この前のページはありません", androidx.core.view.ViewCompat.getStateDescription(previous))
                 val preview = allViews(root).filterIsInstance<ImageView>().first { it.contentDescription == "表紙　1ページ" }
                 val height = preview.height
                 assertTrue(height > 0)

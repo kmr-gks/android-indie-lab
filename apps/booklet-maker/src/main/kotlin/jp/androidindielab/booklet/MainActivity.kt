@@ -283,7 +283,14 @@ class MainActivity : Activity() {
     private fun AlertDialog.Builder.present(key: String, save: Bundle.() -> Unit = {}): AlertDialog {
         val dialog = show()
         dialogs[dialog] = { Bundle().apply { putString("key", key); save() } }
-        dialog.setOnDismissListener { dialogs.remove(dialog) }
+        dialog.setOnDismissListener {
+            dialogs.remove(dialog)
+            val focus = settingFocus
+            if (focus?.key == key && !isDestroyed) {
+                settingFocus = null
+                scroll.post { restoreSettingFocus(focus) }
+            }
+        }
         return dialog
     }
 
@@ -494,15 +501,16 @@ class MainActivity : Activity() {
             val lower = progress?.bottom?.plus(dp(60)) ?: 0
             scroll.scrollTo(0, maxOf(offset, lower - scroll.height))
             settingFocus?.let { focus ->
-                settingViews[focus.key]?.let { view ->
-                    if (focus.keyboard) view.requestFocus()
-                    if (focus.accessibility) view.performAccessibilityAction(
-                        AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null,
-                    )
-                }
+                restoreSettingFocus(focus)
                 settingFocus = null
             }
         }
+    }
+
+    private fun restoreSettingFocus(focus: SettingFocus) {
+        val view = settingViews[focus.key] ?: return
+        if (focus.keyboard) view.requestFocus()
+        if (focus.accessibility) view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
     }
 
     private fun rememberFocus(key: String) {
@@ -935,7 +943,11 @@ class MainActivity : Activity() {
         for ((button, available) in listOf(views.previous to (index > 0), views.next to (index + 1 < count))) {
             button.isEnabled = canTurnPage()
             button.alpha = if (available && canTurnPage()) 1f else 0.54f
-            ViewCompat.setStateDescription(button, if (available) null else "この先のページはありません")
+            ViewCompat.setStateDescription(button, when {
+                available -> null
+                button === views.previous -> "この前のページはありません"
+                else -> "この先のページはありません"
+            })
         }
         val cancel = session.canCancelSave || session.operation == Operation.SHARE
         if (cancel != (views.cancel.visibility == View.VISIBLE)) {
@@ -1010,6 +1022,7 @@ class MainActivity : Activity() {
             minimumHeight = dp(48)
             isEnabled = !disabled
             contentDescription = "$label、0〜20 mm"
+            ViewCompat.setStateDescription(this, "$value mm")
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 private var dragging = false
                 override fun onStartTrackingTouch(bar: SeekBar) { dragging = true }
@@ -1019,6 +1032,7 @@ class MainActivity : Activity() {
                     update(bar.progress)
                 }
                 override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                    ViewCompat.setStateDescription(bar, "$progress mm")
                     display.text = "$label　$progress mm"
                     if (fromUser && !dragging) {
                         rememberFocus(label)
@@ -1054,6 +1068,8 @@ class MainActivity : Activity() {
     ) {
         button("$label　${describe(selected)}　▾", disabled) {
             rememberFocus(label)
+            val accessibility = getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+            if (accessibility.isTouchExplorationEnabled) settingFocus = settingFocus?.copy(accessibility = true)
             val dialog = dialogBuilder().setTitle(label).setSingleChoiceItems(
                 values.map(describe).toTypedArray(), values.indexOf(selected),
             ) { picker, index ->
