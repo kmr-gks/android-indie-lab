@@ -96,4 +96,36 @@ class CalculatorScreenTest {
     @Test fun singleCalculator() = doubleOpen("薬品注入量")
 
     @Test fun singleReference() = doubleOpen("計算の根拠")
+
+    @Test fun errorsIncludeTheFieldAndBasisLabel() {
+        open("薬品注入量")
+        for (basis in listOf(false, true)) {
+            ui {
+                if (basis) inputs.first().setText("20")
+                scroll.scrollTo(0, 10000)
+            }
+            ui { calculate() }
+            await {
+                val group = line(if (basis) "注入率の基準を" else "値を入力").parent as View
+                val rect = Rect()
+                group.getGlobalVisibleRect(rect) && rect.height() == group.height
+            }
+        }
+    }
+
+    @Test fun keyboardLeavesRoomForLastField() {
+        open("薬品注入量")
+        await { screen.hasWindowFocus() }
+        ui {
+            inputs.last().requestFocus()
+            screen.getSystemService(InputMethodManager::class.java).showSoftInput(inputs.last(), 0)
+        }
+        await {
+            val visible = Rect()
+            scroll.getWindowVisibleDisplayFrame(visible)
+            val input = Rect()
+            inputs.last().getGlobalVisibleRect(input) && input.height() == inputs.last().height &&
+                scroll.paddingBottom == 0 && input.bottom <= visible.bottom
+        }
+    }
 }

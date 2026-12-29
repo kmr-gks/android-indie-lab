@@ -27,6 +27,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.FrameLayout
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -133,12 +134,13 @@ class CalculatorActivity : Activity() {
         ScreenState(inputState(), calculation, calculatedAt, scroll.scrollY)
 
     private fun fitCalculatorScreen() {
+        val frame = FrameLayout(this).apply { addView(scroll) }
         if (Build.VERSION.SDK_INT >= 30) {
             if (Build.VERSION.SDK_INT < 35) {
                 @Suppress("DEPRECATION")
                 window.setDecorFitsSystemWindows(false)
             }
-            scroll.setOnApplyWindowInsetsListener { view, insets ->
+            frame.setOnApplyWindowInsetsListener { view, insets ->
                 val safe = insets.getInsets(
                     WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime(),
                 )
@@ -146,7 +148,7 @@ class CalculatorActivity : Activity() {
                 insets
             }
         }
-        setContentView(scroll)
+        setContentView(frame)
         scroll.requestApplyInsets()
     }
 
@@ -340,7 +342,10 @@ class CalculatorActivity : Activity() {
             is CalculationResult.Invalid -> {
                 showErrors(result)
                 val first = errors.values.first { it.visibility == View.VISIBLE }
-                first.post { first.requestRectangleOnScreen(Rect(0, 0, first.width, first.height)) }
+                val group = first.parent as View
+                group.post {
+                    group.requestRectangleOnScreen(Rect(0, 0, group.width, group.height), true)
+                }
             }
             is CalculationResult.Success -> {
                 calculatedAt = System.currentTimeMillis()
