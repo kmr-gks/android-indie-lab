@@ -359,7 +359,7 @@ internal val theory = listOf(
     ),
     template(
         "D3-T16", Subject.THEORY, "三相交流", "二電力計法の無効電力",
-        "平衡した遅れ負荷を二電力計法で測定した。無効電力が √3(W_1 − W_2) で正になる向きで接続し、次の指示を得た。",
+        "平衡した遅れ負荷を二電力計法で測定した。遅れ力率のとき電力計1の指示が大きくなる向きに接続し、次の指示を得た。",
         given = """
         W_1|電力計1の指示|kW|12 15 18 20
         W_2|電力計2の指示|kW|2 3 4 5 6 7 8 9
@@ -379,6 +379,6 @@ internal val theory = listOf(
         note = "和は三相の有効電力。無効電力を指示の差から求める式は平衡負荷に使う。",
         formula = "Q = √3(W_1 − W_2)",
         substitution = "Q = √3 × ({W_1} − {W_2})",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
 )
