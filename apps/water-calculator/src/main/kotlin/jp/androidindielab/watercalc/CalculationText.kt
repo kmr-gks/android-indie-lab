@@ -80,6 +80,7 @@ internal class CalculationText(private val resources: TextResources) {
     fun warning(content: CalculationContent, warning: InputWarning): String {
         val field = content.calculator.fields.first { it.key == warning.field }
         val template = when (warning.kind) {
+            WarningKind.STOCK_ABOVE_RANGE -> R.string.warning_stock
             WarningKind.MLSS_OUTSIDE_RANGE -> R.string.warning_mlss
             WarningKind.CONCENTRATION_ABOVE_RANGE -> R.string.warning_concentration
             WarningKind.DENSITY_OUTSIDE_RANGE -> R.string.warning_density

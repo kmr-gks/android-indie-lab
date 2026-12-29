@@ -28,6 +28,7 @@
     <string name="notice">注意</string>
     <string name="warning">入力値と単位を確認してください</string>
     <string name="warning_scope">この範囲はアプリの入力確認用です。水質や運転の基準ではありません。</string>
+    <string name="warning_stock">%1$s %2$s（入力確認の上限は2,000,000 mg/L）</string>
     <string name="warning_mlss">%1$s %2$s（入力確認の目安は500〜20,000 mg/L）</string>
     <string name="warning_concentration">%1$s %2$s（入力確認の上限は50,000 mg/L）</string>
     <string name="warning_density">%1$s %2$s（入力確認の目安は0.8〜2.0）</string>

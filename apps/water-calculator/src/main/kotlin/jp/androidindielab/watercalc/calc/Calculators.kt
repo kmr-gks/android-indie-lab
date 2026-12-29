@@ -125,7 +125,7 @@ object Calculators {
         val stock = values.getValue(STOCK)
         val stockMg = if (stock.unit == MASS_PERCENT) {
             step(STOCK_IN_MG_PER_L, MG_PER_L, listOf(stock, Amount(tenThousand), density()))
-        } else inMgPerL(stock)
+        } else stockConcentration(stock)
         val target = values.getValue(TARGET)
         if (stockMg.ratio.compareTo(target.quantity().value) <= 0) {
             CalculationResult.Invalid(
@@ -250,6 +250,14 @@ private class Trace(val state: InputState, val values: Map<String, Amount>) {
         val relation = if (exactDisplay) Relation.EQUAL else Relation.APPROXIMATE
         steps += Step(kind, top, bottom, quantity, relation)
         return result
+    }
+
+    fun stockConcentration(stock: Amount): Amount {
+        val concentration = inMgPerL(stock)
+        if (concentration.ratio.compareTo(BigDecimal("2000000")) > 0) {
+            warnings += InputWarning(WarningKind.STOCK_ABOVE_RANGE, "stock", concentration.quantity())
+        }
+        return concentration
     }
 
     fun wastewaterConcentration(key: String): Amount {

@@ -38,7 +38,7 @@ enum class InputErrorKind {
 
 data class InputError(val kind: InputErrorKind, val limit: BigDecimal? = null)
 
-enum class WarningKind { MLSS_OUTSIDE_RANGE, CONCENTRATION_ABOVE_RANGE, DENSITY_OUTSIDE_RANGE }
+enum class WarningKind { STOCK_ABOVE_RANGE, MLSS_OUTSIDE_RANGE, CONCENTRATION_ABOVE_RANGE, DENSITY_OUTSIDE_RANGE }
 
 data class InputWarning(val kind: WarningKind, val field: String, val quantity: Quantity)
 

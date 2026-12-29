@@ -20,6 +20,17 @@ import org.w3c.dom.Element
 class CalculationTextTest {
     private val text = CalculationText(resources)
 
+    @Test fun stockLimitIsExclusiveInBothUnits() {
+        val content = content("dilution")
+        for ((unit, limit) in listOf(MeasureUnit.G_PER_L to 2000, MeasureUnit.MG_PER_L to 2000000)) {
+            for (stock in limit..limit + 1) {
+                val state = InputState(mapOf("stock" to "$stock", "target" to "1", "volume" to "1"), mapOf("stock" to unit))
+                val shared = text.share(content, state, success(content, state), "12:00")
+                assertEquals(stock > limit, shared.contains("入力確認の上限は2,000,000 mg/L"))
+            }
+        }
+    }
+
     @Test fun dilutedProductUsesItsMassFractionInTheInjectedSolution() {
         val content = content("chemical_dose")
         val product = InputState(
