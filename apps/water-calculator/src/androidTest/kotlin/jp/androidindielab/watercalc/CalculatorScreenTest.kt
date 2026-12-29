@@ -128,4 +128,13 @@ class CalculatorScreenTest {
                 scroll.paddingBottom == 0 && input.bottom <= visible.bottom
         }
     }
+
+    @Test fun headingsRemainSeparate() {
+        open("汚濁負荷量")
+        ui {
+            check(!scroll.getChildAt(0).isFocusable)
+            check(screen.currentFocus?.importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_NO)
+            check(line("濃度").labelFor == inputs.first().id)
+        }
+    }
 }

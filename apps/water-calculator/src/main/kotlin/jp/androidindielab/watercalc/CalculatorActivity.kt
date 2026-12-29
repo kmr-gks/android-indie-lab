@@ -63,6 +63,7 @@ class CalculatorActivity : Activity() {
     private lateinit var preferences: UnitPreferences
     private lateinit var scroll: ScrollView
     private lateinit var results: LinearLayout
+    private lateinit var focusTarget: View
     private lateinit var form: LinearLayout
     private val text = CalculationText { id, arguments ->
         if (arguments.isEmpty()) getString(id) else getString(id, *arguments)
@@ -97,7 +98,11 @@ class CalculatorActivity : Activity() {
         basis = retained?.inputs?.doseBasis
 
         form = column(20).apply {
-            isFocusableInTouchMode = true
+            focusTarget = View(this@CalculatorActivity).apply {
+                isFocusableInTouchMode = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            addView(focusTarget, 1, 1)
             append(backButton())
             append(heading(content.name, 26f), 8)
             append(body(getString(content.description)), 8)
@@ -114,7 +119,7 @@ class CalculatorActivity : Activity() {
         form.append(action(R.string.clear, handler = ::clear), 12)
         scroll = pageScroll().apply { addView(form) }
         fitCalculatorScreen()
-        form.requestFocus()
+        focusTarget.requestFocus()
         refreshFields()
 
         if (retained != null) {
@@ -426,7 +431,7 @@ class CalculatorActivity : Activity() {
 
     private fun hideKeyboard() {
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(scroll.windowToken, 0)
-        form.requestFocus()
+        focusTarget.requestFocus()
     }
 
     companion object {
