@@ -93,6 +93,18 @@ class BookletSessionTest {
         assertTrue(session.error.orEmpty().contains("保存できませんでした"))
     }
 
+    @Test fun failedReplacementKeepsOriginal() = withSession { session ->
+        instrumentation.runOnMainSync { session.open(null) }
+        instrumentation.await { session.screen == Screen.SETTINGS }
+        val original = session.manuscript!!
+        val uri = instrumentation.testDocument("bad-image", byteArrayOf(1))
+        instrumentation.runOnMainSync { session.open(uri) }
+        instrumentation.await { session.busy == null }
+        assertSame(original, session.manuscript)
+        assertTrue(original.file.exists())
+        assertEquals(Screen.SETTINGS, session.screen)
+    }
+
     private fun awaitPage(session: BookletSession) {
         instrumentation.await { session.busy == null && session.bitmap != null }
         instrumentation.runOnMainSync {

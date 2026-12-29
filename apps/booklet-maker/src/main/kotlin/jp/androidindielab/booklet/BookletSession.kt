@@ -100,8 +100,6 @@ internal class BookletSession(private val context: Context) {
     private fun changed() = onChange?.invoke()
 
     fun open(uri: Uri?) {
-        clearFiles()
-        screen = Screen.HOME
         val binding = options.binding
         run(Operation.OPEN, discard = { it.file.delete() }, work = {
             if (!working.isDirectory && !working.mkdirs()) throw IOException()
@@ -123,6 +121,7 @@ internal class BookletSession(private val context: Context) {
                 throw failure
             }
         }) {
+            clearFiles()
             manuscript = it
             screen = Screen.SETTINGS
         }
@@ -232,6 +231,7 @@ internal class BookletSession(private val context: Context) {
                     throw failure
                 }
             }) {
+            clearFiles()
             manuscript = it
             screen = Screen.SETTINGS
         }
