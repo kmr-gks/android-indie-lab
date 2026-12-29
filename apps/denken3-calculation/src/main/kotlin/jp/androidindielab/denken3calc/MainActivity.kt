@@ -3,11 +3,16 @@ package jp.androidindielab.denken3calc
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -44,8 +49,11 @@ class MainActivity : Activity() {
     private lateinit var store: ProgressStore
     private var page = Page.HOME
     private var quizReturn = Page.HOME
+    private var quizReturnY = 0
     private var subject = Subject.THEORY
     private var session: Session? = null
+    private var reviewIndex = -1
+    private var resultY = 0
     private var calculator = Calculator()
     private var calculatorOpen = false
     private var scroll: ScrollView? = null
@@ -54,11 +62,20 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && !isTaskRoot &&
+            intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        ) {
+            finish()
+            return
+        }
         store = ProgressStore(getSharedPreferences("study", MODE_PRIVATE))
         page = parsePage(savedInstanceState?.getString("page"))
         quizReturn = parsePage(savedInstanceState?.getString("quizReturn"))
+        quizReturnY = savedInstanceState?.getInt("quizReturnY") ?: 0
         subject = Subject.entries.firstOrNull { it.name == savedInstanceState?.getString("subject") } ?: Subject.THEORY
         session = Session.restore(savedInstanceState?.getBundle("session"), allowed.keys)
+        reviewIndex = savedInstanceState?.getInt("reviewIndex", -1) ?: -1
+        resultY = savedInstanceState?.getInt("resultY") ?: 0
         calculator = Calculator.restore(savedInstanceState?.getStringArrayList("calculator"))
         calculatorOpen = savedInstanceState?.getBoolean("calculatorOpen") ?: false
         if (page == Page.QUIZ && session == null) page = Page.HOME
@@ -69,8 +86,11 @@ class MainActivity : Activity() {
         super.onSaveInstanceState(outState)
         outState.putString("page", page.name)
         outState.putString("quizReturn", quizReturn.name)
+        outState.putInt("quizReturnY", quizReturnY)
         outState.putString("subject", subject.name)
         outState.putBundle("session", session?.save())
+        outState.putInt("reviewIndex", reviewIndex)
+        outState.putInt("resultY", resultY)
         outState.putStringArrayList("calculator", calculator.save())
         outState.putBoolean("calculatorOpen", calculatorOpen)
         outState.putInt("scroll", scroll?.scrollY ?: 0)
@@ -85,6 +105,11 @@ class MainActivity : Activity() {
     }
 
     private fun goBack() {
+        if (page == Page.QUIZ && reviewIndex >= 0) {
+            reviewIndex = -1
+            render(resultY)
+            return
+        }
         val drill = session
         if (page == Page.QUIZ && drill != null && drill.mode != Mode.SINGLE &&
             !drill.finished && drill.scores.any { it != 0 }
@@ -120,16 +145,36 @@ class MainActivity : Activity() {
     private fun parsePage(name: String?) = Page.entries.firstOrNull { it.name == name } ?: Page.HOME
 
     private fun navigate(to: Page) {
+        val y = if (page == Page.QUIZ && to == quizReturn) quizReturnY else 0
         if (to != Page.QUIZ) session = null
         page = to
-        render()
+        render(y)
     }
 
-    private fun render(y: Int = 0, calculatorY: Int = 0) {
+    private fun render(
+        y: Int = 0,
+        calculatorY: Int = 0,
+        focusTag: String? = null,
+        keyboard: Boolean = false,
+    ) {
         updateBackCallback()
         calculatorScroll = null
         if (page == Page.QUIZ && session?.finished == false) {
             showQuestion(checkNotNull(session), y, calculatorY)
+            val root = window.decorView
+            if (focusTag != null) root.post {
+                val target = root.findViewWithTag<View>(focusTag) ?: return@post
+                if (keyboard && !target.isInTouchMode) {
+                    target.isFocusable = true
+                    target.requestFocus()
+                }
+                val accessibility = getSystemService(AccessibilityManager::class.java)
+                if (accessibility.isEnabled && accessibility.isTouchExplorationEnabled) {
+                    target.performAccessibilityAction(
+                        AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null,
+                    )
+                }
+            }
             return
         }
         val content = column(10)
@@ -139,11 +184,15 @@ class MainActivity : Activity() {
             Page.REVIEW -> reviewPage(content)
             Page.FORMULAS -> formulaIndex(content)
             Page.FORMULA_SUBJECT -> formulaPage(content)
-            Page.QUIZ -> results(content, checkNotNull(session))
+            Page.QUIZ -> {
+                val drill = checkNotNull(session)
+                if (reviewIndex in drill.keys.indices) reviewAnswer(content, drill) else results(content, drill)
+            }
         }
         val viewport = pageScroll().apply { addView(content) }
         scroll = viewport
         fitGameScreen(viewport, Color.WHITE)
+        protectNewControls(viewport)
         if (y > 0) viewport.post { viewport.scrollTo(0, y) }
     }
 
@@ -233,6 +282,10 @@ class MainActivity : Activity() {
             append(title(template.title, 19f), 12)
             append(label(mathText(template.formula), 17f, ACCENT), 6)
             append(label(mathText(template.symbols), 14f, MUTED), 8)
+            if (template.conversion.isNotEmpty()) {
+                append(title("単位換算", 16f), 10)
+                append(label(mathText(template.conversion), 15f), 4)
+            }
             append(label(mathText(template.note), 15f), 8)
             append(control("この公式の問題を解く") { start(Mode.SINGLE, listOf(template)) }, 6)
         }
@@ -253,7 +306,11 @@ class MainActivity : Activity() {
 
     private fun start(mode: Mode, templates: List<Template>, previous: Map<String, Question> = emptyMap()) {
         if (templates.isEmpty()) return
-        if (page != Page.QUIZ) quizReturn = page
+        if (page != Page.QUIZ) {
+            quizReturn = page
+            quizReturnY = scroll?.scrollY ?: 0
+        }
+        reviewIndex = -1
         session = Session(mode, templates.map {
             val last = store.previousSeed(it.id)?.let(it::generate)
             differentQuestion(it, Random.nextLong(), previous[it.id], last).key
@@ -271,20 +328,38 @@ class MainActivity : Activity() {
         val content = column(10)
         val viewport = pageScroll().apply { addView(content) }
         scroll = viewport
-        val split = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val split = landscape &&
             resources.configuration.screenWidthDp >= 540 && calculatorOpen
         val frame = column()
         val panes = if (split) LinearLayout(this) else StackedQuestionPanes(this)
-        panes.addView(viewport, if (split) LinearLayout.LayoutParams(0, -1, 1.45f)
+        panes.addView(viewport, if (split) LinearLayout.LayoutParams(0, -1, 0.39f)
             else LinearLayout.LayoutParams(-1, 0, 1f))
         frame.addView(panes, LinearLayout.LayoutParams(-1, 0, 1f))
-        frame.append(control(if (calculatorOpen) "電卓を閉じる" else "電卓を開く") {
+        val calculatorToggle = control(if (calculatorOpen) "電卓を閉じる" else "電卓を開く") {
             calculatorOpen = !calculatorOpen
-            render(viewport.scrollY)
-        })
+            render(viewport.scrollY, focusTag = "calculator-toggle", keyboard = !viewport.isInTouchMode)
+        }.apply { tag = "calculator-toggle" }
+        val calculatorControls = LinearLayout(this).apply {
+            addView(calculatorToggle, LinearLayout.LayoutParams(0, -2, 1f))
+            if (calculatorOpen) {
+                addView(control("使い方") {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("電卓の使い方")
+                        .setMessage(
+                            "逆数は 1 ÷ 数 = で求められます。\n" +
+                                "表示中の値の逆数は、続けて ÷ ÷ = = と押します。\n" +
+                                "÷ = だけでは逆数にならず、1 になります。",
+                        )
+                        .setPositiveButton("閉じる", null)
+                        .show().window?.decorView?.useJapaneseGlyphs()
+                })
+            }
+        }
+        frame.append(calculatorControls)
         if (calculatorOpen) {
-            val calculatorPane = calculatorPanel()
-            panes.addView(calculatorPane, if (split) LinearLayout.LayoutParams(0, -1, 1f)
+            val calculatorPane = calculatorPanel(compact = landscape && resources.configuration.screenWidthDp >= 330)
+            panes.addView(calculatorPane, if (split) LinearLayout.LayoutParams(0, -1, 0.61f)
                 else LinearLayout.LayoutParams(-1, -2))
             calculatorScroll?.let { keys -> keys.post { keys.scrollTo(0, calculatorY) } }
         }
@@ -295,7 +370,9 @@ class MainActivity : Activity() {
             drill.retry != null -> "追加練習　${drill.index + 1} / ${drill.keys.size} 問"
             else -> "${drill.index + 1} / ${drill.keys.size} 問"
         }
-        content.append(label("$position　${template.subject.label}・${template.field}", 14f, ACCENT), 4)
+        content.append(label("$position　${template.subject.label}・${template.field}", 14f, ACCENT).apply {
+            tag = "question-start"
+        }, 4)
         content.append(title(template.title, 22f), 8)
         content.append(label(mathText(question.prompt)), 8)
         val answer = drill.answer
@@ -304,16 +381,16 @@ class MainActivity : Activity() {
             val chosen = drill.choice
             if (chosen in question.choices.indices) {
                 val correct = chosen == question.correctIndex
-                if (store.record(drill.token, template.id, question.key.seed, chosen, correct)) {
-                    drill.confirm(chosen, correct)
-                    render(viewport.scrollY, calculatorScroll?.scrollY ?: 0)
-                    scroll?.let { newScroll ->
-                        newScroll.post {
-                            val verdict = newScroll.findViewWithTag<View>("verdict")
-                            if (verdict != null) newScroll.smoothScrollTo(0, verdict.top)
-                        }
+                val recorded = store.record(drill.token, template.id, question.key.seed, chosen, correct)
+                drill.confirm(chosen, correct)
+                render(viewport.scrollY, calculatorScroll?.scrollY ?: 0, focusTag = "verdict")
+                scroll?.let { newScroll ->
+                    newScroll.post {
+                        val verdict = newScroll.findViewWithTag<View>("verdict")
+                        if (verdict != null) newScroll.smoothScrollTo(0, verdict.top)
                     }
-                } else storageError()
+                }
+                if (!recorded) storageError()
             }
         }.apply { isEnabled = drill.choice != -1 }
         for ((index, option) in question.choices.withIndex()) {
@@ -344,22 +421,44 @@ class MainActivity : Activity() {
             }, RadioGroup.LayoutParams(-1, -2))
         }
         content.append(group, 10)
-        if (answer == -1) content.append(submit, 8) else showAnswer(content, drill, template, question)
+        if (answer == -1) {
+            content.append(submit, 8)
+        } else {
+            showAnswer(content, answer, template, question, answer == question.correctIndex)
+            content.append(control("数値を変えてもう一度") { retry(drill, template, question) }, 16)
+        }
+        if (drill.mode != Mode.SINGLE && (answer != -1 || drill.retry != null)) {
+            val next = if (drill.index == drill.keys.lastIndex) "結果を見る" else "次の問題"
+            content.append(control(next, primary = true) {
+                drill.index++
+                drill.retry = null
+                drill.attempt = 0
+                drill.choice = -1
+                drill.answer = -1
+                render(calculatorY = calculatorScroll?.scrollY ?: 0,
+                    focusTag = "question-start", keyboard = !viewport.isInTouchMode)
+            }, 5)
+        }
         frame.useJapaneseGlyphs()
         fitGameScreen(frame, Color.WHITE)
+        protectNewControls(frame)
         viewport.post { viewport.scrollTo(0, y) }
     }
 
-    private fun showAnswer(content: LinearLayout, drill: Session, template: Template, question: Question) = with(content) {
-        val correct = drill.answer == question.correctIndex
+    private fun showAnswer(
+        content: LinearLayout,
+        answer: Int,
+        template: Template,
+        question: Question,
+        correct: Boolean,
+    ) = with(content) {
         rule(8)
         append(label(if (correct) "正解" else "不正解", 21f, if (correct) CORRECT else WRONG).apply {
             tag = "verdict"
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }, 8)
         append(label("正答　${question.correctIndex + 1}.　${question.choices[question.correctIndex].display}"), 8)
-        if (!correct) {
-            val reason = question.choices[drill.answer].explanation
+        if (!correct && answer in question.choices.indices) {
+            val reason = question.choices[answer].explanation
                 ?: "よくある誤りには当てはまりません。途中式と比べてみましょう。"
             append(label(mathText("選んだ答え　$reason"), color = WRONG), 8)
         }
@@ -367,25 +466,14 @@ class MainActivity : Activity() {
             append(title(section.substringBefore('\n'), 17f), 13)
             append(label(mathText(section.substringAfter('\n'))), 4)
         }
-        val otherErrors = question.choices.withIndex().filter { it.index != drill.answer && it.value.explanation != null }
+        val otherErrors = question.choices.withIndex().filter { it.index != answer && it.value.explanation != null }
         if (otherErrors.isNotEmpty()) {
             append(title("ほかの選択肢の考え違い", 17f), 16)
             for ((index, option) in otherErrors) {
                 append(label(mathText("${index + 1}.　${option.explanation}"), 15f, MUTED), 5)
             }
         }
-        append(control("数値を変えてもう一度") { retry(drill, template, question) }, 16)
-        if (drill.mode != Mode.SINGLE) {
-            val next = if (drill.index == drill.keys.lastIndex) "結果を見る" else "次の問題"
-            append(control(next, primary = true) {
-                drill.index++
-                drill.retry = null
-                drill.attempt = 0
-                drill.choice = -1
-                drill.answer = -1
-                render()
-            }, 5)
-        }
+        append(label(mathText(template.note), 15f), 12)
     }
 
     private fun retry(drill: Session, template: Template, question: Question) {
@@ -393,7 +481,8 @@ class MainActivity : Activity() {
         drill.attempt++
         drill.choice = -1
         drill.answer = -1
-        render()
+        render(calculatorY = calculatorScroll?.scrollY ?: 0,
+            focusTag = "question-start", keyboard = scroll?.isInTouchMode == false)
     }
 
     private fun results(content: LinearLayout, drill: Session) = with(content) {
@@ -402,7 +491,11 @@ class MainActivity : Activity() {
         for ((index, key) in drill.keys.withIndex()) {
             val template = allowed.getValue(key.templateId)
             val verdict = if (drill.scores[index] == 1) "正解" else "不正解"
-            append(label("${index + 1}.　${template.title}\n$verdict", 16f, if (drill.scores[index] == 1) CORRECT else WRONG), 10)
+            append(row("${index + 1}.　${template.title}\n$verdict") {
+                resultY = scroll?.scrollY ?: 0
+                reviewIndex = index
+                render()
+            }.apply { setTextColor(if (drill.scores[index] == 1) CORRECT else WRONG) }, 10)
         }
         val missed = drill.keys.filterIndexed { index, _ -> drill.scores[index] == -1 }
         if (missed.isNotEmpty()) append(control("間違えた問題をもう一度", primary = true) {
@@ -412,10 +505,41 @@ class MainActivity : Activity() {
         append(control("ホームへ") { navigate(Page.HOME) }, 8)
     }
 
-    private fun calculatorPanel(): LinearLayout {
+    private fun reviewAnswer(content: LinearLayout, drill: Session) = with(content) {
+        val key = drill.keys[reviewIndex]
+        val template = allowed.getValue(key.templateId)
+        val question = template.generate(key.seed)
+        val answer = drill.scoredAnswers[reviewIndex]
+        append(backControl(::goBack))
+        header(this, "${reviewIndex + 1}問目の見直し")
+        append(title(template.title, 22f), 8)
+        append(label(mathText(question.prompt)), 8)
+        val selected = question.choices.getOrNull(answer)
+        append(label(if (selected == null) "選んだ答えは保存されていません。"
+            else "選んだ答え　${answer + 1}.　${selected.display}"), 10)
+        showAnswer(this, answer, template, question, drill.scores[reviewIndex] == 1)
+    }
+
+    private fun calculatorPanel(compact: Boolean): LinearLayout {
         val panel = column(6).apply { background = roundedSurface(TINT, BORDER) }
         val pad = column()
         val display = monoLabel(calculator.display, 27f).apply {
+            tag = "calculator-display"
+            setSingleLine()
+        }
+        val displaySize = display.textSize
+        fun fitDisplay(width: Int) {
+            val available = width - display.compoundPaddingLeft - display.compoundPaddingRight
+            if (available <= 0) return
+            val paint = android.text.TextPaint(display.paint).apply { textSize = displaySize }
+            val measured = paint.measureText(display.text.toString())
+            val size = if (measured > available) displaySize * (available - 1) / measured else displaySize
+            display.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size)
+        }
+        display.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) fitDisplay(right - left)
+        }
+        display.apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
         }
@@ -427,11 +551,17 @@ class MainActivity : Activity() {
         }
         fun update() {
             display.text = calculator.display
+            fitDisplay(display.width)
             memory.visibility = if (calculator.hasMemory) View.VISIBLE else View.GONE
         }
         panel.append(header)
         update()
-        val rows = listOf(
+        val rows = if (compact) listOf(
+            listOf(Key.SEVEN, Key.EIGHT, Key.NINE, Key.DIVIDE, Key.MEMORY_CLEAR, Key.MEMORY_READ),
+            listOf(Key.FOUR, Key.FIVE, Key.SIX, Key.TIMES, Key.MEMORY_MINUS, Key.MEMORY_PLUS),
+            listOf(Key.ONE, Key.TWO, Key.THREE, Key.MINUS, Key.SIGN, Key.ROOT),
+            listOf(Key.ZERO, Key.POINT, Key.EQUALS, Key.PLUS, Key.ALL_CLEAR, Key.CLEAR),
+        ) else listOf(
             listOf(Key.MEMORY_CLEAR, Key.MEMORY_READ, Key.MEMORY_MINUS, Key.MEMORY_PLUS),
             listOf(Key.ALL_CLEAR, Key.CLEAR, Key.SIGN, Key.ROOT),
             listOf(Key.SEVEN, Key.EIGHT, Key.NINE, Key.DIVIDE),
@@ -441,16 +571,18 @@ class MainActivity : Activity() {
         )
         for (keys in rows) {
             val row = LinearLayout(this)
+            val margin = dp(if (compact) 1 else 2)
             for (key in keys) {
                 val button: Button = calculatorKey(key.label, primary = key == Key.EQUALS) {
                     calculator.press(key)
                     update()
                 }.apply {
+                    tag = "calculator-key"
                     contentDescription = key.spoken
                     minWidth = dp(48)
                     minimumWidth = dp(48)
                 }
-                row.addView(button, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
+                row.addView(button, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(margin, margin, margin, margin) })
             }
             pad.append(row)
         }
@@ -461,6 +593,20 @@ class MainActivity : Activity() {
         calculatorScroll = keys
         panel.addView(keys, LinearLayout.LayoutParams(-1, 0, 1f))
         return panel
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun protectNewControls(root: View) {
+        val deadline = SystemClock.uptimeMillis() + 500L
+        fun visit(view: View) {
+            if (view.isClickable && view.tag != "calculator-key") {
+                view.setOnTouchListener { _, event -> event.downTime < deadline }
+            }
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) visit(view.getChildAt(index))
+            }
+        }
+        visit(root)
     }
 
     private fun storageError() {

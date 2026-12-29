@@ -16,6 +16,7 @@ internal class Session(
     var attempt: Int = 0,
     var choice: Int = -1,
     var answer: Int = -1,
+    val scoredAnswers: IntArray = IntArray(keys.size) { -1 },
 ) {
     val finished get() = index == keys.size
     val key get() = retry ?: keys[index]
@@ -23,7 +24,10 @@ internal class Session(
 
     fun confirm(option: Int, correct: Boolean) {
         answer = option
-        if (retry == null) scores[index] = if (correct) 1 else -1
+        if (retry == null) {
+            scores[index] = if (correct) 1 else -1
+            scoredAnswers[index] = option
+        }
     }
 
     fun save() = Bundle().apply {
@@ -32,6 +36,7 @@ internal class Session(
         putStringArrayList("ids", ArrayList(keys.map(QuestionKey::templateId)))
         putLongArray("seeds", keys.map(QuestionKey::seed).toLongArray())
         putIntArray("scores", scores)
+        putIntArray("scoredAnswers", scoredAnswers)
         putInt("index", index)
         putInt("attempt", attempt)
         putInt("choice", choice)
@@ -59,6 +64,8 @@ internal class Session(
                 bundle.getString("identity") ?: return null,
                 scores, index, retryId?.let { QuestionKey(it, bundle.getLong("retrySeed")) },
                 bundle.getInt("attempt"), bundle.getInt("choice", -1), bundle.getInt("answer", -1),
+                bundle.getIntArray("scoredAnswers")?.takeIf { it.size == ids.size }
+                    ?: IntArray(ids.size) { -1 },
             )
         }
     }
