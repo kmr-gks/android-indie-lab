@@ -35,6 +35,7 @@ import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import java.util.BitSet
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -85,8 +86,8 @@ class StudyActivity : Activity() {
             Log.w("StudyActivity", "Could not restore study screen", exception)
             null
         }
-        render()
-        restoredScroll?.let(::restoreScroll)
+        render(savedHistory = savedInstanceState)
+        if (restoredScroll != null && savedInstanceState != null) restoreScroll(restoredScroll, savedInstanceState)
     }
 
     private fun restore(state: Bundle?): Int? {
@@ -100,30 +101,43 @@ class StudyActivity : Activity() {
                 val questionId = state.getString("question") ?: return null
                 val questions = current.forSubject(subject)
                 val restored = SubjectStudy.resume(current.id, questions, history, questionId) ?: return null
-                val scrollY = when (val question = restored.current) {
+                when (val question = restored.current) {
                     is QuestionStudy.Choice -> {
                         if (state.containsKey("blank")) return null
                         question.session.restore(questionId, state.getInt("answer", -1).takeIf { it >= 0 })
                         selectedChoice = state.getInt("choice", -1).takeIf { it in question.question.choices.indices }
-                        null
                     }
                     is QuestionStudy.Blanks -> {
                         val saved = state.getString("blank") ?: return null
                         if (!question.restoreState(saved)) return null
                         restoredBlank = state.getLong("openBlank").takeIf { it > 0 }
-                        state.getInt("blankScroll").coerceAtLeast(0)
                     }
                 }
                 subjectId = subject
                 study = restored
                 screen = Screen.QUESTION
-                return scrollY
             }
         }
-        return null
+        return state.getInt("scroll", state.getInt("blankScroll")).coerceAtLeast(0)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        if (::scroll.isInitialized) outState.putInt("scroll", scroll.scrollY)
+        historyRows?.let { rows ->
+            outState.putLong("newest", newestHistoryId)
+            outState.putInt("displayed", rows.childCount)
+            outState.putByteArray("expanded", expandedRows.toByteArray())
+            val top = scroll.scrollY + scroll.paddingTop - page.top - rows.top
+            if (top >= 0) {
+                for (index in 0 until rows.childCount) {
+                    val row = rows.getChildAt(index)
+                    if (row.bottom <= top) continue
+                    outState.putInt("anchor", index)
+                    outState.putInt("offset", top - row.top)
+                    break
+                }
+            }
+        }
         outState.putString("screen", screen.name)
         outState.putString("qualification", qualification?.id)
         outState.putString("subject", subjectId)
@@ -134,7 +148,6 @@ class StudyActivity : Activity() {
                 is QuestionStudy.Blanks -> {
                     if (activeDialog?.isShowing == true) openBlank?.let { number -> outState.putLong("openBlank", number) }
                     outState.putString("blank", it.saveState())
-                    outState.putInt("blankScroll", scroll.scrollY)
                 }
             }
         }
@@ -196,14 +209,15 @@ class StudyActivity : Activity() {
         render()
     }
 
-    private fun render(revealResult: Boolean = false) {
+    private fun render(revealResult: Boolean = false, savedHistory: Bundle? = null) {
         val switching = ::page.isInitialized
         val current = qualification ?: return
+        historyRows = null
         updateBackCallback()
         when (screen) {
             Screen.SUBJECTS -> showSubjects(current)
             Screen.QUESTION -> showQuestion(current, checkNotNull(study), revealResult)
-            Screen.HISTORY -> showHistory(current)
+            Screen.HISTORY -> showHistory(current, savedHistory)
         }
         if (switching) {
             page.ignoreTouchesUntil(SystemClock.uptimeMillis() + TAP_DELAY_MS)
@@ -379,16 +393,18 @@ class StudyActivity : Activity() {
         render(revealResult = true)
     }
 
-    private val expandedRows = mutableSetOf<Long>()
+    private var historyRows: LinearLayout? = null
+    private var newestHistoryId = 0L
+    private var expandedRows = BitSet()
 
-    private fun showHistory(current: Qualification) {
-        expandedRows.clear()
+    private fun showHistory(current: Qualification, saved: Bundle?) {
+        expandedRows = saved?.getByteArray("expanded")?.let { BitSet.valueOf(it) } ?: BitSet()
         startPage("学習履歴", current.name)
         val questions = current.questions.associateBy { it.id }
         val snapshot: HistorySnapshot
         val first: List<HistoryRow>
         try {
-            snapshot = history.summarize(current.id, questions.keys)
+            snapshot = history.summarize(current.id, questions.keys, saved?.getLong("newest", Long.MAX_VALUE) ?: Long.MAX_VALUE)
             first = if (snapshot.count == 0) emptyList() else history.page(current.id, questions.keys, snapshot.newest)
         } catch (exception: SQLiteException) {
             Log.e("StudyActivity", "Could not load history", exception)
@@ -410,24 +426,31 @@ class StudyActivity : Activity() {
         if (snapshot.count == 0) return
 
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        historyRows = rows
+        newestHistoryId = snapshot.newest
         add(rows, 0)
         val more = action("さらに表示", primary = false)
-        var displayed = 0
         var through = snapshot.newest
         fun append(batch: List<HistoryRow>) {
             appendHistoryRows(rows, batch, questions)
-            displayed += batch.size
-            if (batch.isEmpty() || displayed >= snapshot.count) more.visibility = View.GONE
+            if (batch.isEmpty() || rows.childCount >= snapshot.count) more.visibility = View.GONE
             else through = batch.last().id - 1
         }
         append(first)
-        more.setOnClickListener {
+        fun loadMore(): Boolean {
             try {
                 append(history.page(current.id, questions.keys, through))
+                return true
             } catch (exception: SQLiteException) {
                 Log.e("StudyActivity", "Could not load more history", exception)
                 Toast.makeText(this, "履歴を読み込めませんでした。もう一度お試しください。", Toast.LENGTH_LONG).show()
+                return false
             }
+        }
+        more.setOnClickListener { loadMore() }
+        val target = saved?.getInt("displayed") ?: 0
+        while (rows.childCount < target && more.visibility == View.VISIBLE) {
+            if (!loadMore()) break
         }
     }
 
@@ -436,7 +459,10 @@ class StudyActivity : Activity() {
         attempts: List<HistoryRow>,
         questions: Map<String, StudyQuestion>,
     ) {
-        attempts.forEach { (id, attempt) ->
+        attempts.forEach { (_, attempt) ->
+            val index = rows.childCount
+            val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            add(row, 0, rows)
             val date = DateUtils.formatDateTime(this, attempt.answeredAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
             val (label, color) = when (val result = attempt.blankResult) {
                 null -> if (attempt.isCorrect) "正解" to ACCENT else "不正解" to INCORRECT
@@ -450,18 +476,18 @@ class StudyActivity : Activity() {
                 }
                 BlankResult.Unreadable -> "成績を読み込めませんでした" to MUTED
             }
-            text("$label  ・  $date", size = 13f, color = color, top = 16, parent = rows)
+            text("$label  ・  $date", size = 13f, color = color, top = 16, parent = row)
             val question = questions.getValue(attempt.questionId)
             text(
                 if (question is BlankQuestion) question.displayPrompt() else question.prompt,
-                parent = rows,
-            ).enableExpansion(id)
+                parent = row,
+            ).enableExpansion(index)
         }
     }
 
-    private fun TextView.enableExpansion(id: Long) {
+    private fun TextView.enableExpansion(index: Int) {
         fun update() {
-            val expanded = id in expandedRows
+            val expanded = expandedRows[index]
             maxLines = if (expanded) Int.MAX_VALUE else 3
             ellipsize = if (expanded) null else TextUtils.TruncateAt.END
             if (isClickable) contentDescription = "$text、" + if (expanded) "折りたたむ" else "全文を表示"
@@ -474,7 +500,7 @@ class StudyActivity : Activity() {
                 minHeight = dp(48)
                 isFocusable = true
                 setOnClickListener {
-                    if (!expandedRows.remove(id)) expandedRows.add(id)
+                    expandedRows.flip(index)
                     update()
                 }
                 update()
@@ -512,11 +538,17 @@ class StudyActivity : Activity() {
         subtitle?.let { text(it, size = 14f, color = MUTED) }
     }
 
-    private fun restoreScroll(position: Int) {
+    private fun restoreScroll(position: Int, state: Bundle) {
         scroll.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
             override fun onLayoutChange(view: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
                 view.removeOnLayoutChangeListener(this)
-                view.scrollTo(0, position)
+                val rows = historyRows
+                val row = rows?.getChildAt(state.getInt("anchor", -1))
+                val target = if (rows != null && row != null) {
+                    val offset = state.getInt("offset").coerceIn(0, (row.height - 1).coerceAtLeast(0))
+                    page.top + rows.top + row.top + offset - view.paddingTop
+                } else position
+                view.scrollTo(0, target)
             }
         })
     }
