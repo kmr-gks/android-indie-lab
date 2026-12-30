@@ -80,6 +80,7 @@ class RestorationCheck : Instrumentation() {
         if (landscape) rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
         checkMathText()
         if (mathOnly) return
+        checkMigratedProgress(prefs)
         shot("home")
         checkHomeControls()
         click("10問に挑戦")
@@ -182,6 +183,29 @@ class RestorationCheck : Instrumentation() {
         click("戻る")
         checkReviewReturn(prefs)
         checkFailedRecord(prefs)
+    }
+
+    private fun checkMigratedProgress(prefs: android.content.SharedPreferences) {
+        val old = "D3-T03"
+        val replacement = "$old-2"
+        check(prefs.edit().putString("progress.$old", "4|2|○×○×|0")
+            .putLong("seed.$old", 21L).putString("last.$old", "old:2").commit())
+        val store = ProgressStore(prefs)
+        check(store.progress(replacement) == store.progress(old))
+        check(store.previousSeed(replacement) == null && store.recentAnswer("old", replacement) == null)
+        recreate()
+        check(texts().any { it.startsWith("理論") && it.endsWith("回答 4 件") })
+        click("間違えた問題を復習（1件）")
+        check(texts().count { it.contains("直列コンデンサの分担電圧") } == 1)
+        check(store.record("new", replacement, 25, 0, true))
+        recreate()
+        check(texts().any { it.contains("連続正解 1 / 2 回") })
+        click("戻る")
+        check(texts().any { it.startsWith("理論") && it.endsWith("回答 5 件") })
+        click("記録の消去")
+        checkDialogButton("消去")
+        check(prefs.all.isEmpty())
+        recreate()
     }
 
     private fun checkCalculatorKeyboardFocus() {
@@ -429,7 +453,7 @@ class RestorationCheck : Instrumentation() {
         val deadline = SystemClock.uptimeMillis() + 5_000L
         while (SystemClock.uptimeMillis() < deadline) {
             val button = uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByText(text)
-                ?.firstOrNull { it.isClickable && it.isVisibleToUser }
+                ?.firstOrNull { it.text?.toString() == text && it.isClickable && it.isVisibleToUser }
             if (button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
                 uiAutomation.waitForIdle(320, 5_000)
                 return
@@ -467,15 +491,19 @@ class RestorationCheck : Instrumentation() {
         uiAutomation.waitForIdle(320, 5_000)
         val bounds = Rect()
         var clicked = false
-        runOnMainSync {
-            val matches = views(screen.window.decorView).filter { it.isShown && predicate(it) }
-            val view = if (last) matches.lastOrNull() else matches.firstOrNull()
-            if (view != null) {
-                view.requestRectangleOnScreen(Rect(0, 0, view.width, view.height), true)
-                if (view.isEnabled && view.getGlobalVisibleRect(bounds) && bounds.height() >= minOf(24, view.height)) {
-                    clicked = view.performClick()
+        val deadline = SystemClock.uptimeMillis() + 3_000L
+        while (!clicked && SystemClock.uptimeMillis() < deadline) {
+            runOnMainSync {
+                val matches = views(screen.window.decorView).filter { it.isShown && predicate(it) }
+                val view = if (last) matches.lastOrNull() else matches.firstOrNull()
+                if (view != null) {
+                    view.requestRectangleOnScreen(Rect(0, 0, view.width, view.height), true)
+                    if (view.isEnabled && view.getGlobalVisibleRect(bounds) && bounds.height() >= minOf(24, view.height)) {
+                        clicked = view.performClick()
+                    }
                 }
             }
+            if (!clicked) SystemClock.sleep(50)
         }
         check(clicked) { "Button is outside the viewport or missing: $name; ${texts().take(7)}" }
         waitForIdleSync()

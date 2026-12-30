@@ -1,10 +1,16 @@
 package jp.androidindielab.denken3calc
 
 import android.content.SharedPreferences
+import jp.androidindielab.denken3calc.drill.Catalog
 import jp.androidindielab.denken3calc.drill.Progress
 
 internal class ProgressStore(private val prefs: SharedPreferences) {
-    fun progress(id: String) = Progress.decode(prefs.all["progress.$id"] as? String)
+    fun progress(id: String): Progress {
+        val all = prefs.all
+        val current = all["progress.$id"]
+        val previous = Catalog.previousId[id]?.let { all["progress.$it"] }
+        return Progress.decode((current ?: previous) as? String)
+    }
 
     fun recentAnswer(token: String, id: String): Int? = readAnswer(prefs.all["last.$id"], token)
 

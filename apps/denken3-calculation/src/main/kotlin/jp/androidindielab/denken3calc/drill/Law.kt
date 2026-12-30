@@ -39,7 +39,7 @@ internal val law = listOf(
         """,
         errors = """
         1.5*V_n*k|最大使用電圧と公称電圧を同じとした。
-        V_m*k|試験電圧の1.5倍を掛けなかった。
+        V_m*k|最大使用電圧に1.5を掛けなかった。
         V_m*1.25*k|7,000 Vを超える範囲の倍率1.25を適用した。
         V_m*1.5*(3-k)|交流と直流の試験方式を取り違えた。
         V_m*2*k|交流試験電圧の倍率1.5を2にした。
@@ -49,6 +49,7 @@ internal val law = listOf(
         substitution = "V_m = {V_n} × 1.15 ÷ 1.1\nV_t = 1.5 × V_m|V_m = {V_n} × 1.15 ÷ 1.1\nV_t = 2 × 1.5 × V_m",
         gap = 0.035,
         integer = true,
+        extraSymbols = "V_m　最大使用電圧 [V]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -74,6 +75,7 @@ internal val law = listOf(
         note = "3線一括電極と大地間を1個のコンデンサとして扱う。Qは2πfCV²に相当する。",
         formula = "I = 2πfCV\nQ = IV (= 2πfCV²)",
         substitution = "I = 2 × π × {f} × {C/1e6} × {V*1000}\nQ = I × {V} [kV·A]",
+        extraSymbols = "I　充電電流 [A]\nπ　円周率 [無次元]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -97,17 +99,18 @@ internal val law = listOf(
         note = "電線1線と大地の間では最大供給電流の1/2,000が上限。電気設備に関する技術基準を定める省令 第22条および同条の解説（2026年12月25日確認）。",
         formula = "I = S ÷ V\nI_l = I ÷ 2,000",
         substitution = "I = {S*1000} ÷ {V}\nI_l = I ÷ 2,000 [A]",
+        extraSymbols = "I　低圧側の定格電流 [A]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-L47", Subject.LAW, "需給", "合成最大需要電力",
+        "D3-L47-2", Subject.LAW, "需給", "合成最大需要電力",
         "同じ配電線につながる2つの需要家の設備容量と需要率が分かっている。各需要家の最大需要が現れる時刻が異なり、両者の不等率を指定する。",
         given = """
         S_1|需要家1の設備容量|kW|150 180 210
         D_1|需要家1の需要率|%|55 65 75
         S_2|需要家2の設備容量|kW|80 100 120
         D_2|需要家2の需要率|%|60 70 85
-        d|不等率||1.15 1.2 1.3 1.4
+        d|不等率||1.15 1.2 1.3
         """,
         answer = "2需要家の合成最大需要電力",
         steps = """
@@ -125,6 +128,7 @@ internal val law = listOf(
         note = "不等率は各需要家の最大需要電力の合計を合成最大需要電力で割った値。",
         formula = "P_1 = S_1 × D_1、P_2 = S_2 × D_2\nP = (P_1 + P_2) ÷ d",
         substitution = "P_1 = {S_1} × {D_1/100}、P_2 = {S_2} × {D_2/100}\nP = (P_1 + P_2) ÷ {d}",
+        extraSymbols = "P_1　需要家1の最大需要電力 [kW]\nP_2　需要家2の最大需要電力 [kW]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -153,10 +157,11 @@ internal val law = listOf(
         substitution = "W = 6 × {P_1} + 10 × {P_2} + 8 × {P_3}\nP_a = W ÷ 24\nL = P_a ÷ {P_2}。%へは100倍する。",
         gap = 0.02,
         range = 0.0..100.0,
+        extraSymbols = "W　1日の電力量 [kW·h]\nP_a　平均電力 [kW]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-L49", Subject.LAW, "電気設備の技術基準", "架空電線の風圧荷重",
+        "D3-L49-2", Subject.LAW, "電気設備の技術基準", "架空電線の風圧荷重",
         "単導体の架空電線に、垂直投影面を使う方法で風圧荷重を計算する。氷雪自体の重さは求めない。",
         given = """
         d|着氷前の外径|mm|15 18 22 26 30
@@ -185,7 +190,7 @@ internal val law = listOf(
     ),
     template(
         "D3-L50", Subject.LAW, "架空線路", "支線の引張強さ",
-        "電線の水平張力に対し、張力と逆向きに1本の支線を設ける。支柱は鉛直で地面は水平とし、支線の引張強さには安全率2.5を見込む。",
+        "電線の水平張力に対し、張力と逆向きに1本の支線を設ける。電線と支線は支柱の同じ高さに取り付ける。支柱は鉛直で地面は水平とし、安全率2.5を見込んだ計算上の引張強さを求める。",
         given = """
         T|電線の水平張力|kN|2 3 4 5
         h|支線の取付高さ|m|5 6 8 10
@@ -204,9 +209,10 @@ internal val law = listOf(
         2.5*T*(h+b)/b|斜めの長さを高さと根開きの和とした。
         """,
         conversion = "長さをm、張力をkNにそろえる。",
-        note = "支線の張力の水平成分が電線の水平張力を支える。安全率は求めた支線の張力に掛ける。",
+        note = "支線の張力の水平成分が電線の水平張力を支える。安全率は求めた支線の張力に掛ける。実際に施設する支線は、計算値が規定の下限を下回る場合でも下限以上のものを使う。引張強さは原則10.7 kN以上、安全率は2.5以上。第62条または第70条第3項の支線では、それぞれ6.46 kN以上と1.5以上（電気設備の技術基準の解釈 第61条第1号・第2号、2026年12月30日確認）。",
         formula = "L = √(h² + b²)\nT_s = TL ÷ b\nF = 2.5T_s",
         substitution = "L = √({h}² + {b}²)\nT_s = {T} × L ÷ {b}\nF = 2.5 × T_s",
+        extraSymbols = "L　支線の長さ [m]\nT_s　支線に沿う張力 [kN]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -236,13 +242,13 @@ internal val law = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-L52", Subject.LAW, "需要設備", "変圧器の1日の損失電力量",
+        "D3-L52-2", Subject.LAW, "需要設備", "変圧器の1日の損失電力量",
         "変圧器は24時間通電し、0～8時と8～24時で負荷率が異なる。鉄損は一定で、銅損は負荷率の2乗に比例する。",
         given = """
         P_i|鉄損|kW|0.4 0.6 0.8
         P_c|全負荷銅損|kW|1.2 1.6 2 2.4
-        a_1|0～8時の負荷率|%|20 30 40
-        a_2|8～24時の負荷率|%|55 60 70 80
+        a_1|0～8時の負荷率|%|10 20 30
+        a_2|8～24時の負荷率|%|80 85 90 95
         """,
         answer = "1日の損失電力量",
         steps = """
@@ -260,6 +266,7 @@ internal val law = listOf(
         note = "鉄損を通電時間分加える。銅損は先に時間帯ごとの負荷率を2乗する。",
         formula = "W_i = 24P_i\nW_c = 各時間帯の α²P_c × 時間 の合計\nW = W_i + W_c",
         substitution = "W_i = 24 × {P_i}\nW_c = {P_c} × (8 × {a_1/100}² + 16 × {a_2/100}²)\nW = W_i + W_c",
+        extraSymbols = "W_i　1日の鉄損電力量 [kW·h]\nW_c　1日の銅損電力量 [kW·h]\nα　各時間帯の負荷率を小数で表した値（a_1 または a_2 を100で割った値） [無次元]",
         reviewStatus = ReviewStatus.verified,
     ),
 )

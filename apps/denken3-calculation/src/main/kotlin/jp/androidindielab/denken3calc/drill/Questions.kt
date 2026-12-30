@@ -51,6 +51,7 @@ internal class Template(
     val formula: String,
     substitution: String,
     val reviewStatus: ReviewStatus = ReviewStatus.draft,
+    extraSymbols: String = "",
     val gap: Double = 0.05,
     val range: ClosedFloatingPointRange<Double> = 0.0..Double.MAX_VALUE,
     private val integer: Boolean = false,
@@ -64,10 +65,11 @@ internal class Template(
     }
     val symbols = inputs.filter { it.labels.isEmpty() }.joinToString("\n") {
         "${symbolText(it.symbol, id)}　${it.name}${if (it.unit.isEmpty()) "" else " [${it.unit}]"}"
-    } + "\n${symbolText(result.symbol, id)}　$answerName [$unit]"
+    } + "\n${symbolText(result.symbol, id)}　$answerName [$unit]" + if (extraSymbols.isEmpty()) "" else "\n$extraSymbols"
 
     fun allows(value: Double) = value.isFinite() && value > 0.0 && value in range
     fun display(value: Double) = "${number(value, integer = integer)} $unit"
+    private fun selectionDisplay(value: Double) = "${number(value, integer = integer, normalize = false)} $unit"
 
     fun evaluate(input: List<Double>, pi: Double = PI, precision: Int? = null): Map<String, Double> {
         val values = inputs.map { it.symbol }.zip(input).toMap().toMutableMap()
@@ -80,6 +82,19 @@ internal class Template(
         return values
     }
 
+    private val prioritizePosition = id in setOf("D3-P21-2", "D3-P23-2", "D3-M31-2", "D3-L49-2")
+    private val avoidMisleadingChoices = id in setOf("D3-L52-2", "D3-M42-2", "D3-P21-2")
+
+    private fun safeChoices(question: Question): Boolean {
+        if (!avoidMisleadingChoices) return true
+        val values = evaluate(question.inputs.map(Given::value))
+        val correct = question.choices[question.correctIndex].shownValue
+        return wrongRules.none { rule ->
+            val wrong = rule.expression(values)
+            question.choices.none { abs(it.shownValue - wrong) < abs(correct - wrong) }
+        }
+    }
+
     fun generate(seed: Long): Question {
         val random = FixedRandom(seed)
         // A slight preference for the outer slots compensates for valid errors on both sides.
@@ -90,32 +105,49 @@ internal class Template(
             in 58..78 -> 3
             else -> 4
         }
-        var best = candidate(seed, random, target)
-        repeat(7) {
-            if (best.correctIndex == target && best.explainedCount >= 3) return best
-            val next = candidate(seed, random, target)
-            if (next.rank(target) > best.rank(target)) best = next
+        val balanced = when (id) {
+            "D3-M30-2" -> setOf("p", "k")
+            "D3-L49-2" -> setOf("k")
+            else -> emptySet()
         }
-        return best
+        // Keep these categories when comparing candidate questions for the same seed.
+        val fixedInputs = inputs.filter { it.symbol in balanced }.associate {
+            it.symbol to it.values[random.index(it.values.size)]
+        }
+        var best: Question? = null
+        repeat(if (avoidMisleadingChoices) 64 else 8) {
+            val next = candidate(seed, random, target, fixedInputs)
+            if (safeChoices(next)) {
+                if (best == null || next.rank(target) > checkNotNull(best).rank(target)) best = next
+                val preferred = checkNotNull(best)
+                if (preferred.correctIndex == target && preferred.explainedCount >= 3) return preferred
+            }
+            if (it >= 7 && best != null) return checkNotNull(best)
+        }
+        // Seed zero is covered by the catalog tests and provides a safe fallback.
+        if (avoidMisleadingChoices && seed != 0L) return generate(0L).copy(key = QuestionKey(id, seed))
+        error("誤りと正答を区別できる選択肢を作れません: $id / $seed")
     }
 
     private fun Question.rank(target: Int) =
-        explainedCount * 3 - abs(correctIndex - target) * 4
+        explainedCount * 3 - abs(correctIndex - target) * if (prioritizePosition) 12 else 4
 
     private val Question.explainedCount get() = choices.count { it.explanation != null }
 
-    private fun candidate(seed: Long, random: FixedRandom, target: Int): Question {
+    private fun candidate(seed: Long, random: FixedRandom, target: Int, fixedInputs: Map<String, Double>): Question {
         var selection = 0
         val numbers = inputs.map {
             if (!it.linked) selection = random.index(it.values.size)
-            it.values[selection]
+            fixedInputs[it.symbol] ?: it.values[selection]
         }
         val givens = inputs.zip(numbers).map { (rule, value) -> Given(symbolText(rule.symbol, id), rule.name, rule.unit, value, rule.labels.getOrNull(value.toInt() - 1)) }
         val values = evaluate(numbers)
         val exact = values.getValue(result.symbol)
         require(allows(exact)) { "$id: $exact" }
-        val correct = Choice(exact, display(exact))
-        val sorted = options(correct, values, target, random)
+        val correct = Choice(exact, selectionDisplay(exact))
+        val ranked = options(correct, values, target, random)
+        val correctIndex = ranked.indexOf(correct)
+        val sorted = ranked.map { it.copy(display = display(it.value)) }
         val inputText = givens.joinToString("\n") {
             if (it.label != null) "${it.name}　${it.label}" else "${it.name} ${it.symbol} = ${it.display()}"
         }
@@ -144,12 +176,12 @@ internal class Template(
             add("公式\n$formula")
             add("代入\n$conversionLine$applied" + if (intermediate.isEmpty()) "\n$finalValue" else "")
             if (intermediate.isNotEmpty()) add("途中の値\n$intermediate\n$finalValue")
-            add("答え\n${correct.display}")
+            add("答え\n${sorted[correctIndex].display}")
         }
         return Question(
             QuestionKey(id, seed), givens,
             "$scenario\n\n$inputText\n\n$answerName [$unit] に最も近いものを選べ。",
-            exact, sorted, sorted.indexOf(correct),
+            exact, sorted, correctIndex,
             solution,
         )
     }
@@ -169,7 +201,7 @@ internal class Template(
     }
 
     private fun workingValue(step: Step, value: Double): String {
-        val rounded = BigDecimal.valueOf(value).round(MathContext(4, RoundingMode.HALF_UP)).toDouble()
+        val rounded = displayDecimal(value).round(MathContext(4, RoundingMode.HALF_UP)).toDouble()
         val relation = if (abs(value - rounded) <= Math.ulp(value) * 4) "=" else "≈"
         val unitSuffix = if (step.unit.isBlank()) "" else " ${step.unit}"
         return "${symbolText(step.symbol, id)} $relation ${scientific(rounded, 4)}$unitSuffix"
@@ -179,9 +211,11 @@ internal class Template(
         val exact = correct.value
         val minGap = exact * gap
         val lower = maxOf(range.start, exact * 0.15)
-        val upper = minOf(range.endInclusive, exact * 7)
-        fun candidate(value: Double, reason: String? = null) = Choice(value, display(value), reason)
-        fun compatible(choice: Choice, selected: List<Choice>) = selected.none {
+        val physicalUpper = if (id in setOf("D3-T03-2", "D3-P28-2")) values.getValue(if (subject == Subject.THEORY) "V" else "S")
+            else Double.MAX_VALUE
+        val upper = minOf(range.endInclusive, exact * 7, physicalUpper)
+        fun candidate(value: Double, reason: String? = null) = Choice(value, selectionDisplay(value), reason)
+        fun compatible(choice: Choice, selected: List<Choice>) = choice.shownValue <= physicalUpper && selected.none {
             abs(it.value - choice.value) < minGap || abs(it.shownValue - choice.shownValue) < minGap
         }
 
@@ -189,8 +223,13 @@ internal class Template(
             val value = it.expression(values)
             if (value in lower..upper) candidate(value, it.explanation) else null
         }
+        val anchors = if (avoidMisleadingChoices) {
+            // The nearest error on either side protects every error farther in that direction.
+            errors.filter { compatible(it, listOf(correct)) }
+                .groupBy { it.value < exact }.values.map { side -> side.minBy { abs(it.value - exact) } }
+        } else emptyList()
         fun select(honorTarget: Boolean): MutableList<Choice> {
-            val selected = mutableListOf(correct)
+            val selected = mutableListOf(correct).apply { addAll(anchors) }
             for (choice in errors) {
                 if (selected.size == 5) break
                 val below = choice.value < exact
@@ -203,8 +242,13 @@ internal class Template(
 
         val unconstrained = select(false)
         val targeted = select(true)
-        val maxOmitted = if (target == 0 || target == 4) 2 else 1
-        val minimum = minOf(unconstrained.size, maxOf(3, unconstrained.size - maxOmitted))
+        val isHeiWind = id == "D3-L49-2" && values.getValue("k") == 3.0
+        val maxOmitted = when {
+            isHeiWind -> 3
+            prioritizePosition || target == 0 || target == 4 -> 2
+            else -> 1
+        }
+        val minimum = minOf(unconstrained.size, maxOf(if (isHeiWind) 2 else 3, unconstrained.size - maxOmitted))
         val selected = if (targeted.size >= minimum) targeted else unconstrained
 
         while (selected.size < 5) {
@@ -216,7 +260,15 @@ internal class Template(
             checkNotNull(filler) { "選択肢を作れません: $id" }
             selected.add(filler)
         }
-        return selected.sortedBy(Choice::value)
+        return selected.sortedBy(Choice::value).map { choice ->
+            if (choice.explanation == null) choice else {
+                val reasons = errors.filter { abs(it.value - choice.value) <= 4 * Math.ulp(choice.value) }
+                    .mapNotNull(Choice::explanation).distinct().sorted()
+                if (reasons.size < 2) choice else choice.copy(
+                    explanation = reasons.joinToString("、または", postfix = "。") { it.removeSuffix("。") },
+                )
+            }
+        }
     }
 
     fun computedAnswer(values: List<Double>, pi: Double = PI, precision: Int? = null) =
@@ -248,8 +300,15 @@ internal class FixedRandom(private var state: Long) {
     }
 }
 
-internal fun number(value: Double, digits: Int = 3, integer: Boolean = false, groupLarge: Boolean = true): String {
-    val raw = BigDecimal.valueOf(value)
+// Remove floating-point noise only at the presentation boundary.
+private fun displayDecimal(value: Double) =
+    BigDecimal.valueOf(value).round(MathContext(15, RoundingMode.HALF_UP))
+
+internal fun number(
+    value: Double, digits: Int = 3, integer: Boolean = false, groupLarge: Boolean = true,
+    normalize: Boolean = true,
+): String {
+    val raw = if (normalize) displayDecimal(value) else BigDecimal.valueOf(value)
     val rounded = if (integer || (groupLarge && abs(value) >= 1000)) raw.setScale(0, RoundingMode.HALF_UP)
         else raw.round(MathContext(digits, RoundingMode.HALF_UP))
     val plain = rounded.stripTrailingZeros().toPlainString()
@@ -293,7 +352,7 @@ private val scaledInputPattern = Regex("\\{([A-Za-z0-9_]+)/([A-Za-z0-9]+)\\}")
 private val substitutionPattern = Regex("\\{[^}]+\\}|[^{}]+")
 private val superscript = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 private fun scientific(value: Double, digits: Int = 10): String {
-    val decimal = BigDecimal.valueOf(value).round(MathContext(digits, RoundingMode.HALF_UP)).stripTrailingZeros()
+    val decimal = displayDecimal(value).round(MathContext(digits, RoundingMode.HALF_UP)).stripTrailingZeros()
     val exponent = decimal.precision() - decimal.scale() - 1
     if (value == 0.0 || exponent in -3..5) return decimal.toPlainString()
     val power = exponent.toString().map { if (it == '-') '⁻' else superscript[it.digitToInt()] }.joinToString("")
@@ -303,7 +362,7 @@ private fun scientific(value: Double, digits: Int = 10): String {
 private fun symbolText(symbol: String, template: String) = when {
     symbol == "c" && template == "D3-M41" -> "cos α"
     symbol == "c" && template in setOf("D3-P24", "D3-P25", "D3-M34", "D3-M36") -> "cos θ"
-    symbol == "s" && template == "D3-P23" -> "sin δ"
+    symbol == "s" && template == "D3-P23-2" -> "sin δ"
     symbol == "s" && template in setOf("D3-P24", "D3-M36") -> "sin θ"
     symbol == "a" && template in setOf("D3-M34", "D3-M35") -> "α"
     symbol == "e" && template == "D3-M36" -> "ε"

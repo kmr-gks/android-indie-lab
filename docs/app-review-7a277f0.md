@@ -61,7 +61,7 @@ API 37 で TalkBack を有効にして「解答する」を押すと、読み上
 ### 低：表示と操作
 
 - **電験4　解答後の解説に、考え方の注意と条文番号が出ない【再現】【修正済み】**　乙種風圧荷重で0.012 mを足す理由や、法規の根拠条文は、公式一覧を開かないと分からない。[MainActivity.kt:366](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L366)　直し方：解説の最後に `note` を1段落足す。表示だけの変更で、手間に対する効果が最も大きい。
-- **電験5　公式一覧に、式の途中で使う記号の説明がない【再現】**　52種類のうち27種類で、ε₀、c、g、ミルマンの定理の Iₙ と G などの意味が載っていない。D3-L52 は式が α、記号一覧が a₁・a₂ で、対応も分からない。[Questions.kt:65](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L65)、[Law.kt:261](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Law.kt#L261)　直し方：途中の値と定数の名前を公式一覧に出す。
+- **電験5　公式一覧に、式の途中で使う記号の説明がない【再現】【修正済み】**　52種類のうち27種類で、ε₀、c、g、ミルマンの定理の Iₙ と G などの意味が載っていない。D3-L52 は式が α、記号一覧が a₁・a₂ で、対応も分からない。[Questions.kt:65](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L65)、[Law.kt:261](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Law.kt#L261)　直し方：途中の値と定数の名前を公式一覧に出す。
 - **電験6　「数値を変えてもう一度」を途中でやめて次へ進めない【再現】【修正済み】**　10問や復習の途中で押すと、追加の問題に答えるまで次へ進めない。戻ると練習全体が終わる。[MainActivity.kt:391](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L391)　直し方：追加の問題に答える前でも「次の問題へ」を出す。
 - **電験7　結果画面から解説を見直せない【再現】【修正済み】**　10問の結果には「正解」「不正解」だけが並ぶ。[MainActivity.kt:402](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L402)　直し方：問題の番号と乱数の種は残っているので、解説は再表示できる。選んだ答えも見せるなら、保存する項目を1つ足す。
 - **電験8　一覧から問題を開いて戻ると、いつも先頭に戻る【再現】【修正済み】**　公式、問題一覧、復習一覧のどれでも起きる（端末で確かめたのは公式一覧だけ）。[MainActivity.kt:122](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/MainActivity.kt#L122)　直し方：一覧のスクロール位置を覚えておく。
@@ -74,24 +74,24 @@ API 37 で TalkBack を有効にして「解答する」を押すと、読み上
 
 問題文や解説の文言を変えると、`AGENTS.md` の規則で本人の再確認が必要になる。入力値や選択肢の作り方を変えると、同じ番号の問題の中身が変わるため、設計書の方針では新しい問題IDが必要になる。
 
-- **電験12　「3.375」の次に「答え 3.37」と出ることがある**　正しくは3.38。出題全体の約0.3%、クーロン力では約8%で起きる。採点には影響しない。[Questions.kt:252](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L252)　直し方：表示の前に、計算誤差を消す丸めを1段入れる。例題集の作り直しが必要。
-- **電験13　誤った計算でも「正解」になる数値の組がある**　よくある誤りの答えが正答のすぐ近くにあり、近い選択肢を選ぶと正解になる。D3-L52 と D3-M42 で約35%、D3-P21 で約23%。[Questions.kt:102](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L102)　直し方：該当する数値の組を選ばれにくくする（新しいIDが必要）。
-- **電験14　正答の番号が、問題の種類によって大きく偏る**　D3-P23 と D3-M31 は2番が約64%で、4番と5番は正答にならない。[Questions.kt:207](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L207)　直し方：反対側にも誤答を用意する（新しいIDが必要）。まず種類ごとの分布をテストで表示させると安全。
-- **電験15　物理的にあり得ない選択肢が混ざる【再現】**　D3-T03 では約56%の出題に、電源電圧を超える分担電圧が並ぶ。D3-P28 では約25%で合計負荷を超える。[Questions.kt:182](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L182)　直し方：補助の選択肢に上限を付ける（新しいIDが必要）。
-- **電験16　D3-T16 は、問題文に答えの公式が書かれている【再現】**　√3(W₁ − W₂) が示されているので、数値を入れるだけで解ける。[Theory.kt:362](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Theory.kt#L362)　直し方：「遅れ力率で W₁ の指示が大きくなる向きに接続し」のように書き、公式を伏せる。
-- **電験17　D3-L50（支線）は、条件と補足が足りない**　電線と支線が同じ高さに付くという前提が書かれていない。また、出題の約24%で、解釈第61条が別に定める10.7 kNを下回るが、その注意がない。計算の答えは正しい。[Law.kt:188](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Law.kt#L188)、[Law.kt:207](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Law.kt#L207)　直し方：前提と第61条の補足を足す。紹介ページと掲載文の参照条文にも第61条を加える。
-- **電験18　D3-L47 で、実際には成り立たない条件が約3%出る【再現】**　不等率1.4で、2軒の最大需要の差が大きい（小さい方が大きい方の0.4倍未満の）とき、合成最大需要電力が1軒だけの最大需要より小さくなる。[Law.kt:110](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Law.kt#L110)　直し方：1.4を候補から外す（新しいIDが必要）。　Codex は両端末で乱数の種0〜199を試し、どちらも200回中5回で起きた。種19では、136.5 kW と 48 kW の2軒に対し、正答が132 kW になる。Codex の評価は「中」。計算式どおりの答えなので「低」とした。関連：[Questions.kt:109](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L109)
-- **電験19　読み違えやすい文言が8か所ある**　D3-T03「1に掛かる」、D3-T05「一方の導線1 m当たり」、D3-T04「1,000で割る」、D3-T13「I²R でも求められる」、D3-P28 の途中値の単位（以上、[Theory.kt:65](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Theory.kt#L65) ほか）。D3-M31「2と minへの換算の60の積」（[Machines.kt:74](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Machines.kt#L74)）。D3-P27 の補足に 2πf が抜けている（[Power.kt:280](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Power.kt#L280)）。D3-L44「試験電圧の1.5倍を掛けなかった」は「最大使用電圧に1.5を掛けなかった」が正しい（[Law.kt:42](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Law.kt#L42)）。
-- **電験20　D3-M33 の1,800 min⁻¹は、商用電源の誘導電動機としては不自然**　出題の約13%。計算は正しい。[Machines.kt:111](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Machines.kt#L111)
-- **電験21　途中の4桁の値を見て丸めると、答えの3桁と1つずれることがある【再現】**　出題の約2%。どちらの丸めも正しい。[Questions.kt:172](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L172)
-- **電験22　2つの誤りが同じ値になると、説明が片方しか出ない**　D3-L49 と D3-M39。[Questions.kt:199](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L199)　直し方：両方の説明を「または」でつなぐ。
-- **電験23　出題される数値や区分が偏る**　D3-M30 の8極は約2%、D3-L49 の丙種は約18%。[Questions.kt:97](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L97)
-- **電験24　一度も使われない誤答の規則が5件ある**　D3-T04、T12、P26、M32、M38。利用者への影響はない。[Theory.kt:282](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Theory.kt#L282)
+- **電験12　「3.375」の次に「答え 3.37」と出ることがある【修正済み】**　正しくは3.38。出題全体の約0.3%、クーロン力では約8%で起きる。採点には影響しない。[Questions.kt:252](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L252)　直し方：表示の前に、計算誤差を消す丸めを1段入れる。例題集の作り直しが必要。
+- **電験13　誤った計算でも「正解」になる数値の組がある【修正済み】**　よくある誤りの答えが正答のすぐ近くにあり、近い選択肢を選ぶと正解になる。D3-L52 と D3-M42 で約35%、D3-P21 で約23%。[Questions.kt:102](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L102)　直し方：該当する数値の組を選ばれにくくする（新しいIDが必要）。
+- **電験14　正答の番号が、問題の種類によって大きく偏る【修正済み】**　D3-P23 と D3-M31 は2番が約64%で、4番と5番は正答にならない。[Questions.kt:207](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L207)　直し方：反対側にも誤答を用意する（新しいIDが必要）。まず種類ごとの分布をテストで表示させると安全。
+- **電験15　物理的にあり得ない選択肢が混ざる【再現】【修正済み】**　D3-T03 では約56%の出題に、電源電圧を超える分担電圧が並ぶ。D3-P28 では約25%で合計負荷を超える。[Questions.kt:182](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L182)　直し方：補助の選択肢に上限を付ける（新しいIDが必要）。
+- **電験16　D3-T16 は、問題文に答えの公式が書かれている【再現】【修正済み】**　√3(W₁ − W₂) が示されているので、数値を入れるだけで解ける。[Theory.kt:362](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Theory.kt#L362)　直し方：「遅れ力率で W₁ の指示が大きくなる向きに接続し」のように書き、公式を伏せる。
+- **電験17　D3-L50（支線）は、条件と補足が足りない【修正済み】**　電線と支線が同じ高さに付くという前提が書かれていない。また、出題の約24%で、解釈第61条が別に定める10.7 kNを下回るが、その注意がない。計算の答えは正しい。[Law.kt:188](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Law.kt#L188)、[Law.kt:207](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Law.kt#L207)　直し方：前提と第61条の補足を足す。紹介ページと掲載文の参照条文にも第61条を加える。
+- **電験18　D3-L47 で、実際には成り立たない条件が約3%出る【再現】【修正済み】**　不等率1.4で、2軒の最大需要の差が大きい（小さい方が大きい方の0.4倍未満の）とき、合成最大需要電力が1軒だけの最大需要より小さくなる。[Law.kt:110](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Law.kt#L110)　直し方：1.4を候補から外す（新しいIDが必要）。　Codex は両端末で乱数の種0〜199を試し、どちらも200回中5回で起きた。種19では、136.5 kW と 48 kW の2軒に対し、正答が132 kW になる。Codex の評価は「中」。計算式どおりの答えなので「低」とした。関連：[Questions.kt:109](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L109)
+- **電験19　読み違えやすい文言が8か所ある【修正済み】**　D3-T03「1に掛かる」、D3-T05「一方の導線1 m当たり」、D3-T04「1,000で割る」、D3-T13「I²R でも求められる」、D3-P28 の途中値の単位（以上、[Theory.kt:65](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Theory.kt#L65) ほか）。D3-M31「2と minへの換算の60の積」（[Machines.kt:74](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Machines.kt#L74)）。D3-P27 の補足に 2πf が抜けている（[Power.kt:280](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Power.kt#L280)）。D3-L44「試験電圧の1.5倍を掛けなかった」は「最大使用電圧に1.5を掛けなかった」が正しい（[Law.kt:42](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Law.kt#L42)）。
+- **電験20　D3-M33 の1,800 min⁻¹は、商用電源の誘導電動機としては不自然【修正済み】**　出題の約13%。計算は正しい。[Machines.kt:111](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Machines.kt#L111)
+- **電験21　途中の4桁の値を見て丸めると、答えの3桁と1つずれることがある【再現】**　出題の約2%。どちらの丸めも正しい。[Questions.kt:172](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L172)　対応しない。途中値と答えは元の値を異なる桁数で丸めており、どちらも正しい。
+- **電験22　2つの誤りが同じ値になると、説明が片方しか出ない【修正済み】**　D3-L49 と D3-M39。[Questions.kt:199](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L199)　直し方：両方の説明を「または」でつなぐ。
+- **電験23　出題される数値や区分が偏る【修正済み】**　D3-M30 の8極は約2%、D3-L49 の丙種は約18%。[Questions.kt:97](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Questions.kt#L97)
+- **電験24　一度も使われない誤答の規則が5件ある**　D3-T04、T12、P26、M32、M38。利用者への影響はない。[Theory.kt:282](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/main/kotlin/jp/androidindielab/denken3calc/drill/Theory.kt#L282)　対応しない。利用者への影響がなく、規則を消すと乱数の消費順が変わって既存の問題の中身が変わる。
 
 ### 低：テスト
 
 - **電験25　公開版が保存した記録を読めるかを確かめるテストがない【修正済み】**　保存形式を変えたときに、利用者の記録が消えても気付けない。`apps/denken3-calculation/src/test/` の [StudyTest.kt:17](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/test/kotlin/jp/androidindielab/denken3calc/drill/StudyTest.kt#L17)
-- **電験26　確認用の例題集に載っていない内容がある**　補足52件、誤答の説明13件、B種接地や直流試験などの区分ごとの例題。[QuestionsTest.kt:144](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/test/kotlin/jp/androidindielab/denken3calc/drill/QuestionsTest.kt#L144)
+- **電験26　確認用の例題集に載っていない内容がある【修正済み】**　補足52件、誤答の説明13件、B種接地や直流試験などの区分ごとの例題。[QuestionsTest.kt:144](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/test/kotlin/jp/androidindielab/denken3calc/drill/QuestionsTest.kt#L144)
 - **電験27　画面に出す代入式が、計算と一致するかを確かめるテストがない【修正済み】**　今回は52種類を各300問で計算し直し、食い違いは0件だった。[QuestionsTest.kt:130](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/denken3-calculation/src/test/kotlin/jp/androidindielab/denken3calc/drill/QuestionsTest.kt#L130)
 
 ---
@@ -139,7 +139,7 @@ Codex は API 24 で、同じアプリを別タスクとして重ねて起動し
 
 ### 中
 
-**Roll1　ステージ20の壁に、見えない引っかかりがある【再現】**
+**Roll1　ステージ20の壁に、見えない引っかかりがある【再現】【修正済み】**
 
 スタートのすぐ右にある縦の壁に触れたまま下へ転がると、壁の途中で止まる。右下へ傾け続ける限り抜けられず、その間もタイムは進む。左か、ほぼ真下へ動かせば抜けるので、クリアはできる。下の扉を狙う普通の操作でほぼ必ず当たり、計算では平均約0.9秒を失う。壁の端の判定に、計算誤差の余裕がないことが原因。
 
@@ -148,14 +148,14 @@ Claude が両端末で確かめた。API 24 では、指を離して同じ右下
 - 場所：[RollRun.kt:315](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollRun.kt#L315)
 - 直し方：判定に1e-9の余裕を持たせる。処理を移植して計算した範囲では、停止がなくなり、ステージ1〜10の基準の記録は変わらなかった。同じ誤差のあるステージ14と15（順路の外）も直る。
 
-**Roll2　盤面の枠の外から始めたドラッグが効かず、ほかの指も効かなくなる【再現】**
+**Roll2　盤面の枠の外から始めたドラッグが効かず、ほかの指も効かなくなる【再現】【修正済み】**
 
 横画面では、盤面の左右に約54〜112 dpの余白がある。そこから指を動かしても反応せず、その指が触れている間は、別の指で盤面やボタンを触っても反応しない。
 
 - 場所：[RollBoard.kt:279](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollBoard.kt#L279)、[RollBoard.kt:282](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollBoard.kt#L282)
 - 直し方：`false` ではなく `true` を返す。余白からの操作も受け付けるなら、枠の中かどうかの判定も外す。
 
-**Roll3　アプリを離れている間に終了させられると、途中経過がないのに「再開」と出る【再現】**
+**Roll3　アプリを離れている間に終了させられると、途中経過がないのに「再開」と出る【再現】【修正済み】**
 
 「一時停止中」「再開」と表示されるが、ボールは開始位置に戻り、タイムは0.0秒になる。Codex が両端末のステージ1で確かめた。元のタイムは API 24 で7.0秒、API 37 で7.3秒だった。
 
@@ -164,19 +164,19 @@ Claude が両端末で確かめた。API 24 では、指を離して同じ右下
 
 ### 低
 
-- **Roll4　通知を開いても一時停止しない【再現】**　通知シェードや、分割画面で隣のアプリを操作している間もタイムが進む（分割画面は端末では未確認）。[RollActivity.kt:141](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L141)
-- **Roll5　分割画面や、文字と表示を最大にした画面で、主なボタンが隠れる【再現】**　「一時停止」「再開」「次のステージ」が、下のパネルをスクロールしないと見えない。[RollActivity.kt:395](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L395)　直し方：この行をスクロールの外に固定する。
-- **Roll6　「次のステージ」や「再開」を素早く2回押すと、一時停止になる【再現】**　2回目が、同じ位置に現れた「一時停止」に当たる。[RollActivity.kt:376](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L376)
-- **Roll7　ステージ28の動く壁のすき間が、ボールより0.01マスだけ狭い【再現】**　収まって見えるのに、挟まれてスタートに戻る。5秒ごとに一瞬だけ起きる。[AdvancedCourses.kt:148](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/AdvancedCourses.kt#L148)　直し方：壁の移動量を3.05に減らす。
-- **Roll8　遊んでいる途中で放置すると、画面が消えない**　[RollActivity.kt:317](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L317)　直し方：1〜2分触れていなければ一時停止する。　API 24 で、20秒触れなくても画面を点灯させ続ける指定が残ることを確かめた。実際に消灯しないことまでは比べていない。
-- **Roll9　最短タイムの保存に失敗しても知らせない**　空き容量がないときなどに、次の起動で記録と次の面の解放が消えていることがある。[RollActivity.kt:456](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L456)　クリアしたときに設定の読み込みに失敗した場合も、「次のステージ」には進めるが、一覧では未解放のままになる可能性がある（[RollActivity.kt:440](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L440)、[RollActivity.kt:453](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L453)）。
-- **Roll10　Android 7.0〜8.1 では、効果音が鳴っていないときの音量キーが着信音の音量を変える【再現】**　[RollActivity.kt:89](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L89)　直し方：`volumeControlStream` を1行で指定する。
-- **Roll11　盤面の端からのドラッグが、「戻る」のジェスチャーと重なることがある【再現】**　[RollBoard.kt:42](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollBoard.kt#L42)　API 37 で、枠の内側の左端から右へ引くと「戻る」と判定され、一時停止になった（2回中2回）。右端でも1回起きた。
-- **Roll12　小さい画面の縦向きでは、ボールの直径が約1.2 mmしかない【再現】**　[RollActivity.kt:339](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L339)
-- **Roll13　90 Hzや144 Hzの画面では、ボールの動きがわずかにがたつく**　タイムと判定には影響しない。[RollActivity.kt:73](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L73)
-- **Roll14　「長く引くと強く傾き、落下中も計時します。」という説明が分かりにくい【再現】**　関係のない2つの説明を1文につないでいる。23面で表示される。[strings.xml:36](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/res/values/strings.xml#L36)
-- **Roll15　壁に押し付けたまま転がす動きのテストがない**　Roll1を見つけられなかった理由。`apps/roll-escape/src/test/` の [CourseTest.kt:126](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/test/kotlin/jp/androidindielab/rollescape/CourseTest.kt#L126)　直し方：Roll1の修正と同じPRで足す。
-- **Roll16　横画面で「ステージ選択」を素早く2回押すと、別のステージが始まることがある【再現】**　2回目が、一覧の同じ位置にあるステージに当たる。確認した画面ではステージ23で、解放済みのときだけ起きる。API 24 で確認。[RollActivity.kt:380](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L380)　直し方：Roll6と一緒に、画面の切り替え直後のタップを無視する。
+- **Roll4　通知を開いても一時停止しない【再現】【修正済み】**　通知シェードや、分割画面で隣のアプリを操作している間もタイムが進む（分割画面は端末では未確認）。[RollActivity.kt:141](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L141)
+- **Roll5　分割画面や、文字と表示を最大にした画面で、主なボタンが隠れる【再現】【修正済み】**　「一時停止」「再開」「次のステージ」が、下のパネルをスクロールしないと見えない。[RollActivity.kt:395](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L395)　直し方：この行をスクロールの外に固定する。
+- **Roll6　「次のステージ」や「再開」を素早く2回押すと、一時停止になる【再現】【修正済み】**　2回目が、同じ位置に現れた「一時停止」に当たる。[RollActivity.kt:376](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L376)
+- **Roll7　ステージ28の動く壁のすき間が、ボールより0.01マスだけ狭い【再現】【修正済み】**　収まって見えるのに、挟まれてスタートに戻る。5秒ごとに一瞬だけ起きる。[AdvancedCourses.kt:148](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/AdvancedCourses.kt#L148)　直し方：壁の移動量を3.05に減らす。
+- **Roll8　遊んでいる途中で放置すると、画面が消えない【修正済み】**　[RollActivity.kt:317](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L317)　直し方：1〜2分触れていなければ一時停止する。　API 24 で、20秒触れなくても画面を点灯させ続ける指定が残ることを確かめた。実際に消灯しないことまでは比べていない。
+- **Roll9　最短タイムの保存に失敗しても知らせない【修正済み】**　空き容量がないときなどに、次の起動で記録と次の面の解放が消えていることがある。[RollActivity.kt:456](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L456)　クリアしたときに設定の読み込みに失敗した場合も、「次のステージ」には進めるが、一覧では未解放のままになる可能性がある（[RollActivity.kt:440](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L440)、[RollActivity.kt:453](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L453)）。
+- **Roll10　Android 7.0〜8.1 では、効果音が鳴っていないときの音量キーが着信音の音量を変える【再現】【修正済み】**　[RollActivity.kt:89](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L89)　直し方：`volumeControlStream` を1行で指定する。
+- **Roll11　盤面の端からのドラッグが、「戻る」のジェスチャーと重なることがある【再現】**　API 29 以上ではプレイ中に左右の中央を除外した。Android の上限は片側200dpで、それを超える部分では「戻る」と重なることがある。　[RollBoard.kt:42](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollBoard.kt#L42)　API 37 で、枠の内側の左端から右へ引くと「戻る」と判定され、一時停止になった（2回中2回）。右端でも1回起きた。
+- **Roll12　小さい画面の縦向きでは、ボールの直径が約1.2 mmしかない【再現】【修正済み】**　[RollActivity.kt:339](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L339)
+- **Roll13　90 Hzや144 Hzの画面では、ボールの動きがわずかにがたつく【修正済み】**　タイムと判定には影響しない。[RollActivity.kt:73](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L73)
+- **Roll14　「長く引くと強く傾き、落下中も計時します。」という説明が分かりにくい【再現】【修正済み】**　関係のない2つの説明を1文につないでいる。23面で表示される。[strings.xml:36](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/res/values/strings.xml#L36)
+- **Roll15　壁に押し付けたまま転がす動きのテストがない【修正済み】**　Roll1を見つけられなかった理由。`apps/roll-escape/src/test/` の [CourseTest.kt:126](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/test/kotlin/jp/androidindielab/rollescape/CourseTest.kt#L126)　直し方：Roll1の修正と同じPRで足す。
+- **Roll16　横画面で「ステージ選択」を素早く2回押すと、別のステージが始まることがある【再現】【修正済み】**　2回目が、一覧の同じ位置にあるステージに当たる。確認した画面ではステージ23で、解放済みのときだけ起きる。API 24 で確認。[RollActivity.kt:380](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L380)　直し方：Roll6と一緒に、画面の切り替え直後のタップを無視する。
 
 ---
 
@@ -407,8 +407,8 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 
 ### 低
 
-- **共通1　Android 7〜10 で、アプリの画面が二重に重なる【再現】**　CSF1と同じ原因で、電験、水質、資格2アプリ、折り本でも起きる見込み。途中の問題や入力が消えたように見えるが、記録は失われない。[RollActivity.kt:83-88](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L83-L88) と同じ判定で直る。資格は `onDestroy` の `history.close()`、折り本は `session` が作られる前に終了しないよう、判定を置く位置に注意する。　API 24 の電験、水質、資格2アプリで再現した。折り本は未確認。　電験、水質、折り本、資格2アプリは【修正済み】。
-- **共通2　Android 16 以降で、アプリを閉じるときの「戻る」の予告アニメーションが出ない【再現】**　折り本、Roll & Escape、資格2アプリ。閉じる動作は正しい。　確かめたのは公害防止管理者だけ。　折り本、資格2アプリは【修正済み】。
+- **共通1　Android 7〜10 で、アプリの画面が二重に重なる【再現】**　CSF1と同じ原因で、電験、水質、資格2アプリ、折り本でも起きる見込み。途中の問題や入力が消えたように見えるが、記録は失われない。[RollActivity.kt:83-88](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L83-L88) と同じ判定で直る。資格は `onDestroy` の `history.close()`、折り本は `session` が作られる前に終了しないよう、判定を置く位置に注意する。　API 24 の電験、水質、資格2アプリで再現した。折り本は未確認。　対象の全5アプリ（電験、水質、折り本、資格2アプリ）で【修正済み】。
+- **共通2　Android 16 以降で、アプリを閉じるときの「戻る」の予告アニメーションが出ない【再現】**　折り本、Roll & Escape、資格2アプリ。閉じる動作は正しい。　確かめたのは公害防止管理者だけ。　対象の全4アプリ（折り本、Roll & Escape、資格2アプリ）で【修正済み】。
 - **共通3　折り本以外の6アプリに、Kotlin のライブラリ（Apache License 2.0）の表示がない**　利用者への害はないが、ライセンスの条件への形式的な対応が漏れている。
 - **共通4　実用アプリ5本は、端末をダークテーマにしても明るいまま【再現】**　未対応の機能で、不具合ではない。　確かめたのは電験とエネルギー管理士。読めない色はなかった。
 - **共通5　実用アプリ5本は、横向きのタブレットで1行が約77文字になり、読みにくい**　直し方：本文の幅に640〜720 dp程度の上限を付ける。
@@ -416,7 +416,7 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 - **共通7　Gradle の配布ファイルを照合する値がなく、通信エラーでの再試行もしない**　[gradle-wrapper.properties:3](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/gradle/wrapper/gradle-wrapper.properties#L3)
 - **共通8　署名を行うジョブで、外部の部品をタグで指定している**　タグが悪意のある内容に付け替えられると、署名鍵を盗まれるおそれがある。[release-game.yml:51](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/.github/workflows/release-game.yml#L51)、[release-on-merge.yml:70](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/.github/workflows/release-on-merge.yml#L70)　直し方：コミットの番号で固定する。
 - **共通9　`.gitignore` に `.DS_Store` がない**　また、Git に入っていない `gradle/gradle-daemon-jvm.properties` を誤ってコミットすると、7アプリすべての新しい版が公開される。[.gitignore:1](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/.gitignore#L1)
-- **共通10　公開サイトをスマートフォンで大きく拡大すると、紹介文の端が切れる**　標準の拡大率では起きない。[styles.css:75](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/site/styles.css#L75)
+- **共通10　公開サイトをスマートフォンで大きく拡大すると、紹介文の端が切れる【修正済み】**　標準の拡大率では起きない。[styles.css:75](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/site/styles.css#L75)
 - **共通11　文書に古い記述や誤りが残っている**
   - 公害防止とエネ管の提出メモに、初回公開前の確認項目が残っている（[submission.md:124](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L124) など）【修正済み】。
   - 同じ2つの提出メモの「端末での表示名」が、実際にアイコンの下に出る「公害防止水質」「エネ管演習」と違う（[submission.md:99](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L99)、[submission.md:101](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/energy-manager/google-play/submission.md#L101)）【修正済み】。

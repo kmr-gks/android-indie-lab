@@ -33,5 +33,6 @@
     <string name="boost_hint">矢印の床では矢印の向きに加速します。</string>
     <string name="spring_hint">逆向きの坂はバネで越えよう。</string>
     <string name="gate_hint">扉は矢印の向きに通れます。</string>
-    <string name="course_hint">長く引くと強く傾き、落下中も計時します。</string>
+    <string name="course_hint">指を長く引くほど、盤面が強く傾きます。\n穴に落ちてもタイムは止まりません。</string>
+    <string name="save_failed">記録を保存できませんでした。次回起動時に記録や解放状況が戻ることがあります。</string>
 </resources>

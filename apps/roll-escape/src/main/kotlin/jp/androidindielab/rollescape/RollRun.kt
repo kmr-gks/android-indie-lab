@@ -50,6 +50,62 @@ internal class RollRun(val course: Course, var onEvent: ((RollEvent) -> Unit)? =
     private val springArmed = BooleanArray(course.springs.size) { true }
     private val shuttleOffsets = DoubleArray(course.shuttles.size) { course.shuttles[it].offset(0.0) }
 
+    // A single primitive array keeps the Bundle independent of class names and makes truncation detectable.
+    fun snapshot(stage: Int): DoubleArray = doubleArrayOf(
+        stage.toDouble(), x, y, velocityX, velocityY, tiltX, tiltY, ticks.toDouble(),
+        respawnTicks.toDouble(), falls.toDouble(), lastSpring.toDouble(), springTick.toDouble(),
+        springGlideTicks.toDouble(), lastImpact.toDouble(),
+    ) + DoubleArray(springArmed.size) { if (springArmed[it]) 1.0 else 0.0 }
+
+    companion object {
+        fun restore(stage: Int, state: DoubleArray?): RollRun? {
+            val course = courses.getOrNull(stage) ?: return null
+            if (state == null || state.size != 14 + course.springs.size || state.any { !it.isFinite() }) return null
+            // A shuttle push can end just outside the board within the contact tolerance.
+            val edge = BALL_RADIUS - CONTACT_EPSILON
+            val speedLimit = Math.nextUp(MAX_SPEED)
+            if (state[0] != stage.toDouble() || state[1] !in edge..BOARD_WIDTH - edge ||
+                state[2] !in edge..BOARD_HEIGHT - edge ||
+                abs(state[3]) > speedLimit || abs(state[4]) > speedLimit ||
+                hypot(state[5], state[6]) > 1.0 + CONTACT_EPSILON
+            ) return null
+            for (i in 7..13) if (state[i].toInt().toDouble() != state[i]) return null
+            return RollRun(course).apply {
+                x = state[1]
+                y = state[2]
+                velocityX = state[3]
+                velocityY = state[4]
+                tiltX = state[5]
+                tiltY = state[6]
+                ticks = state[7].toInt()
+                respawnTicks = state[8].toInt()
+                falls = state[9].toInt()
+                lastSpring = state[10].toInt()
+                springTick = state[11].toInt()
+                springGlideTicks = state[12].toInt()
+                lastImpact = state[13].toInt()
+                if (ticks !in 0..Int.MAX_VALUE - TICKS_PER_SECOND ||
+                    respawnTicks !in 0..RESPAWN_TICKS || falls !in 0..ticks ||
+                    lastSpring !in -1..course.springs.lastIndex ||
+                    (if (lastSpring == -1) springTick != -TICKS_PER_SECOND else springTick !in 1..ticks) ||
+                    springGlideTicks !in 0..SPRING_GLIDE_TICKS ||
+                    (springGlideTicks > 0 && (respawnTicks > 0 || ticks - springTick != SPRING_GLIDE_TICKS - springGlideTicks)) ||
+                    (lastImpact != -TICKS_PER_SECOND && lastImpact !in 1..ticks)
+                ) return null
+                if (respawnTicks > 0 && (falls == 0 || x != course.start.x || y != course.start.y ||
+                        velocityX != 0.0 || velocityY != 0.0)) return null
+                for (i in springArmed.indices) {
+                    springArmed[i] = when (state[14 + i]) {
+                        0.0 -> false
+                        1.0 -> true
+                        else -> return null
+                    }
+                }
+                for (i in shuttleOffsets.indices) shuttleOffsets[i] = course.shuttles[i].offset(ticks * STEP_SECONDS)
+            }
+        }
+    }
+
     fun tilt(horizontal: Double, vertical: Double) {
         if (!horizontal.isFinite() || !vertical.isFinite()) {
             tiltX = 0.0
@@ -312,7 +368,7 @@ internal class RollRun(val course: Course, var onEvent: ((RollEvent) -> Unit)? =
 
     private fun clearance(across: Double, near: Double, far: Double): Double {
         val distance = maxOf(near - across, across - far, 0.0)
-        if (distance >= BALL_RADIUS) return 0.0
+        if (distance >= BALL_RADIUS - 1e-9) return 0.0
         return sqrt(BALL_RADIUS * BALL_RADIUS - distance * distance)
     }
 }
@@ -321,7 +377,22 @@ internal class FixedClock {
     private var previous = Long.MIN_VALUE
     private var remainder = 0L
 
+    private var previousX = 0.0
+    private var previousY = 0.0
+    private var previousOffsets = DoubleArray(0)
+    private var interpolate = false
+
+    private fun blend(before: Double, current: Double): Float =
+        if (interpolate) (before + (current - before) * (remainder / 1_000_000_000.0)).toFloat()
+        else current.toFloat()
+
+    fun drawX(run: RollRun) = blend(previousX, run.x)
+    fun drawY(run: RollRun) = blend(previousY, run.y)
+    fun drawOffset(run: RollRun, index: Int) =
+        if (interpolate) blend(previousOffsets[index], run.shuttleOffset(index)) else run.shuttleOffset(index).toFloat()
+
     fun pause() {
+        interpolate = false
         previous = Long.MIN_VALUE
     }
 
@@ -335,7 +406,17 @@ internal class FixedClock {
         remainder += elapsed * TICKS_PER_SECOND
         while (remainder >= 1_000_000_000L && !run.cleared) {
             remainder -= 1_000_000_000L
+            previousX = run.x
+            previousY = run.y
+            if (previousOffsets.size != run.course.shuttles.size) previousOffsets = DoubleArray(run.course.shuttles.size)
+            for (i in previousOffsets.indices) previousOffsets[i] = run.shuttleOffset(i)
+            val waiting = run.respawnTicks > 0
             run.step()
+            interpolate = !run.cleared && previous != Long.MIN_VALUE
+            if (waiting || run.respawnTicks > 0) {
+                previousX = run.x
+                previousY = run.y
+            }
         }
     }
 }

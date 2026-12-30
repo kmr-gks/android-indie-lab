@@ -45,10 +45,11 @@ internal val theory = listOf(
         note = "電極の向かい合う面積を使う。誘電体は板間全体を満たすものとする。",
         formula = "C = ε_0 × ε_r × S ÷ d",
         substitution = "C = 8.85×10⁻¹² × {e_r} × {S/10000} ÷ {d/1000} [F]",
+        extraSymbols = "ε_0　真空の誘電率 [F/m]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-T03", Subject.THEORY, "静電気", "直列コンデンサの分担電圧",
+        "D3-T03-2", Subject.THEORY, "静電気", "直列コンデンサの分担電圧",
         "充電されていない2個のコンデンサを直列につなぎ、両端に直流電圧を加えた。十分時間が経過したときの分担を調べる。",
         given = """
         C_1|コンデンサ1の容量|μF|2 3 4 5
@@ -62,7 +63,7 @@ internal val theory = listOf(
         errors = """
         C_1*V/(C_1+C_2)|容量の比を逆にした。
         V/2|異なる容量でも電圧が等分されると考えた。
-        V|加えた電圧がすべて1に掛かると考えた。
+        V|加えた電圧がすべてコンデンサ1に掛かると考えた。
         V*C_1/C_2|容量の比だけで分圧し、容量の和を使わなかった。
         """,
         conversion = "容量同士は同じ単位なのでμFのまま比を取る。",
@@ -86,7 +87,7 @@ internal val theory = listOf(
         2*W|½を掛けなかった。
         W/V|電圧を2乗しなかった。
         """,
-        conversion = "1 μF = 10⁻⁶ F、1 J = 1,000 mJ。積算で容量の数値を1,000で割る。",
+        conversion = "1 μF = 10⁻⁶ F、1 J = 1,000 mJ。容量をμFのまま使う場合は、CV² ÷ 2 の数値を1,000で割るとmJになる。",
         note = "充電中の電圧は0から最終値まで変化するため、電荷と最終電圧の積の半分になる。",
         formula = "W = CV² ÷ 2",
         substitution = "W = {C/1e6} × {V}² ÷ 2 [J]",
@@ -100,7 +101,7 @@ internal val theory = listOf(
         I_2|導線2の電流|A|30 36 40 48
         r|導線間隔|cm|4 5 8 10
         """,
-        answer = "一方の導線1 m当たりの力",
+        answer = "導線1本の長さ1 m当たりに働く力",
         steps = """
         F|mN/m|0.0002*I_1*I_2/(r/100)
         """,
@@ -140,6 +141,7 @@ internal val theory = listOf(
         note = "並列部分の電圧は両枝で同じ。抵抗の大きい枝の電流は小さい。",
         formula = "R_p = R_2 × R_3 ÷ (R_2 + R_3)\nI = V ÷ (R_1 + R_p)\nI_2 = I × R_3 ÷ (R_2 + R_3)",
         substitution = "R_p = {R_2} × {R_3} ÷ ({R_2} + {R_3})\nI = {V} ÷ ({R_1} + R_p)\nI_2 = I × {R_3} ÷ ({R_2} + {R_3})",
+        extraSymbols = "R_p　並列部の合成抵抗 [Ω]\nI　回路の全電流 [A]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -166,6 +168,7 @@ internal val theory = listOf(
         note = "開放端子電圧を求めてから、理想電圧源を短絡したときの端子間抵抗を求める。",
         formula = "E_t = E × R_2 ÷ (R_1 + R_2)\nR_t = R_1 × R_2 ÷ (R_1 + R_2)\nI = E_t ÷ (R_t + R)",
         substitution = "E_t = {E} × {R_2} ÷ ({R_1} + {R_2})\nR_t = {R_1} × {R_2} ÷ ({R_1} + {R_2})\nI = E_t ÷ (R_t + {R})",
+        extraSymbols = "E_t　テブナンの等価電圧 [V]\nR_t　テブナンの等価抵抗 [Ω]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -193,6 +196,7 @@ internal val theory = listOf(
         note = "電源のない枝も端子間のコンダクタンスには含める。電圧源の向きで分子の符号が変わる。",
         formula = "I_n = E_1/R_1 + E_2/R_2\nG = 1/R_1 + 1/R_2 + 1/R_3\nV = I_n ÷ G",
         substitution = "I_n = {E_1} ÷ {R_1} + {E_2} ÷ {R_2}\nG = 1 ÷ {R_1} + 1 ÷ {R_2} + 1 ÷ {R_3}\nV = I_n ÷ G",
+        extraSymbols = "I_n　等価電流源の電流 [A]\nG　全枝のコンダクタンスの和 [S]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -262,6 +266,7 @@ internal val theory = listOf(
         note = "抵抗成分とリアクタンス成分は直交する。電圧には実効値を使う。",
         formula = "Z = √(R² + X²)\nI = V ÷ Z",
         substitution = "Z = √({R}² + {X}²)\nI = {V} ÷ Z",
+        extraSymbols = "Z　直列回路のインピーダンスの大きさ [Ω]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -285,6 +290,7 @@ internal val theory = listOf(
         note = "誘導性と容量性のリアクタンスの大きさが等しいときに共振する。",
         formula = "f = 1 ÷ (2π√(LC))",
         substitution = "f = 1 ÷ (2 × π × √({L/1000} × {C/1e6}))",
+        extraSymbols = "π　円周率 [無次元]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -306,9 +312,10 @@ internal val theory = listOf(
         V^2/R|抵抗だけに電源電圧が掛かると考えた。
         (V/(R+X))^2*R|抵抗とリアクタンスを単純に足して電流を出した。
         """,
-        note = "消費するのは抵抗だけ。有効電力は I²R でも求められる。",
+        note = "消費するのは抵抗だけ。電流を代入すれば、有効電力は V²R ÷ (R² + X²) でも求められる。",
         formula = "I = V ÷ √(R² + X²)\nP = I²R",
         substitution = "I = {V} ÷ √({R}² + {X}²)\nP = I² × {R}",
+        extraSymbols = "I　電流の実効値 [A]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -332,6 +339,7 @@ internal val theory = listOf(
         note = "Y結線の線電流は相電流と等しい。相電圧は線間電圧を√3で割る。",
         formula = "V_p = V ÷ √3\nI = V_p ÷ Z",
         substitution = "V_p = {V} ÷ √3\nI = V_p ÷ {Z}",
+        extraSymbols = "V_p　相電圧 [V]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -355,11 +363,12 @@ internal val theory = listOf(
         note = "Δ結線では負荷1本に線間電圧が掛かる。位相差を含めた2つの相電流の差が線電流になる。",
         formula = "I_p = V ÷ Z\nI = √3 × I_p",
         substitution = "I_p = {V} ÷ {Z}\nI = √3 × I_p",
+        extraSymbols = "I_p　相電流 [A]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-T16", Subject.THEORY, "三相交流", "二電力計法の無効電力",
-        "平衡した遅れ負荷を二電力計法で測定した。無効電力が √3(W_1 − W_2) で正になる向きで接続し、次の指示を得た。",
+        "平衡した遅れ負荷を二電力計法で測定した。遅れ力率のとき電力計1の指示が大きくなる向きに接続し、次の指示を得た。",
         given = """
         W_1|電力計1の指示|kW|12 15 18 20
         W_2|電力計2の指示|kW|2 3 4 5 6 7 8 9
