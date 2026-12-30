@@ -31,6 +31,7 @@ internal class BlankStudySession(
     var result: BlankResult.Scored? = null
         private set
 
+    val hasUnsubmittedAnswers: Boolean get() = result == null && selected.isNotEmpty()
     val selections: Map<Long, String> get() = selected.toMap()
 
     fun select(number: Long, optionId: String?) {

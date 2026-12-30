@@ -24,7 +24,6 @@ internal fun StudyActivity.showBlankQuestion(study: QuestionStudy.Blanks, reveal
         return
     }
 
-    var activeDialog: AlertDialog? = null
     val buttons = question.blanks.sortedBy { it.number }.associateWith { blank ->
         action(getString(R.string.blank_answer_button, blank.number, getString(R.string.blank_unanswered)), primary = false)
     }

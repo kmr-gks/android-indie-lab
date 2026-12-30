@@ -24,6 +24,18 @@ class BlankStudySessionTest {
     private val session = newSession()
 
     @Test
+    fun confirmsDiscardOnlyWhileSelectionsArePending() {
+        assertFalse(session.hasUnsubmittedAnswers)
+        session.select(1, "a")
+        assertTrue(session.hasUnsubmittedAnswers)
+        session.select(1, null)
+        assertFalse(session.hasUnsubmittedAnswers)
+        session.select(2, "b")
+        session.submit()
+        assertFalse(session.hasUnsubmittedAnswers)
+    }
+
+    @Test
     fun scoresEachNumberOnceAndSavesOnePartialResultWithUnansweredAndWrongAnswers() {
         session.select(1, "a")
         session.select(3, "c")

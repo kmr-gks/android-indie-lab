@@ -140,6 +140,7 @@ class StudyActivity : Activity() {
     }
 
     override fun onDestroy() {
+        activeDialog?.dismiss()
         if (::history.isInitialized) history.close()
         super.onDestroy()
     }
@@ -165,7 +166,23 @@ class StudyActivity : Activity() {
         if (screen == Screen.SUBJECTS) finish() else openSubjects()
     }
 
+    internal var activeDialog: AlertDialog? = null
+
     private fun openSubjects() {
+        if (activeDialog?.isShowing == true) return
+        if ((study?.current as? QuestionStudy.Blanks)?.session?.hasUnsubmittedAnswers == true) {
+            activeDialog = AlertDialog.Builder(this)
+                .setMessage("選んだ解答は保存されません。科目一覧に戻りますか？")
+                .setNegativeButton("問題に戻る", null)
+                .setPositiveButton("科目一覧へ") { _, _ -> returnToSubjects() }
+                .create()
+                .showWithJapaneseGlyphs()
+            return
+        }
+        returnToSubjects()
+    }
+
+    private fun returnToSubjects() {
         screen = Screen.SUBJECTS
         study = null
         subjectId = null
