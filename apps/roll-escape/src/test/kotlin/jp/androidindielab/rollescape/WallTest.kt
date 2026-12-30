@@ -4,12 +4,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WallTest {
-    @Test fun stage28FitsBallAtRightmostPosition() {
-        val course = courses[27]
-        val shuttle = course.shuttles.single()
-        val right = shuttle.wall.right + shuttle.offset((0.5 - shuttle.phase) * shuttle.period)
-        val fixed = course.walls.single { it.top == shuttle.wall.top && it.left > shuttle.wall.right }
-        assertTrue(fixed.left - right >= 2 * BALL_RADIUS)
+    @Test fun shuttleEndGapsAreNeverJustBelowBallDiameter() {
+        val failures = mutableListOf<String>()
+        courses.forEachIndexed { stage, course ->
+            for (shuttle in course.shuttles) {
+                // Align the travel axis with x so vertical shuttles use the same checks.
+                fun Wall.aligned() = if (shuttle.horizontal) this else Wall(top, left, bottom, right)
+                val wall = shuttle.wall.aligned()
+                val limit = if (shuttle.horizontal) BOARD_WIDTH else BOARD_HEIGHT
+                val end = wall.right + shuttle.travel
+                val obstacles = course.walls.map { it.aligned() }
+                    .filter { it.top < wall.bottom && it.bottom > wall.top }
+                val before = obstacles.filter { it.right <= wall.left }.maxOfOrNull { it.right } ?: 0.0
+                val after = obstacles.filter { it.left >= end }.minOfOrNull { it.left } ?: limit
+                for (gap in listOf(wall.left - before, after - end)) {
+                    val epsilon = 1e-9
+                    if (gap >= 0.30 - epsilon && gap < 2 * BALL_RADIUS - epsilon) {
+                        failures += "Stage ${stage + 1}: $shuttle gap=$gap"
+                    }
+                }
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     @Test fun stage20SlidesPastLowerJunction() {

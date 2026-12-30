@@ -103,7 +103,7 @@ internal val courses = listOf(
         ),
         shuttles = listOf(
             Shuttle(Wall(0.2, 9.4, 1.0, 9.9), 3.2, 4.4),
-            Shuttle(Wall(7.8, 5.7, 8.6, 6.2), 3.0, 4.0, phase = 0.5),
+            Shuttle(Wall(7.8, 5.7, 8.6, 6.2), 2.9, 4.0, phase = 0.5),
         ),
     ),
     Course(
