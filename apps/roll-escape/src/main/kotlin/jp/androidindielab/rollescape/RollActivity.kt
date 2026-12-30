@@ -54,7 +54,20 @@ class RollActivity : Activity() {
     private val sounds = RollSounds()
     private var clock = FixedClock()
 
+    private var gameBack: android.window.OnBackInvokedCallback? = null
     private var screen = Screen.SELECT
+        set(value) {
+            field = value
+            if (Build.VERSION.SDK_INT < 33) return
+            if (value == Screen.SELECT) {
+                gameBack?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+                gameBack = null
+            } else if (gameBack == null) {
+                val callback = android.window.OnBackInvokedCallback { backFromGame() }
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+                gameBack = callback
+            }
+        }
     private var index = 0
     private var started = false
     private var visible = false
@@ -97,9 +110,6 @@ class RollActivity : Activity() {
         preferences = getSharedPreferences("roll.progress", MODE_PRIVATE)
         progress = RollProgress(readPreferences() ?: emptyMap<String, Any>(), resources.getBoolean(R.bool.roll_preview))
         soundEnabled = progress.soundEnabled
-        if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::backFromGame)
-        }
         selectionStage = savedInstanceState?.getInt("selectionStage", -1) ?: -1
         selectionOffset = savedInstanceState?.getInt("selectionOffset") ?: 0
         selectionFocus = savedInstanceState?.getInt("selectionFocus", -1) ?: -1
