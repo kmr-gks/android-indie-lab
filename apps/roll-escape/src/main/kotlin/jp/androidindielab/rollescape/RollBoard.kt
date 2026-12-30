@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
+import android.os.Build
 import android.view.MotionEvent
 import android.view.View
 import kotlin.math.min
@@ -33,6 +35,10 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
     private var activePointer = MotionEvent.INVALID_POINTER_ID
     val hasPointer get() = activePointer != MotionEvent.INVALID_POINTER_ID
     var takesInput = true
+        set(value) {
+            field = value
+            updateGestureEdges()
+        }
     var showExit = false
 
     init {
@@ -41,9 +47,21 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
     }
 
     override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+        updateGestureEdges()
         scale = min(width / 12.5f, height / 17.3f)
         left = (width - BOARD_WIDTH.toFloat() * scale) / 2f
         top = (height - 17f * scale) / 2f + scale
+    }
+
+    private fun updateGestureEdges() {
+        if (Build.VERSION.SDK_INT < 29) return
+        val density = resources.displayMetrics.density
+        val edge = min(width / 2, (32 * density).toInt())
+        val span = min(height, (200 * density).toInt())
+        val y = (height - span) / 2
+        systemGestureExclusionRects = if (takesInput && span > 0 && edge > 0) {
+            listOf(Rect(0, y, edge, y + span), Rect(width - edge, y, width, y + span))
+        } else emptyList()
     }
 
     override fun onDraw(canvas: Canvas) {
