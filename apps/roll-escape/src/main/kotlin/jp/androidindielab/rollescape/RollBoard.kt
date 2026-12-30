@@ -276,7 +276,8 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
 
     @SuppressLint("ClickableViewAccessibility") // This continuous drag has no equivalent click action.
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!takesInput) return false
+        // Keep the touch target so another pointer can still reach a sibling button.
+        if (!takesInput) return true
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (!takePointer(event, event.actionIndex)) return false
@@ -318,9 +319,6 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
     private fun takePointer(event: MotionEvent, index: Int): Boolean {
         val x = event.getX(index)
         val y = event.getY(index)
-        if (scale <= 0f || x < left || x > left + BOARD_WIDTH * scale ||
-            y < top || y > top + BOARD_HEIGHT * scale
-        ) return false
         parent.requestDisallowInterceptTouchEvent(true)
         activePointer = event.getPointerId(index)
         anchorX = x
