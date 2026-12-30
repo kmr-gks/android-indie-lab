@@ -92,7 +92,7 @@ object Calculators {
         DoseBasis.entries,
     ) {
         notices += listOf(
-            Notice.USE_DILUTED_STRENGTH_AND_DENSITY, Notice.CHECK_ACTUAL_STRENGTH_AND_RESIDUAL,
+            requireNotNull(state.doseBasis).dilutionNotice, Notice.CHECK_ACTUAL_STRENGTH_AND_RESIDUAL,
             Notice.CHECK_MIXING_SAFETY,
         )
         val flow = hourlyFlow()
@@ -125,7 +125,7 @@ object Calculators {
         val stock = values.getValue(STOCK)
         val stockMg = if (stock.unit == MASS_PERCENT) {
             step(STOCK_IN_MG_PER_L, MG_PER_L, listOf(stock, Amount(tenThousand), density()))
-        } else inMgPerL(stock)
+        } else stockConcentration(stock)
         val target = values.getValue(TARGET)
         if (stockMg.ratio.compareTo(target.quantity().value) <= 0) {
             CalculationResult.Invalid(
@@ -139,7 +139,12 @@ object Calculators {
             val numerator = listOf(liters, target)
             val denominator = listOf(stockMg)
             val stockMl = step(DILUTION_ML, ML, numerator + Amount(thousand, ML_PER_L), denominator)
-            finish(step(DILUTION_L, L, numerator, denominator), stockMl)
+            val stockLiters = step(DILUTION_L, L, numerator, denominator)
+            // The target is strictly below the stock concentration, so the actual volumes differ.
+            if (NumberFormat.format(stockLiters.quantity().value) == NumberFormat.format(liters.quantity().value)) {
+                notices += Notice.ROUNDED_STOCK_VOLUME
+            }
+            finish(stockLiters, stockMl)
         }
     }
 
@@ -250,6 +255,14 @@ private class Trace(val state: InputState, val values: Map<String, Amount>) {
         val relation = if (exactDisplay) Relation.EQUAL else Relation.APPROXIMATE
         steps += Step(kind, top, bottom, quantity, relation)
         return result
+    }
+
+    fun stockConcentration(stock: Amount): Amount {
+        val concentration = inMgPerL(stock)
+        if (concentration.ratio.compareTo(BigDecimal("2000000")) > 0) {
+            warnings += InputWarning(WarningKind.STOCK_ABOVE_RANGE, "stock", concentration.quantity())
+        }
+        return concentration
     }
 
     fun wastewaterConcentration(key: String): Amount {

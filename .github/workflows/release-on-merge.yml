@@ -76,6 +76,7 @@ jobs:
           source .github/scripts/android-release.sh
           install_bundletool
       - name: Build and verify signed preview and Play artifacts
+        timeout-minutes: 45
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

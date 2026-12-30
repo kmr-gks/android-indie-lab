@@ -13,7 +13,7 @@ import java.util.zip.InflaterInputStream
 import kotlin.math.abs
 
 private fun pngCheck(condition: Boolean) {
-    if (!condition) throw IOException("Invalid PNG structure")
+    if (!condition) throw ImageProblem(CORRUPT_IMAGE)
 }
 
 private data class PngHeader(val width: Int, val height: Int, val bits: Int, val type: Int, val interlaced: Boolean) {
@@ -56,6 +56,7 @@ internal fun readPng(input: DataInputStream, encoded: File, thumbnailSource: Out
         var palette: ByteArray? = null
         var transparency: ByteArray? = null
         var profile: ByteArray? = null
+        var orientation = 1
         var seenData = false
         var afterData = false
         val buffer = ByteArray(64 * 1024)
@@ -73,6 +74,17 @@ internal fun readPng(input: DataInputStream, encoded: File, thumbnailSource: Out
                 fun chunk(limit: Int): ByteArray {
                     pngCheck(length <= limit)
                     return ByteArray(length).also { input.readFully(it); crc.update(it) }
+                }
+                if (name == "eXIf") {
+                    // Only the first TIFF directory is needed. Skip oversized metadata without allocating it.
+                    if (length <= MAX_ICC_BYTES) {
+                        val bytes = chunk(MAX_ICC_BYTES)
+                        if (input.readInt() == crc.value.toInt()) orientation = exifOrientation(bytes, 0)
+                    } else {
+                        copyPngChunk(input, null, null, length, buffer, crc)
+                        input.readInt()
+                    }
+                    continue
                 }
                 if (name == "iCCP") {
                     val bytes = if (length <= MAX_ICC_BYTES + 1024 && !seenData &&
@@ -183,7 +195,7 @@ internal fun readPng(input: DataInputStream, encoded: File, thumbnailSource: Out
                 }
             }
         }
-        return ImageData(h.width, h.height, h.bits, h.colors, resultPalette, profile, predictor = true)
+        return ImageData(h.width, h.height, h.bits, h.colors, resultPalette, profile, orientation, predictor = true)
     } finally {
         idat.delete()
     }

@@ -3,7 +3,7 @@ package jp.androidindielab.watercalc.calc
 import java.math.BigDecimal
 
 object NumberInput {
-    private val decimal = Regex("(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]*)?|\\.[0-9]+")
+    private val decimal = Regex("(?:[0-9]+|[1-9][0-9]{0,2}(?:,[0-9]{3})+)(?:\\.[0-9]*)?|\\.[0-9]+")
     private const val maxDigits = 12
 
     sealed interface Parsed {

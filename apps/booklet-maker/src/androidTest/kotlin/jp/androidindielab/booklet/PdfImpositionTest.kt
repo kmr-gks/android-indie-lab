@@ -331,6 +331,23 @@ class PdfImpositionTest {
         return source
     }
 
+    @Test fun checksActualPageCountAndBrokenContents() {
+        val file = fixture(2)
+        val bytes = file.readBytes().toString(Charsets.ISO_8859_1)
+        fun inspect(text: String): Manuscript {
+            assertNotEquals(bytes, text)
+            file.writeBytes(text.toByteArray(Charsets.ISO_8859_1))
+            return files.inspect(file, "test")
+        }
+        assertThrows(PdfProblem::class.java) { inspect(bytes.replace("/Count 2", "/Count 3")) }
+        assertEquals(2, inspect(bytes.replace("/Count 2", "/Count 1")).sizes.size)
+        val reference = Regex("/Contents [0-9]+ 0 R").find(bytes)!!.value
+        val broken = bytes.replaceFirst(reference, "/Contents 99999 0 R")
+        assertEquals(listOf(1), inspect(broken).missingContents)
+        assertTrue(inspect(bytes.replaceFirst(reference, "/Contents null".padEnd(reference.length))).missingContents.isEmpty())
+        assertTrue(inspect(bytes.replaceFirst(reference, " ".repeat(reference.length))).missingContents.isEmpty())
+    }
+
     @Test fun inputErrorsAndAnnotationWarning() {
         val broken = File(directory, "broken.pdf").apply { writeText("%PDF-1.7\nbroken") }
         assertThrows(IOException::class.java) { files.inspect(broken, broken.name) }
@@ -361,7 +378,7 @@ class PdfImpositionTest {
         assertTrue(files.inspect(annotated, annotated.name).annotations)
     }
 
-    @Test fun impositionOf104PagesWithDistinctJpegsUsesDiskBackedStreams() {
+    @Test fun impositionOf104PagesWithDistinctJpegsProduces52FacesWithin90Seconds() {
         val input = File(directory, "104-pages.pdf")
         PDDocument(MemoryUsageSetting.setupTempFileOnly().setTempDir(directory)).use { document ->
             val bitmap = Bitmap.createBitmap(768, 1024, Bitmap.Config.ARGB_8888)

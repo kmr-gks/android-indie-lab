@@ -32,7 +32,9 @@ import kotlin.math.roundToInt
 internal class PdfProblem(message: String) : IOException(message)
 
 internal data class PageSize(val width: Double, val height: Double)
-internal data class Manuscript(val file: File, val name: String, val sizes: List<PageSize>, val annotations: Boolean)
+internal data class Manuscript(val file: File, val name: String, val sizes: List<PageSize>, val annotations: Boolean,
+    val missingContents: List<Int> = emptyList(),
+)
 internal data class Proof(val layout: Layout, val full: File, val export: File) {
     fun delete() {
         full.delete()
@@ -77,6 +79,11 @@ internal class PdfFiles(private val scratch: File) {
         PDDocument.load(file, "", memory())
     } catch (_: InvalidPasswordException) {
         throw PdfProblem("パスワード付きのPDFです。パスワードのない原稿を選んでください。")
+    } catch (failure: IOException) {
+        if (failure.message.orEmpty().startsWith("Error: Header doesn't contain versioninfo")) {
+            throw PdfProblem("PDFの先頭が正しくありません。原稿が壊れていないか確認してください。")
+        }
+        throw failure
     }
 
     fun inspect(file: File, name: String): Manuscript = read(file).use { document ->
@@ -86,15 +93,29 @@ internal class PdfFiles(private val scratch: File) {
             throw PdfProblem("内容の取り出し、編集、または印刷が制限されています。許可された原稿を選んでください。")
         }
         val count = document.numberOfPages
-        if (count == 0) throw PdfProblem("ページがありません。1ページ以上のPDFを選んでください。")
+        if (count <= 0) throw PdfProblem("ページがありません。1ページ以上のPDFを選んでください。")
         if (count > 200) throw PdfProblem("原稿が200ページを超えています。200ページ以内に分けてください。")
         var annotations = false
-        val sizes = document.pages.map { page ->
+        val missing = mutableListOf<Int>()
+        val sizes = document.pages.mapIndexed { index, page ->
             checkpoint()
+            if (index >= 200) throw PdfProblem("原稿が200ページを超えています。200ページ以内に分けてください。")
+            val dictionary = page.cosObject
+            if (dictionary.getItem(COSName.CONTENTS) is com.tom_roush.pdfbox.cos.COSObject ||
+                dictionary.getItem(COSName.CONTENTS) is COSArray) {
+                val contents = dictionary.getDictionaryObject(COSName.CONTENTS)
+                val broken = when (contents) {
+                    is COSStream -> false
+                    is COSArray -> (0 until contents.size()).any { contents.getObject(it) !is COSStream }
+                    else -> true
+                }
+                if (broken) missing += index + 1
+            }
             annotations = annotations || page.annotations.any { it !is PDAnnotationLink }
             PageGeometry(page).size
         }
-        Manuscript(file, name, sizes, annotations)
+        if (sizes.size < count) throw PdfProblem("PDFのページ数が一致しません。原稿が壊れていないか確認してください。")
+        Manuscript(file, name, sizes, annotations, missing)
     }
 
     fun imageManuscript(file: File, images: List<ImagePage>, name: String): Manuscript =
@@ -271,7 +292,7 @@ internal class PdfFiles(private val scratch: File) {
     }
 
     private fun save(document: PDDocument, file: File) {
-        file.outputStream().use { sink ->
+        file.outputStream().buffered().use { sink ->
             document.save(object : FilterOutputStream(sink) {
                 override fun write(value: Int) {
                     checkpoint()
