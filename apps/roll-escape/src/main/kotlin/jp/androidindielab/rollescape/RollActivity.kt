@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
@@ -55,11 +56,39 @@ class RollActivity : Activity() {
     private var clock = FixedClock()
 
     private var acceptButtonsAt = 0L
+    private var transition = 0L
+
+    private fun blockButtonsUntilDrawn() {
+        val generation = ++transition
+        val root = window.decorView
+        acceptButtonsAt = Long.MAX_VALUE
+        // A hidden window may never draw. Start the fallback after the current UI work finishes.
+        root.post {
+            if (generation == transition && acceptButtonsAt == Long.MAX_VALUE) {
+                acceptButtonsAt = android.os.SystemClock.uptimeMillis() + 2_000L
+            }
+        }
+        root.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
+            private var drawn = false
+
+            override fun onDraw() {
+                if (drawn) return
+                drawn = true
+                if (generation == transition) acceptButtonsAt = Long.MAX_VALUE
+                // OnDraw runs before rendering; remove the listener and start the guard after traversal.
+                root.post {
+                    root.viewTreeObserver.removeOnDrawListener(this)
+                    if (generation == transition) acceptButtonsAt = android.os.SystemClock.uptimeMillis() + 300L
+                }
+            }
+        })
+    }
+
     private var gameBack: android.window.OnBackInvokedCallback? = null
     private var screen = Screen.SELECT
         set(value) {
             field = value
-            acceptButtonsAt = android.os.SystemClock.uptimeMillis() + 300L
+            blockButtonsUntilDrawn()
             if (Build.VERSION.SDK_INT < 33) return
             if (value == Screen.SELECT) {
                 gameBack?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
