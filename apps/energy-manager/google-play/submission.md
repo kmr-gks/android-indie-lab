@@ -37,7 +37,7 @@ https://www.eccj.or.jp/mgr1/test_guide/chap_01.html
 
 ### リリースノート
 
-#### 次の版
+#### v0.1.33
 
 ```text
 <ja-JP>
@@ -51,14 +51,6 @@ https://www.eccj.or.jp/mgr1/test_guide/chap_01.html
 ・Android 7〜10で画面が二重に開く問題と、Android 16以降でアプリを閉じるときに戻る操作の予告が出ない問題を修正しました
 ・電流の変化を問う空欄問題の文章を読みやすくしました
 ・エタンの化学式を「C₂H₆」と表記しました
-</ja-JP>
-```
-
-#### v0.1.30
-
-```text
-<ja-JP>
-・アプリのアイコンを新しくしました
 </ja-JP>
 ```
 
@@ -117,10 +109,10 @@ https://www.eccj.or.jp/mgr1/test_guide/chap_01.html
 | 掲載名 | エネルギー管理士 問題演習 |
 | 端末での表示名 | エネ管演習 |
 | アプリID | `jp.androidindielab.energymanager` |
-| 提出するファイル | 署名済みの通常版 `energy-manager-<version>-play.aab` |
-| 確認に使うAPK | 同じ GitHub Release の通常版 `energy-manager-<version>-play.apk` |
+| 提出するファイル | 署名済みの通常版 `energy-manager-0.1.33-play.aab` |
+| 確認に使うAPK | 同じ GitHub Release の通常版 `energy-manager-0.1.33-play.apk` |
 
-「エネルギー管理士 問題演習 `<version>`」（タグ `energy-manager-v<version>`）を使用する。[リリース手順](../../../README.md#リリース)
+「エネルギー管理士 問題演習 `0.1.33`」（タグ `energy-manager-v0.1.33`）を使用する。[リリース手順](../../../README.md#リリース)
 
 掲載名とアプリ ID は確定済み。
 
@@ -130,7 +122,7 @@ https://www.eccj.or.jp/mgr1/test_guide/chap_01.html
 
 [計画書](../../../android_app_development_project_master_plan.md#a-資格学習アプリと共通基盤)にも2026年12月25日時点で公開済みと記録されている。
 
-次に提出する版は、未提出の v0.1.30 のアイコン変更を含む「次の版」。版番号はマージ後に確定する。
+次に提出する版は v0.1.33。v0.1.30〜v0.1.32 は提出しない。
 
 ### 申告の根拠
 

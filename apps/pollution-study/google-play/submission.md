@@ -37,7 +37,7 @@ https://www.jemai.or.jp/polconman/examination/index.html
 
 ### リリースノート
 
-#### 次の版
+#### v0.1.33
 
 ```text
 <ja-JP>
@@ -48,14 +48,6 @@ https://www.jemai.or.jp/polconman/examination/index.html
 ・TalkBackで画面の切り替えと採点結果が分かりやすくなりました
 ・科目名と問題数の改行、ボタンの影を調整しました
 ・Android 7〜10で画面が二重に開く問題と、Android 16以降でアプリを閉じるときに戻る操作の予告が出ない問題を修正しました
-</ja-JP>
-```
-
-#### v0.1.30
-
-```text
-<ja-JP>
-・アプリのアイコンを新しくしました
 </ja-JP>
 ```
 
@@ -112,16 +104,16 @@ https://www.jemai.or.jp/polconman/examination/index.html
 | 掲載名 | 公害防止管理者 水質 問題演習 |
 | 端末での表示名 | 公害防止水質 |
 | アプリID | `jp.androidindielab.pollutionstudy` |
-| 提出するファイル | 署名済みの通常版 `pollution-study-<version>-play.aab` |
-| 確認に使うAPK | 同じ GitHub Release の通常版 `pollution-study-<version>-play.apk` |
+| 提出するファイル | 署名済みの通常版 `pollution-study-0.1.33-play.aab` |
+| 確認に使うAPK | 同じ GitHub Release の通常版 `pollution-study-0.1.33-play.apk` |
 
-「公害防止管理者 水質 問題演習 `<version>`」（タグ `pollution-study-v<version>`）を使用する。[リリース手順](../../../README.md#リリース)
+「公害防止管理者 水質 問題演習 `0.1.33`」（タグ `pollution-study-v0.1.33`）を使用する。[リリース手順](../../../README.md#リリース)
 
 ### 公開状況
 
 通常版 v0.1.29 は [Google Play](https://play.google.com/store/apps/details?id=jp.androidindielab.pollutionstudy) で公開済み（2026年12月27日確認）。[紹介ページ](../../../site/pollution-study/index.html)
 
-次に提出する版は、未提出の v0.1.30 のアイコン変更を含む「次の版」。版番号はマージ後に確定する。
+次に提出する版は v0.1.33。v0.1.30〜v0.1.32 は提出しない。
 
 ### 申告の根拠
 
