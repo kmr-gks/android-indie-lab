@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Layout
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -47,7 +48,8 @@ class GameActivity : Activity() {
     private var hintMessage: Int? = null
     private var solution: ArrayDeque<SortGame.Move>? = null
     private val landscape: Boolean
-        get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            resources.configuration.screenWidthDp >= 480
     private val clearRejection = Runnable {
         rejectedTube = null
         render()
@@ -64,7 +66,6 @@ class GameActivity : Activity() {
         }
         game = progress.open(number, keepClearedBoard = savedInstanceState != null)
         saveProgress()
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val select = factoryControl(R.string.stage_select) { finish() }
         title = factoryHeading().apply { textSize = 20f }
         instructions = factoryLabel(13f, 0xFFB4CFDC.toInt())
@@ -80,6 +81,28 @@ class GameActivity : Activity() {
         }
         val feedback = createFeedback()
         val controls = createControls()
+        val selectSize = select.textSize
+        val titleSize = title.textSize
+        val actionSize = undo.textSize
+        val sideWidth = landscapeControlsWidth(select)
+        val content = object : LinearLayout(this) {
+            init { orientation = VERTICAL }
+
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val available = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+                val side = minOf(sideWidth, available / 2)
+                if (landscape) (select.parent as View).layoutParams.width = side
+                val row = if (landscape) (side - dp(6)) / 2 else (available - dp(12)) / 3
+                val action = if (landscape) side else row
+                undo.fitLabel(actionSize, row, getText(R.string.undo))
+                reset.fitLabel(actionSize, row, getText(R.string.reset), getText(R.string.again))
+                hintButton.fitLabel(actionSize, action, getText(R.string.hint))
+                next.fitLabel(actionSize, action, getText(R.string.next_stage))
+                select.fitLabel(selectSize, side, select.text)
+                title.fitLabel(titleSize, side, getString(R.string.stage_title, 60))
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }
         if (landscape) {
             playArea.addView(instructions, 0, LinearLayout.LayoutParams(-1, -2))
             val columns = LinearLayout(this)
@@ -91,7 +114,7 @@ class GameActivity : Activity() {
                 addView(title)
                 addView(feedback, LinearLayout.LayoutParams(-1, 0, 1f))
                 addView(controls, LinearLayout.LayoutParams(-1, -2))
-            }, LinearLayout.LayoutParams(landscapeControlsWidth(select), -1).apply { marginStart = dp(6) })
+            }, LinearLayout.LayoutParams(sideWidth, -1).apply { marginStart = dp(6) })
             content.addView(columns, LinearLayout.LayoutParams(-1, 0, 1f))
         } else {
             content.addView(LinearLayout(this).apply {
@@ -131,6 +154,17 @@ class GameActivity : Activity() {
 
     private fun feedbackWithSaveWarning(message: String): String =
         getString(R.string.feedback_with_warning, message, getString(R.string.save_failed))
+
+    private fun TextView.fitLabel(preferred: Float, width: Int, vararg labels: CharSequence) {
+        val available = (width - compoundPaddingLeft - compoundPaddingRight - dp(2)).coerceAtLeast(1)
+        val sample = android.text.TextPaint(paint).apply {
+            set(paint)
+            textSize = preferred
+        }
+        val needed = labels.maxOf { Layout.getDesiredWidth(it, sample) }.coerceAtLeast(1f)
+        val size = minOf(preferred, preferred * available / needed, dp(24).toFloat())
+        if (textSize != size) setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+    }
 
     private fun landscapeControlsWidth(select: Button): Int {
         fun width(button: Button, label: Int): Int =

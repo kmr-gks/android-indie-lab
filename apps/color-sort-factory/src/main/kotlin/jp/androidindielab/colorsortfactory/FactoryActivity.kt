@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Rect
+import kotlin.math.ceil
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewTreeObserver
@@ -154,7 +155,8 @@ class FactoryActivity : Activity() {
             metrics.bounds.width() - safe.left - safe.right
         } else dp(resources.configuration.screenWidthDp)
         val available = width - 2 * dp(12)
-        val maxColumns = ((available + dp(4)) / (dp(48) + dp(4))).coerceAtLeast(1)
+        val tile = maxOf(dp(48), ceil(stages.first().paint.measureText("60 順帯")).toInt() + dp(6))
+        val maxColumns = ((available + dp(4)) / (tile + dp(4))).coerceAtLeast(1)
         val preferred = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             (available / dp(68)).coerceAtLeast(6)
         } else 5
