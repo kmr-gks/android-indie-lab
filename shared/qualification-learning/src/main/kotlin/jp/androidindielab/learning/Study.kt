@@ -129,7 +129,6 @@ internal data class Attempt(
 
 internal interface History {
     fun save(attempt: Attempt)
-    fun forQualification(qualificationId: String): List<Attempt>
 }
 
 internal data class HistorySummary(
@@ -138,14 +137,15 @@ internal data class HistorySummary(
     val unreadableCount: Int,
 )
 
-internal fun List<Attempt>.summarizeScores(): HistorySummary {
-    var correct = 0L
-    var total = 0L
-    var unreadable = 0
-    for (attempt in this) {
-        when (val result = attempt.blankResult) {
+internal class ScoreCounter {
+    private var correct = 0L
+    private var total = 0L
+    private var unreadable = 0
+
+    fun add(isCorrect: Boolean, result: BlankResult?) {
+        when (result) {
             null -> {
-                if (attempt.isCorrect) correct++
+                if (isCorrect) correct++
                 total++
             }
             is BlankResult.Scored -> {
@@ -155,27 +155,18 @@ internal fun List<Attempt>.summarizeScores(): HistorySummary {
             BlankResult.Unreadable -> unreadable++
         }
     }
-    return HistorySummary(correct, total, unreadable)
+
+    fun summary() = HistorySummary(correct, total, unreadable)
 }
 
 internal class StudySession(
     private val qualificationId: String,
-    private val questions: List<Question>,
+    val question: Question,
     private val history: History,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    var index = 0
-        private set
     var answer: Int? = null
         private set
-
-    val total: Int get() = questions.size
-    val question: Question get() = questions[index]
-    val hasNext: Boolean get() = index + 1 < total
-
-    init {
-        require(questions.isNotEmpty())
-    }
 
     fun submit(choice: Int) {
         check(answer == null)
@@ -184,17 +175,7 @@ internal class StudySession(
         answer = choice
     }
 
-    fun next() {
-        check(answer != null && hasNext)
-        index++
-        answer = null
-    }
-
     fun restore(questionId: String, savedAnswer: Int?) {
-        val restoredIndex = questions.indexOfFirst { it.id == questionId }
-        if (restoredIndex >= 0) {
-            index = restoredIndex
-            answer = savedAnswer?.takeIf { it in question.choices.indices }
-        }
+        if (questionId == question.id) answer = savedAnswer?.takeIf { it in question.choices.indices }
     }
 }

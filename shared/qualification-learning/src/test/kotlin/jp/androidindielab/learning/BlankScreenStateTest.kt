@@ -20,8 +20,6 @@ class BlankScreenStateTest {
         override fun save(attempt: Attempt) {
             attempts.add(attempt)
         }
-
-        override fun forQualification(qualificationId: String) = attempts.filter { it.qualificationId == qualificationId }
     }
 
     @Test

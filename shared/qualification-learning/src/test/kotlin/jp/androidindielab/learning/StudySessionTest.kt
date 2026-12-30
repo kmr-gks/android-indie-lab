@@ -27,12 +27,12 @@ class StudySessionTest {
         assertEquals(1, session.answer)
         assertThrows(IllegalStateException::class.java) { session.submit(0) }
 
-        session.next()
-        session.submit(0)
-        assertEquals(0, session.answer)
+        val second = newSession(secondQuestion)
+        second.submit(0)
+        assertEquals(0, second.answer)
         assertEquals(
             listOf(Attempt("qualification", "first", true, 123L), Attempt("qualification", "second", false, 123L)),
-            history.forQualification("qualification"),
+            history.attempts,
         )
     }
 
@@ -51,51 +51,53 @@ class StudySessionTest {
 
     @Test
     fun movesToNextQuestionOnlyAfterAnsweringAndClearsAnswer() {
-        assertEquals(firstQuestion, session.question)
-        assertEquals(0, session.index)
-        assertEquals(2, session.total)
-        assertTrue(session.hasNext)
-        assertThrows(IllegalStateException::class.java) { session.next() }
-
-        session.submit(1)
-        session.next()
-
-        assertEquals(secondQuestion, session.question)
-        assertEquals(1, session.index)
-        assertNull(session.answer)
-        assertFalse(session.hasNext)
-        session.submit(1)
-        assertThrows(IllegalStateException::class.java) { session.next() }
+        val study = SubjectStudy("qualification", listOf(firstQuestion, secondQuestion), history)
+        assertThrows(IllegalStateException::class.java) { study.next() }
+        (study.current as QuestionStudy.Choice).session.submit(1)
+        study.next()
+        assertEquals(secondQuestion, study.current.question)
+        assertFalse(study.current.isSubmitted)
+        assertFalse(study.hasNext)
+        assertThrows(IllegalStateException::class.java) { study.next() }
     }
 
     @Test
     fun restoresQuestionAndAnswerWithoutSavingAnotherAttempt() {
-        session.restore("second", null)
+        session.restore("first", null)
         session.submit(1)
 
         val restored = newSession()
         restored.restore(session.question.id, session.answer)
 
-        assertEquals(secondQuestion, restored.question)
-        assertEquals(1, restored.index)
+        assertEquals(firstQuestion, restored.question)
         assertEquals(1, restored.answer)
-        assertEquals(listOf(Attempt("qualification", "second", true, 123L)), history.attempts)
+        assertEquals(listOf(Attempt("qualification", "first", true, 123L)), history.attempts)
     }
 
     @Test
     fun discardsOutOfRangeSavedAnswersAndIgnoresUnknownQuestions() {
-        session.restore("second", 3)
-        assertEquals(secondQuestion, session.question)
+        session.restore("first", 3)
+        assertEquals(firstQuestion, session.question)
         assertNull(session.answer)
 
         session.restore("missing", 1)
-        assertEquals(secondQuestion, session.question)
+        assertEquals(firstQuestion, session.question)
         assertNull(session.answer)
         assertTrue(history.attempts.isEmpty())
     }
 
-    private fun newSession(): StudySession =
-        StudySession("qualification", listOf(firstQuestion, secondQuestion), history) { 123L }
+    @Test
+    fun countsPartialScoresWithoutCountingUnreadableAnswers() {
+        val scores = ScoreCounter()
+        scores.add(true, null)
+        scores.add(false, null)
+        scores.add(false, BlankResult.Scored(listOf(BlankAnswer(1, "a", "a"), BlankAnswer(2, null, "b"))))
+        scores.add(true, BlankResult.Unreadable)
+        assertEquals(HistorySummary(2, 4, 1), scores.summary())
+    }
+
+    private fun newSession(question: Question = firstQuestion): StudySession =
+        StudySession("qualification", question, history) { 123L }
 
     private class RecordingHistory : History {
         val attempts = mutableListOf<Attempt>()
@@ -105,8 +107,5 @@ class StudySessionTest {
             check(!failSave) { "Simulated save failure" }
             attempts.add(attempt)
         }
-
-        override fun forQualification(qualificationId: String): List<Attempt> =
-            attempts.filter { it.qualificationId == qualificationId }
     }
 }

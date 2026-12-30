@@ -186,7 +186,7 @@ Claude が両端末で確かめた。API 24 では、指を離して同じ右下
 
 ### 中
 
-**資格1　画面が切り替わったことが、TalkBack で伝わらない（推定）**
+**資格1　画面が切り替わったことが、TalkBack で伝わらない（推定）【修正済み】**
 
 科目を開く、次の問題へ進む、履歴を開くといった操作で画面全体が差し替わるが、新しい画面の名前を知らせる処理も、読み上げ位置を移す処理もない。見出しの指定もない。
 
@@ -197,18 +197,18 @@ API 37 の公害防止管理者で TalkBack を有効にすると、科目を開
 
 ### 低
 
-- **資格2　空欄問題の途中で戻ると、選んだ解答が確認なしで消える（エネ管のみ）【再現】**　「科目一覧へ」でも同じ。空欄は1問に4〜5か所ある。[StudyActivity.kt:152](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L152)　直し方：1つ以上選んでいるときだけ確認を出す。
-- **資格3　「次の問題」を素早く2回押すと、科目一覧に戻ることがある【再現】**　2回目が「科目一覧へ」に当たる。[StudyActivity.kt:244](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L244)　直し方：採点の直後に使っている「短い間タップを無視する処理」を、画面の切り替え直後にも使う。　API 24 と 37 のエネルギー管理士で再現した。公害防止管理者では、2つのボタンの位置が重ならず起きなかった。
-- **資格4　回転すると、五択の画面（解答前と結果）と学習履歴が先頭に戻る【再現】**　履歴は、「さらに表示」で開いた分も閉じる。[StudyActivity.kt:130](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L130)　確かめたのは、114件の学習履歴と五択の解答前（API 37）、履歴の先頭への戻り（API 24）。五択の結果画面は未確認。関連：[StudyActivity.kt:122](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L122)、[StudyActivity.kt:357](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L357)
-- **資格5　空欄の選択肢を開いたまま回転すると、閉じる【再現】**　選んだ解答は残る。[BlankQuestionView.kt:82](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/BlankQuestionView.kt#L82)
-- **資格6　学習履歴に問題文が全文で並び、見渡しにくい【再現】**　空欄問題は1件で画面の半分以上を占める。[StudyActivity.kt:389](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L389)　直し方：2〜3行で省略し、タップで開く。
+- **資格2　空欄問題の途中で戻ると、選んだ解答が確認なしで消える（エネ管のみ）【再現】【修正済み】**　「科目一覧へ」でも同じ。空欄は1問に4〜5か所ある。[StudyActivity.kt:152](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L152)　直し方：1つ以上選んでいるときだけ確認を出す。
+- **資格3　「次の問題」を素早く2回押すと、科目一覧に戻ることがある【再現】【修正済み】**　2回目が「科目一覧へ」に当たる。[StudyActivity.kt:244](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L244)　直し方：採点の直後に使っている「短い間タップを無視する処理」を、画面の切り替え直後にも使う。　API 24 と 37 のエネルギー管理士で再現した。公害防止管理者では、2つのボタンの位置が重ならず起きなかった。
+- **資格4　回転すると、五択の画面（解答前と結果）と学習履歴が先頭に戻る【再現】【修正済み】**　履歴は、「さらに表示」で開いた分も閉じる。[StudyActivity.kt:130](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L130)　確かめたのは、114件の学習履歴と五択の解答前（API 37）、履歴の先頭への戻り（API 24）。五択の結果画面は未確認。関連：[StudyActivity.kt:122](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L122)、[StudyActivity.kt:357](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L357)
+- **資格5　空欄の選択肢を開いたまま回転すると、閉じる【再現】【修正済み】**　選んだ解答は残る。[BlankQuestionView.kt:82](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/BlankQuestionView.kt#L82)
+- **資格6　学習履歴に問題文が全文で並び、見渡しにくい【再現】【修正済み】**　空欄問題は1件で画面の半分以上を占める。[StudyActivity.kt:389](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L389)　直し方：2〜3行で省略し、タップで開く。
 - **資格7　科目を開くと、いつも1問目から始まる【再現】**　今は各科目3問なので影響は小さい。[StudyActivity.kt:186](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L186)　直し方：問題を増やすときに、続きから始める処理を足す。
 - **資格8　EM-BL-006 の選択肢を入れると、「接続前より変わらない」という不自然な文になる**　[energy_manager.json:461](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/content/qualifications/energy-manager/energy_manager.json#L461)　問題文の変更なので、本人の再確認が必要。
-- **資格9　ボタンの影が、左右の端で切れて見える**　[StudyActivity.kt:409](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L409)
-- **資格10　使われていない「複数問を進める処理」が残っている**　[Study.kt:187](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/Study.kt#L187)
-- **資格11　学習履歴を開くたびに、全件を画面と同じ処理で読み込む**　表示は50件ずつだが、読み込みと空欄の回答の解析は全件に対して行う。件数が増えると待ち時間が延びる可能性がある。[StudyHistory.kt:53](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyHistory.kt#L53)、[StudyActivity.kt:333](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L333)　直し方：集計と分割した読み込みに分ける。Codex の評価は「中」。今は6問と21問で、問題になる件数に達しにくいため「低」とした。　履歴を11,400件に増やしても停止や強制終了はなく、3秒後には一覧が出ていた（API 37。正確な時間は測っていない）。
-- **資格12　未確認の問題を含むプレビュー版から通常版に戻すと、対象外の問題も集計され、問題文の代わりに内部のIDが出ることがある**　今の27問はすべて確認済みなので、公開版では起きない。[StudyActivity.kt:344](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L344)、[StudyActivity.kt:390](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L390)
-- **資格13　エネ管の科目一覧で、「3問」が「3」と「問」に分かれて改行される【再現】**　標準の文字サイズの先頭のボタンで、2行目が「問」だけになる。両端末で確認。[StudyActivity.kt:184-185](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L184-L185)　直し方：問題数の前で改行する。
+- **資格9　ボタンの影が、左右の端で切れて見える【修正済み】**　[StudyActivity.kt:409](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L409)
+- **資格10　使われていない「複数問を進める処理」が残っている【修正済み】**　[Study.kt:187](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/Study.kt#L187)
+- **資格11　学習履歴を開くたびに、全件を画面と同じ処理で読み込む【修正済み】**　表示は50件ずつだが、読み込みと空欄の回答の解析は全件に対して行う。件数が増えると待ち時間が延びる可能性がある。[StudyHistory.kt:53](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyHistory.kt#L53)、[StudyActivity.kt:333](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L333)　直し方：集計と分割した読み込みに分ける。Codex の評価は「中」。今は6問と21問で、問題になる件数に達しにくいため「低」とした。　履歴を11,400件に増やしても停止や強制終了はなく、3秒後には一覧が出ていた（API 37。正確な時間は測っていない）。
+- **資格12　未確認の問題を含むプレビュー版から通常版に戻すと、対象外の問題も集計され、問題文の代わりに内部のIDが出ることがある【修正済み】**　今の27問はすべて確認済みなので、公開版では起きない。[StudyActivity.kt:344](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L344)、[StudyActivity.kt:390](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L390)
+- **資格13　エネ管の科目一覧で、「3問」が「3」と「問」に分かれて改行される【再現】【修正済み】**　標準の文字サイズの先頭のボタンで、2行目が「問」だけになる。両端末で確認。[StudyActivity.kt:184-185](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/qualification-learning/src/main/kotlin/jp/androidindielab/learning/StudyActivity.kt#L184-L185)　直し方：問題数の前で改行する。
 - **資格14　EM-BL-002 の「C2H6」が、下付き文字になっていない【再現】**　ほかの問題では「Cu²⁺」と上付き文字を使っている。意味は通じ、解答にも影響しない。API 37 で確認。[energy_manager.json:174](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/content/qualifications/energy-manager/energy_manager.json#L174)　問題文の変更なので、本人の再確認が必要。資格8と一緒に直すとよい。
 
 ---
@@ -407,8 +407,8 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 
 ### 低
 
-- **共通1　Android 7〜10 で、アプリの画面が二重に重なる【再現】**　CSF1と同じ原因で、電験、水質、資格2アプリ、折り本でも起きる見込み。途中の問題や入力が消えたように見えるが、記録は失われない。[RollActivity.kt:83-88](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L83-L88) と同じ判定で直る。資格は `onDestroy` の `history.close()`、折り本は `session` が作られる前に終了しないよう、判定を置く位置に注意する。　API 24 の電験、水質、資格2アプリで再現した。折り本は未確認。　電験、水質、折り本は【修正済み】。
-- **共通2　Android 16 以降で、アプリを閉じるときの「戻る」の予告アニメーションが出ない【再現】**　折り本、Roll & Escape、資格2アプリ。閉じる動作は正しい。　確かめたのは公害防止管理者だけ。　折り本、Roll & Escape は【修正済み】。
+- **共通1　Android 7〜10 で、アプリの画面が二重に重なる【再現】**　CSF1と同じ原因で、電験、水質、資格2アプリ、折り本でも起きる見込み。途中の問題や入力が消えたように見えるが、記録は失われない。[RollActivity.kt:83-88](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L83-L88) と同じ判定で直る。資格は `onDestroy` の `history.close()`、折り本は `session` が作られる前に終了しないよう、判定を置く位置に注意する。　API 24 の電験、水質、資格2アプリで再現した。折り本は未確認。　対象の全5アプリ（電験、水質、折り本、資格2アプリ）で【修正済み】。
+- **共通2　Android 16 以降で、アプリを閉じるときの「戻る」の予告アニメーションが出ない【再現】**　折り本、Roll & Escape、資格2アプリ。閉じる動作は正しい。　確かめたのは公害防止管理者だけ。　対象の全4アプリ（折り本、Roll & Escape、資格2アプリ）で【修正済み】。
 - **共通3　折り本以外の6アプリに、Kotlin のライブラリ（Apache License 2.0）の表示がない**　利用者への害はないが、ライセンスの条件への形式的な対応が漏れている。
 - **共通4　実用アプリ5本は、端末をダークテーマにしても明るいまま【再現】**　未対応の機能で、不具合ではない。　確かめたのは電験とエネルギー管理士。読めない色はなかった。
 - **共通5　実用アプリ5本は、横向きのタブレットで1行が約77文字になり、読みにくい**　直し方：本文の幅に640〜720 dp程度の上限を付ける。
@@ -418,12 +418,12 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 - **共通9　`.gitignore` に `.DS_Store` がない**　また、Git に入っていない `gradle/gradle-daemon-jvm.properties` を誤ってコミットすると、7アプリすべての新しい版が公開される。[.gitignore:1](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/.gitignore#L1)
 - **共通10　公開サイトをスマートフォンで大きく拡大すると、紹介文の端が切れる【修正済み】**　標準の拡大率では起きない。[styles.css:75](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/site/styles.css#L75)
 - **共通11　文書に古い記述や誤りが残っている**
-  - 公害防止とエネ管の提出メモに、初回公開前の確認項目が残っている（[submission.md:124](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L124) など）。
-  - 同じ2つの提出メモの「端末での表示名」が、実際にアイコンの下に出る「公害防止水質」「エネ管演習」と違う（[submission.md:99](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L99)、[submission.md:101](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/energy-manager/google-play/submission.md#L101)）。
+  - 公害防止とエネ管の提出メモに、初回公開前の確認項目が残っている（[submission.md:124](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L124) など）【修正済み】。
+  - 同じ2つの提出メモの「端末での表示名」が、実際にアイコンの下に出る「公害防止水質」「エネ管演習」と違う（[submission.md:99](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L99)、[submission.md:101](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/energy-manager/google-play/submission.md#L101)）【修正済み】。
   - Roll & Escape の提出メモに、まだない v0.1.16 が「次に提出する版」と書かれている（[submission.md:107](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/google-play/submission.md#L107)）。
   - 水質計算の薬品の資料確認は済んでいるのに、計画書では公開前の作業のまま（[android_app_development_project_master_plan.md:168](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/android_app_development_project_master_plan.md#L168)）【修正済み】。
   - 折り本の試し刷りの結果が、計画書、README、設計書、提出メモの4か所に反映されていない（[android_app_development_project_master_plan.md:132](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/android_app_development_project_master_plan.md#L132) など）。どこまで試したかを確かめてから直す。
-  - 空欄問題の設計書が、実装前の説明のまま（[blank-question-design.md:11](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/docs/qualification-learning/blank-question-design.md#L11)）。
+  - 空欄問題の設計書が、実装前の説明のまま（[blank-question-design.md:11](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/docs/qualification-learning/blank-question-design.md#L11)）【修正済み】。
 - **共通12　PRに追加で push したとき、テストとビルドが自動で動かない**　今は手元で確かめる決まりにしている。[pr-checks.yml:5](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/.github/workflows/pr-checks.yml#L5)　直し方：更新時の自動実行を検討する。
 
 ---

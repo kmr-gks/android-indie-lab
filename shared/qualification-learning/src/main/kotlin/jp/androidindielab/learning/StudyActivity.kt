@@ -16,6 +16,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.text.SpannableString
 import android.text.Spanned
+import android.text.TextUtils
 import android.text.format.DateUtils
 import android.text.style.LocaleSpan
 import android.util.Log
@@ -32,7 +33,9 @@ import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import java.util.BitSet
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -52,12 +55,13 @@ class StudyActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        history = StudyHistory(this)
-        if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::goBack,
-            )
+        if (savedInstanceState == null && !isTaskRoot &&
+            intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        ) {
+            finish()
+            return
         }
+        history = StudyHistory(this)
         try {
             val app = loadStudyApp(assets)
             qualifications = app.qualifications
@@ -82,8 +86,8 @@ class StudyActivity : Activity() {
             Log.w("StudyActivity", "Could not restore study screen", exception)
             null
         }
-        render()
-        restoredScroll?.let(::restoreScroll)
+        render(savedHistory = savedInstanceState)
+        if (restoredScroll != null && savedInstanceState != null) restoreScroll(restoredScroll, savedInstanceState)
     }
 
     private fun restore(state: Bundle?): Int? {
@@ -97,29 +101,43 @@ class StudyActivity : Activity() {
                 val questionId = state.getString("question") ?: return null
                 val questions = current.forSubject(subject)
                 val restored = SubjectStudy.resume(current.id, questions, history, questionId) ?: return null
-                val scrollY = when (val question = restored.current) {
+                when (val question = restored.current) {
                     is QuestionStudy.Choice -> {
                         if (state.containsKey("blank")) return null
                         question.session.restore(questionId, state.getInt("answer", -1).takeIf { it >= 0 })
                         selectedChoice = state.getInt("choice", -1).takeIf { it in question.question.choices.indices }
-                        null
                     }
                     is QuestionStudy.Blanks -> {
                         val saved = state.getString("blank") ?: return null
                         if (!question.restoreState(saved)) return null
-                        state.getInt("blankScroll").coerceAtLeast(0)
+                        restoredBlank = state.getLong("openBlank").takeIf { it > 0 }
                     }
                 }
                 subjectId = subject
                 study = restored
                 screen = Screen.QUESTION
-                return scrollY
             }
         }
-        return null
+        return state.getInt("scroll", state.getInt("blankScroll")).coerceAtLeast(0)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        if (::scroll.isInitialized) outState.putInt("scroll", scroll.scrollY)
+        historyRows?.let { rows ->
+            outState.putLong("newest", newestHistoryId)
+            outState.putInt("displayed", rows.childCount)
+            outState.putByteArray("expanded", expandedRows.toByteArray())
+            val top = scroll.scrollY + scroll.paddingTop - page.top - rows.top
+            if (top >= 0) {
+                for (index in 0 until rows.childCount) {
+                    val row = rows.getChildAt(index)
+                    if (row.bottom <= top) continue
+                    outState.putInt("anchor", index)
+                    outState.putInt("offset", top - row.top)
+                    break
+                }
+            }
+        }
         outState.putString("screen", screen.name)
         outState.putString("qualification", qualification?.id)
         outState.putString("subject", subjectId)
@@ -128,8 +146,8 @@ class StudyActivity : Activity() {
             when (it) {
                 is QuestionStudy.Choice -> outState.putInt("answer", it.session.answer ?: -1)
                 is QuestionStudy.Blanks -> {
+                    if (activeDialog?.isShowing == true) openBlank?.let { number -> outState.putLong("openBlank", number) }
                     outState.putString("blank", it.saveState())
-                    outState.putInt("blankScroll", scroll.scrollY)
                 }
             }
         }
@@ -138,18 +156,52 @@ class StudyActivity : Activity() {
     }
 
     override fun onDestroy() {
-        history.close()
+        activeDialog?.dismiss()
+        if (::history.isInitialized) history.close()
         super.onDestroy()
     }
 
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() = goBack()
 
+    private var backCallback: OnBackInvokedCallback? = null
+
+    private fun updateBackCallback() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (screen == Screen.SUBJECTS) {
+            backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+            backCallback = null
+        } else if (backCallback == null) {
+            val callback = OnBackInvokedCallback { goBack() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            backCallback = callback
+        }
+    }
+
     private fun goBack() {
         if (screen == Screen.SUBJECTS) finish() else openSubjects()
     }
 
+    internal var restoredBlank: Long? = null
+    internal var openBlank: Long? = null
+    internal var activeDialog: AlertDialog? = null
+
     private fun openSubjects() {
+        if (activeDialog?.isShowing == true) return
+        if ((study?.current as? QuestionStudy.Blanks)?.session?.hasUnsubmittedAnswers == true) {
+            openBlank = null
+            activeDialog = AlertDialog.Builder(this)
+                .setMessage("選んだ解答は保存されません。科目一覧に戻りますか？")
+                .setNegativeButton("問題に戻る", null)
+                .setPositiveButton("科目一覧へ") { _, _ -> returnToSubjects() }
+                .create()
+                .showWithJapaneseGlyphs()
+            return
+        }
+        returnToSubjects()
+    }
+
+    private fun returnToSubjects() {
         screen = Screen.SUBJECTS
         study = null
         subjectId = null
@@ -157,12 +209,27 @@ class StudyActivity : Activity() {
         render()
     }
 
-    private fun render(revealResult: Boolean = false) {
+    private fun render(revealResult: Boolean = false, savedHistory: Bundle? = null) {
+        val switching = ::page.isInitialized
         val current = qualification ?: return
+        historyRows = null
+        updateBackCallback()
         when (screen) {
             Screen.SUBJECTS -> showSubjects(current)
             Screen.QUESTION -> showQuestion(current, checkNotNull(study), revealResult)
-            Screen.HISTORY -> showHistory(current)
+            Screen.HISTORY -> showHistory(current, savedHistory)
+        }
+        if (switching) {
+            page.ignoreTouchesUntil(SystemClock.uptimeMillis() + TAP_DELAY_MS)
+            if (!revealResult) page.getChildAt(0).readAfterLayout()
+        }
+    }
+
+    private fun View.readAfterLayout() {
+        post {
+            if (isAttachedToWindow && getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled) {
+                focusForAccessibility()
+            }
         }
     }
 
@@ -181,12 +248,15 @@ class StudyActivity : Activity() {
         text("科目を選ぶ", size = 20f, bold = true, top = 16)
         current.subjects.forEach { subject ->
             val questions = current.forSubject(subject.id)
-            action("${subject.name}　${questions.size}問") {
+            action("${subject.name}\n${questions.size}問") {
                 subjectId = subject.id
                 study = SubjectStudy(current.id, questions, history)
                 screen = Screen.QUESTION
                 render()
-            }.isEnabled = questions.isNotEmpty()
+            }.apply {
+                isEnabled = questions.isNotEmpty()
+                contentDescription = "${subject.name}、${questions.size}問"
+            }
         }
         action("学習履歴を見る", primary = false) {
             screen = Screen.HISTORY
@@ -212,7 +282,7 @@ class StudyActivity : Activity() {
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            AlertDialog.Builder(this)
+            activeDialog = AlertDialog.Builder(this)
                 .setTitle(R.string.privacy_policy)
                 .setMessage(getString(R.string.privacy_policy_no_browser, url))
                 .setPositiveButton(android.R.string.ok, null)
@@ -231,7 +301,7 @@ class StudyActivity : Activity() {
             is QuestionStudy.Choice -> showChoiceQuestion(item, revealResult)
             is QuestionStudy.Blanks -> showBlankQuestion(item, revealResult) { submitAnswer(item) { item.session.submit() } }
         }
-        val advance = if (item.isSubmitted) {
+        if (item.isSubmitted) {
             action(if (study.hasNext) "次の問題" else "学習を終える") {
                 selectedChoice = null
                 if (study.hasNext) {
@@ -243,21 +313,17 @@ class StudyActivity : Activity() {
                 }
                 render()
             }
-        } else {
-            null
         }
-        val subjects = action("科目一覧へ", primary = false, onClick = ::openSubjects)
-        if (revealResult) {
-            val ignoreTapsUntil = SystemClock.uptimeMillis() + RESULT_TAP_DELAY_MS
-            advance?.ignoreTouchesUntil(ignoreTapsUntil)
-            subjects.ignoreTouchesUntil(ignoreTapsUntil)
-        }
+        action("科目一覧へ", primary = false, onClick = ::openSubjects)
     }
 
-    // Consume the entire touch gesture. Normal touches and accessibility clicks use Button's click handling.
     @SuppressLint("ClickableViewAccessibility")
-    private fun Button.ignoreTouchesUntil(deadline: Long) {
-        setOnTouchListener { _, event -> event.downTime < deadline }
+    private fun View.ignoreTouchesUntil(deadline: Long) {
+        if (this is ViewGroup) {
+            for (index in 0 until childCount) getChildAt(index).ignoreTouchesUntil(deadline)
+        } else if (isClickable) {
+            setOnTouchListener { _, event -> event.downTime < deadline }
+        }
     }
 
     private fun showChoiceQuestion(study: QuestionStudy.Choice, revealResult: Boolean) {
@@ -327,10 +393,19 @@ class StudyActivity : Activity() {
         render(revealResult = true)
     }
 
-    private fun showHistory(current: Qualification) {
+    private var historyRows: LinearLayout? = null
+    private var newestHistoryId = 0L
+    private var expandedRows = BitSet()
+
+    private fun showHistory(current: Qualification, saved: Bundle?) {
+        expandedRows = saved?.getByteArray("expanded")?.let { BitSet.valueOf(it) } ?: BitSet()
         startPage("学習履歴", current.name)
-        val attempts = try {
-            history.forQualification(current.id)
+        val questions = current.questions.associateBy { it.id }
+        val snapshot: HistorySnapshot
+        val first: List<HistoryRow>
+        try {
+            snapshot = history.summarize(current.id, questions.keys, saved?.getLong("newest", Long.MAX_VALUE) ?: Long.MAX_VALUE)
+            first = if (snapshot.count == 0) emptyList() else history.page(current.id, questions.keys, snapshot.newest)
         } catch (exception: SQLiteException) {
             Log.e("StudyActivity", "Could not load history", exception)
             text("履歴を読み込めませんでした。", top = 16)
@@ -338,39 +413,56 @@ class StudyActivity : Activity() {
             action("科目一覧へ", primary = false, onClick = ::openSubjects)
             return
         }
-        if (attempts.isEmpty()) {
+        if (snapshot.count == 0) {
             text("まだ回答がありません。", top = 16)
         } else {
-            val summary = attempts.summarizeScores()
-            text("${attempts.size}件の提出  ・  ${summary.correctCount} / ${summary.totalCount}設問正解", bold = true, top = 16)
+            val summary = snapshot.scores
+            text("${snapshot.count}件の提出  ・  ${summary.correctCount} / ${summary.totalCount}設問正解", bold = true, top = 16)
             if (summary.unreadableCount > 0) {
                 text("${summary.unreadableCount}件の成績を集計できませんでした。", color = MUTED)
             }
         }
         action("科目一覧へ", primary = false, onClick = ::openSubjects)
-        if (attempts.isEmpty()) return
+        if (snapshot.count == 0) return
 
-        val questions = current.questions.associateBy { it.id }
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        historyRows = rows
+        newestHistoryId = snapshot.newest
         add(rows, 0)
         val more = action("さらに表示", primary = false)
-        var displayed = 0
-        fun appendNextPage() {
-            val end = displayed + minOf(HISTORY_PAGE_SIZE, attempts.size - displayed)
-            appendHistoryRows(rows, attempts.subList(displayed, end), questions)
-            displayed = end
-            more.visibility = if (displayed < attempts.size) View.VISIBLE else View.GONE
+        var through = snapshot.newest
+        fun append(batch: List<HistoryRow>) {
+            appendHistoryRows(rows, batch, questions)
+            if (batch.isEmpty() || rows.childCount >= snapshot.count) more.visibility = View.GONE
+            else through = batch.last().id - 1
         }
-        more.setOnClickListener { appendNextPage() }
-        appendNextPage()
+        append(first)
+        fun loadMore(): Boolean {
+            try {
+                append(history.page(current.id, questions.keys, through))
+                return true
+            } catch (exception: SQLiteException) {
+                Log.e("StudyActivity", "Could not load more history", exception)
+                Toast.makeText(this, "履歴を読み込めませんでした。もう一度お試しください。", Toast.LENGTH_LONG).show()
+                return false
+            }
+        }
+        more.setOnClickListener { loadMore() }
+        val target = saved?.getInt("displayed") ?: 0
+        while (rows.childCount < target && more.visibility == View.VISIBLE) {
+            if (!loadMore()) break
+        }
     }
 
     private fun appendHistoryRows(
         rows: LinearLayout,
-        attempts: List<Attempt>,
+        attempts: List<HistoryRow>,
         questions: Map<String, StudyQuestion>,
     ) {
-        attempts.forEach { attempt ->
+        attempts.forEach { (_, attempt) ->
+            val index = rows.childCount
+            val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            add(row, 0, rows)
             val date = DateUtils.formatDateTime(this, attempt.answeredAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
             val (label, color) = when (val result = attempt.blankResult) {
                 null -> if (attempt.isCorrect) "正解" to ACCENT else "不正解" to INCORRECT
@@ -384,13 +476,36 @@ class StudyActivity : Activity() {
                 }
                 BlankResult.Unreadable -> "成績を読み込めませんでした" to MUTED
             }
-            text("$label  ・  $date", size = 13f, color = color, top = 16, parent = rows)
-            val question = questions[attempt.questionId]
+            text("$label  ・  $date", size = 13f, color = color, top = 16, parent = row)
+            val question = questions.getValue(attempt.questionId)
             text(
-                if (question is BlankQuestion) question.displayPrompt() else question?.prompt ?: attempt.questionId,
-                parent = rows,
-            )
+                if (question is BlankQuestion) question.displayPrompt() else question.prompt,
+                parent = row,
+            ).enableExpansion(index)
         }
+    }
+
+    private fun TextView.enableExpansion(index: Int) {
+        fun update() {
+            val expanded = expandedRows[index]
+            maxLines = if (expanded) Int.MAX_VALUE else 3
+            ellipsize = if (expanded) null else TextUtils.TruncateAt.END
+            if (isClickable) contentDescription = "$text、" + if (expanded) "折りたたむ" else "全文を表示"
+        }
+        update()
+        addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(view: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                removeOnLayoutChangeListener(this)
+                if (lineCount <= 3 && (lineCount == 0 || layout.getEllipsisCount(lineCount - 1) == 0)) return
+                minHeight = dp(48)
+                isFocusable = true
+                setOnClickListener {
+                    expandedRows.flip(index)
+                    update()
+                }
+                update()
+            }
+        })
     }
 
     private fun startPage(title: String, subtitle: String? = null) {
@@ -408,24 +523,37 @@ class StudyActivity : Activity() {
         }
         page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            clipToPadding = false
+            clipChildren = false
             setPadding(dp(24), dp(24), dp(24), dp(32))
         }
         scroll.addView(page, FrameLayout.LayoutParams(-1, -2))
+        this.title = title
+        val heading = text(title, size = 28f, bold = true)
+        if (Build.VERSION.SDK_INT >= 28) {
+            page.accessibilityPaneTitle = title
+            heading.isAccessibilityHeading = true
+        }
         setContentView(scroll)
-        text(title, size = 28f, bold = true)
         subtitle?.let { text(it, size = 14f, color = MUTED) }
     }
 
-    private fun restoreScroll(position: Int) {
+    private fun restoreScroll(position: Int, state: Bundle) {
         scroll.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
             override fun onLayoutChange(view: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
                 view.removeOnLayoutChangeListener(this)
-                view.scrollTo(0, position)
+                val rows = historyRows
+                val row = rows?.getChildAt(state.getInt("anchor", -1))
+                val target = if (rows != null && row != null) {
+                    val offset = state.getInt("offset").coerceIn(0, (row.height - 1).coerceAtLeast(0))
+                    page.top + rows.top + row.top + offset - view.paddingTop
+                } else position
+                view.scrollTo(0, target)
             }
         })
     }
 
-    internal fun revealSubmittedResult(result: TextView, focusForTalkBack: Boolean = false) {
+    internal fun revealSubmittedResult(result: TextView) {
         val resultScroll = scroll
         val resultPage = page
         resultScroll.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
@@ -433,14 +561,7 @@ class StudyActivity : Activity() {
                 resultScroll.viewTreeObserver.removeOnPreDrawListener(this)
                 val offset = resultPage.top + result.top - resultScroll.paddingTop - dp(12)
                 resultScroll.scrollTo(0, offset)
-                result.post {
-                    if (!result.isAttachedToWindow) return@post
-                    if (!focusForTalkBack) {
-                        result.announceForAccessibility(result.text)
-                    } else if (getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled) {
-                        result.focusForAccessibility()
-                    }
-                }
+                result.readAfterLayout()
                 return true
             }
         })
@@ -491,8 +612,7 @@ class StudyActivity : Activity() {
     internal fun dp(value: Int): Int = (resources.displayMetrics.density * value).roundToInt()
 
     internal companion object {
-        private const val RESULT_TAP_DELAY_MS = 500L
-        private const val HISTORY_PAGE_SIZE = 50
+        private const val TAP_DELAY_MS = 500L
         const val LAST_QUALIFICATION = "last_qualification"
         const val ACCENT = 0xFF10665B.toInt()
         const val INK = 0xFF1A2B28.toInt()

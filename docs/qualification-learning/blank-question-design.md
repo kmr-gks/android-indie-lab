@@ -1,4 +1,4 @@
-# 資格学習の空欄問題 設計案
+# 資格学習の空欄問題 設計
 
 ## 目的と試験形式
 
@@ -8,17 +8,15 @@
 
 ## データ形式と既存形式の共存
 
-**現状**　両資格のJSONは `type` を持たず、各問題は5つの文字列選択肢と0始まりの正答位置を持つ。`StudyContent.kt` の `loadQualifications` が読み込み、`Study.kt` の `Question.init` は2件以上の選択肢と正答位置を検証する。`Qualification.forSubject` は科目に属する問題を元の順序で返す。
+公害防止管理者（水質）は五択のみ、エネルギー管理士は五択と空欄問題を同じ `questions` 配列に収録している。`StudyContent.kt` の `loadStudyApp` は `type` 省略時を従来の単一選択、`type: "blank"` を空欄形式として読む。既存JSONと問題IDはそのまま使う。共通項目は `id`、`subjectId`、`prompt`、`explanation`、`reviewStatus`。出題・採点・画面は問題形式で切り替え、資格名やアプリIDに依存させない。一覧の問題数と出題順は引き続き `questions` の項目単位。
 
-**提案**　同じ `questions` 配列に空欄大問を追加できるようにし、`loadQualifications` は `type` 省略時を従来の単一選択、`type: "blank"` を空欄形式として読む。既存JSONと問題IDはそのまま使う。共通項目は `id`、`subjectId`、`prompt`、`explanation`、`reviewStatus`。出題・採点・画面は問題形式で切り替え、資格名やアプリIDに依存させない。一覧の問題数と出題順は引き続き `questions` の項目単位。
+本文の `{{番号}}` が空欄の出現箇所。`blanks` に番号ごとの定義を1件置き、`groupId` で解答群、`correctOptionId` で群内の正答を参照する。複数の番号で同じ群を参照できる。設問は番号順に並べ、対応する群の選択肢を配列順に表示する。`allowReuse` は異なる番号で同じ選択肢を使えるかを群ごとに指定し、省略時は `false`。IDは資格内の問題、大問内の群、群内の選択肢の各範囲で安定させる。
 
-本文の `{{番号}}` が空欄の出現箇所。`blanks` に番号ごとの定義を1件置き、`groupId` で解答群、`correctOptionId` で群内の正答を参照する。複数の番号で同じ群を参照できる。群と選択肢は配列順に表示する。`allowReuse` は異なる番号で同じ選択肢を使えるかを群ごとに指定し、省略時は `false`。IDは資格内の問題、大問内の群、群内の選択肢の各範囲で安定させる。
-
-以下は既存の科目IDを使った独自の大問例。
+以下は形式を説明するための架空の例で、収録問題とは異なる。
 
 ```json
 {
-  "id": "EM-BL-001",
+  "id": "EXAMPLE-BL-001",
   "subjectId": "energy_management",
   "type": "blank",
   "prompt": "苗の観察棚で、点灯中に一定で0.6 kWを消費する照明を使った。消灯中の消費電力はゼロとする。20分だけ点灯した日の電力量は {{1}}、10分だけ点灯した日の電力量は {{2}} である。同じ照明で1日の電力量を {{1}} から {{2}} に減らすには、点灯時間を {{3}}。",
@@ -60,28 +58,28 @@
 
 ## 採点と履歴
 
-**提案**　提出は大問ごと。採点は異なる設問番号ごとに1点で、正答数は選択肢IDが正答IDと一致した番号の数とする。例は空欄の表示が5箇所、採点は3点満点。未回答は0点とし、結果画面では「未回答」と表示する。1つ以上合っていて全問正解に届かなければ部分正解とする。学習用の集計であり、本試験の配点・部分点の扱いは参照した案内では未確認。
+提出は大問ごと。採点は異なる設問番号ごとに1点で、正答数は選択肢IDが正答IDと一致した番号の数とする。例は空欄の表示が5箇所、採点は3点満点。未回答は0点とし、結果画面では「未回答」と表示する。1つ以上合っていて全問正解に届かなければ部分正解とする。学習用の集計であり、本試験の配点・部分点の扱いは参照した案内では未確認。
 
-**現状**　`Study.kt` の `StudySession.submit` は1問題につき1件の `Attempt` を保存する。`StudyHistory.kt` の `onCreate` は `study.db` version 1 に `attempts` と資格別の索引を作成し、`save` と `forQualification` は問題ID・正誤・日時を資格別に保存・取得する。現在の `onUpgrade` は `error` を投げるため、バージョン番号の変更と移行処理を同時に入れる必要がある。
+### 学習履歴の保存と集計
 
-**version 2への移行案**
-
-1. DBのバージョンを2に上げる。`onUpgrade` の1→2で既存の `attempts` にNULLを許す `blank_result TEXT` だけを追加する。既存の行・主キー・索引は保持する。`onCreate` でも同じスキーマを作る。移行に失敗した場合はヘルパーのトランザクションで取り消し、履歴を消さずに読込・保存エラーを表示する。[AndroidのSQLiteOpenHelperリファレンス](https://developer.android.com/reference/android/database/sqlite/SQLiteOpenHelper#onUpgrade(android.database.sqlite.SQLiteDatabase,%20int,%20int))
+1. `StudyHistory.kt` は `study.db` のバージョン2を使用する。`onUpgrade` の1→2で既存の `attempts` にNULLを許す `blank_result TEXT` だけを追加する。既存の行・主キー・索引は保持する。`onCreate` でも同じスキーマを作る。移行に失敗した場合はヘルパーのトランザクションで取り消し、履歴を消さずに読込・保存エラーを表示する。[AndroidのSQLiteOpenHelperリファレンス](https://developer.android.com/reference/android/database/sqlite/SQLiteOpenHelper#onUpgrade(android.database.sqlite.SQLiteDatabase,%20int,%20int))
 2. 空欄の提出は大問1件につき1行。`blank_result` に番号ごとの選択肢ID（未回答はJSONの `null`）・正答ID・正誤、正答数・総設問数をJSONで保存する。`is_correct` は全番号正解のときだけ真。保存成功後に確定画面へ進む。
 3. `StudyActivity.kt` の `showHistory` は空欄の行に「3設問中2問正解」などを出す。旧行と新規の五択の行は `blank_result` がNULLで、従来の `is_correct` を1設問分の成績として読む。資格別の集計では履歴1行を提出1件と数え、正答数と総設問数をそれぞれ合計する。教材を更新しても保存済みの得点を再計算しない。
 
-## 画面と復元の実装案
+4. 集計と一覧は、現在の資格に収録されている問題だけを対象とする。対象外の履歴は削除しない。集計は1行ずつ行い、読めない成績は提出件数に含め、設問数と正答数から除く。一覧は集計時の最新IDを上限に、IDの降順で50件ずつ読み込む。
+
+## 画面と復元
 
 - 小画面では縦スクロールで本文を読み、本文中の番号と対応する解答ボタンを本文直後に番号順で並べる。ボタンを押すと該当する群だけを縦スクロールのダイアログで開く。選択肢は折り返して表示し、現在の選択を確認・変更・解除できる。同じ番号の表示はすべて連動する。
 - 再利用禁止の群では、別の番号で使用中の選択肢をその番号付きで示し、選択不可にする。再利用可の群にはダイアログでその旨を明示する。回答済み数を表示し、全設問が未回答の間は提出ボタンを無効にする。一部だけ未回答の場合は提出前に未回答件数を示し、「見直す」か「そのまま提出」を選べるようにする。確定後は番号別の回答・正答と大問の解説を表示する。
-- 既存の五択と同じく、`StudyActivity.kt` の `onSaveInstanceState` で画面状態を保存し、`restore` で復元する。空欄で追加する復元対象は編集中の番号別の解答、採点済みの状態と結果、スクロール位置。保存した画面状態から採点済みかどうかを復元し、履歴への書き込みは行わない。復元時に参照を再検証して無効な編集内容を解除し、問題自体が消えた場合は科目一覧へ戻る。科目から退出すると編集中の解答を破棄する。[Androidの画面状態保存ガイド](https://developer.android.com/topic/libraries/architecture/saving-states)
+- 既存の五択と同じく、`StudyActivity.kt` の `onSaveInstanceState` で画面状態を保存し、`restore` で復元する。空欄問題では番号別の解答、採点結果、スクロール位置、開いていた解答群を復元する。提出や退出の確認ダイアログは復元しない。保存した画面状態から採点済みかどうかを復元し、履歴への書き込みは行わない。復元時に参照を再検証して無効な編集内容を解除し、問題自体が消えた場合は科目一覧へ戻る。選択済みの未提出の解答があれば、科目一覧へ戻る前に破棄を確認する。[Androidの画面状態保存ガイド](https://developer.android.com/topic/libraries/architecture/saving-states)
 - TalkBackには本文中の空欄番号を読み上げ可能な文字で表示する。解答ボタンは「設問2、未回答」など番号と状態を読み上げ、選択肢には選択状態や使用中の番号を伝える。群を閉じたら元のボタンにフォーカスを戻し、提出後は結果を読み上げる。正誤と未回答は文字でも区別する。
 
-## 実装の分け方とテスト方針
+## テスト
 
-1. **読み込みとモデル**　`StudyContent.kt` の `loadQualifications` と `Study.kt` の問題モデルに形式を追加する。`StudyContentTest.kt` の `loadsEveryQualificationJsonFromRepository` を回帰確認に使い、独自のテスト用データで混在、重複、参照切れ、反復番号、再利用設定を検証する。
-2. **採点と履歴**　部分正解、一部未回答の0点処理、全設問が未回答なら提出できないこと、同一番号を1回だけ数えること、再利用禁止、採点済み状態の復元で履歴が増えないことを単体テストする。`StudySessionTest.kt` の `savesCorrectAndIncorrectAttemptsWithQuestionIdsAndTimestamp` と `restoresQuestionAndAnswerWithoutSavingAnotherAttempt` で既存動作を確認する。移行は `qualification-learning` の `androidTest` に計装テストを書き、version 1の複数資格の履歴について、行と表示順の保持、新規DBとのスキーマ一致、失敗時のロールバックを確認する。Claudeがレビュー時にエミュレーターを起動し、手元で `./gradlew :qualification-learning:connectedDebugAndroidTest` を実行する。GitHub Actionsの実行条件は現行どおりとし、CIで計装テストは実行しない。
-3. **画面と教材投入**　試験用データで五択と空欄の連続出題、全設問が未回答のときの提出ボタンの無効化、一部未回答時の件数確認、小画面・文字拡大・TalkBackを確認する。採点前後の回転とOSによるバックグラウンドでのプロセス破棄からの復元、および科目退出後に下書きが残らないことも確認する。収録用の独自問題は人手で正答と解説を確認し、画面実装と別の差分で投入する。
+- 単体テストでは五択と空欄の混在、番号や解答群の検証、再利用制限、部分正解、未回答、退出確認の条件、復元時の二重保存防止を扱う。
+- `StudyHistoryTest` は実際の SQLite を使い、バージョン1からの移行と失敗時のロールバック、成績の集計、履歴の分割取得と収録外の問題の除外を検証する。
+- 端末では小画面や文字拡大時の表示、TalkBack の読み上げ、回転とプロセス終了後の復元、確認ダイアログでの操作を確認する。
 
 ## 検討した代替案
 
