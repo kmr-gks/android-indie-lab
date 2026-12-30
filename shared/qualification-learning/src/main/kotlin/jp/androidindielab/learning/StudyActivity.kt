@@ -191,7 +191,7 @@ class StudyActivity : Activity() {
     }
 
     private fun render(revealResult: Boolean = false) {
-        val switching = ::page.isInitialized && !revealResult
+        val switching = ::page.isInitialized
         val current = qualification ?: return
         updateBackCallback()
         when (screen) {
@@ -199,7 +199,10 @@ class StudyActivity : Activity() {
             Screen.QUESTION -> showQuestion(current, checkNotNull(study), revealResult)
             Screen.HISTORY -> showHistory(current)
         }
-        if (switching) page.getChildAt(0).readAfterLayout()
+        if (switching) {
+            page.ignoreTouchesUntil(SystemClock.uptimeMillis() + TAP_DELAY_MS)
+            if (!revealResult) page.getChildAt(0).readAfterLayout()
+        }
     }
 
     private fun View.readAfterLayout() {
@@ -278,7 +281,7 @@ class StudyActivity : Activity() {
             is QuestionStudy.Choice -> showChoiceQuestion(item, revealResult)
             is QuestionStudy.Blanks -> showBlankQuestion(item, revealResult) { submitAnswer(item) { item.session.submit() } }
         }
-        val advance = if (item.isSubmitted) {
+        if (item.isSubmitted) {
             action(if (study.hasNext) "次の問題" else "学習を終える") {
                 selectedChoice = null
                 if (study.hasNext) {
@@ -290,21 +293,17 @@ class StudyActivity : Activity() {
                 }
                 render()
             }
-        } else {
-            null
         }
-        val subjects = action("科目一覧へ", primary = false, onClick = ::openSubjects)
-        if (revealResult) {
-            val ignoreTapsUntil = SystemClock.uptimeMillis() + RESULT_TAP_DELAY_MS
-            advance?.ignoreTouchesUntil(ignoreTapsUntil)
-            subjects.ignoreTouchesUntil(ignoreTapsUntil)
-        }
+        action("科目一覧へ", primary = false, onClick = ::openSubjects)
     }
 
-    // Consume the entire touch gesture. Normal touches and accessibility clicks use Button's click handling.
     @SuppressLint("ClickableViewAccessibility")
-    private fun Button.ignoreTouchesUntil(deadline: Long) {
-        setOnTouchListener { _, event -> event.downTime < deadline }
+    private fun View.ignoreTouchesUntil(deadline: Long) {
+        if (this is ViewGroup) {
+            for (index in 0 until childCount) getChildAt(index).ignoreTouchesUntil(deadline)
+        } else if (isClickable) {
+            setOnTouchListener { _, event -> event.downTime < deadline }
+        }
     }
 
     private fun showChoiceQuestion(study: QuestionStudy.Choice, revealResult: Boolean) {
@@ -538,7 +537,7 @@ class StudyActivity : Activity() {
     internal fun dp(value: Int): Int = (resources.displayMetrics.density * value).roundToInt()
 
     internal companion object {
-        private const val RESULT_TAP_DELAY_MS = 500L
+        private const val TAP_DELAY_MS = 500L
         private const val HISTORY_PAGE_SIZE = 50
         const val LAST_QUALIFICATION = "last_qualification"
         const val ACCENT = 0xFF10665B.toInt()
