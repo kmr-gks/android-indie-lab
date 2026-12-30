@@ -512,6 +512,14 @@ class RollActivity : Activity() {
             Screen.RESULT -> status.text = resultLabel(run.course.stars(resultTicks))
             else -> status.text = null
         }
+        if (status.visibility == View.VISIBLE) {
+            val message = status
+            message.post {
+                if (message.isShown) {
+                    message.requestRectangleOnScreen(android.graphics.Rect(0, 0, message.width, message.height), true)
+                }
+            }
+        }
         pause.visibility = if (screen == Screen.PLAY) View.VISIBLE else View.INVISIBLE
         resume.visibility = if (screen == Screen.PAUSED) View.VISIBLE else View.INVISIBLE
         next.visibility = if (screen == Screen.RESULT && index < courses.lastIndex) View.VISIBLE else View.INVISIBLE
