@@ -290,10 +290,10 @@ class GameActivity : Activity() {
             is SortGame.Tap.Rejected -> {
                 rejectedTube = result.tube
                 nextShipment = result.nextShipment
-                saveProgress()
+                saveProgress(transient = true)
                 if (nextShipment == null) board.postDelayed(clearRejection, 850L)
             }
-            SortGame.Tap.SelectionChanged -> saveProgress()
+            SortGame.Tap.SelectionChanged -> saveProgress(transient = true)
         }
         render()
     }
@@ -308,12 +308,12 @@ class GameActivity : Activity() {
         render()
     }
 
-    private fun saveProgress(): Boolean {
+    private fun saveProgress(transient: Boolean = false): Boolean {
         if (refreshProgress()) return false
         val editor = preferences.edit()
         progress.record(game).forEach { (key, value) -> editor.putString(key, value) }
         // Persist the accepted move and any new record together, before the animation.
-        saveFailed = !editor.commit()
+        if (transient && !saveFailed) editor.apply() else saveFailed = !editor.commit()
         // SharedPreferences updates its in-memory map even on a failed disk write.
         progress = progress.refresh(preferences.all)
         return true
@@ -325,7 +325,7 @@ class GameActivity : Activity() {
         if (game.cleared || request != null) return
         clearFeedback()
         game.clearSelection()
-        if (!saveProgress()) return
+        if (!saveProgress(transient = true)) return
         val cached = solution?.firstOrNull()
         if (cached != null) {
             hint = cached
