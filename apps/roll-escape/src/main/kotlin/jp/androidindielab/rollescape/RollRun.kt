@@ -374,7 +374,22 @@ internal class FixedClock {
     private var previous = Long.MIN_VALUE
     private var remainder = 0L
 
+    private var previousX = 0.0
+    private var previousY = 0.0
+    private var previousOffsets = DoubleArray(0)
+    private var interpolate = false
+
+    private fun blend(before: Double, current: Double): Float =
+        if (interpolate) (before + (current - before) * (remainder / 1_000_000_000.0)).toFloat()
+        else current.toFloat()
+
+    fun drawX(run: RollRun) = blend(previousX, run.x)
+    fun drawY(run: RollRun) = blend(previousY, run.y)
+    fun drawOffset(run: RollRun, index: Int) =
+        if (interpolate) blend(previousOffsets[index], run.shuttleOffset(index)) else run.shuttleOffset(index).toFloat()
+
     fun pause() {
+        interpolate = false
         previous = Long.MIN_VALUE
     }
 
@@ -388,7 +403,17 @@ internal class FixedClock {
         remainder += elapsed * TICKS_PER_SECOND
         while (remainder >= 1_000_000_000L && !run.cleared) {
             remainder -= 1_000_000_000L
+            previousX = run.x
+            previousY = run.y
+            if (previousOffsets.size != run.course.shuttles.size) previousOffsets = DoubleArray(run.course.shuttles.size)
+            for (i in previousOffsets.indices) previousOffsets[i] = run.shuttleOffset(i)
+            val waiting = run.respawnTicks > 0
             run.step()
+            interpolate = !run.cleared && previous != Long.MIN_VALUE
+            if (waiting || run.respawnTicks > 0) {
+                previousX = run.x
+                previousY = run.y
+            }
         }
     }
 }

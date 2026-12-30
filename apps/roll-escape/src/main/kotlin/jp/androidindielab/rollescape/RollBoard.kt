@@ -15,7 +15,12 @@ private const val CHECKPOINT_INTERIOR = 0xFF26213B.toInt()
 private const val GOAL_MINT = 0xFF83E3BC.toInt()
 
 @SuppressLint("ViewConstructor") // Created in code with the run and input callback.
-internal class RollBoard(context: Context, private val run: RollRun, private val advanceBeforeInput: () -> Unit) : View(context) {
+internal class RollBoard(
+    context: Context,
+    private val run: RollRun,
+    private val clock: FixedClock,
+    private val advanceBeforeInput: () -> Unit,
+) : View(context) {
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private val grid = Path().apply {
         for (x in 1 until BOARD_WIDTH.toInt()) {
@@ -95,7 +100,7 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
         for (i in course.walls.indices) drawWall(canvas, course.walls[i], 0f, 0f, moving = false)
         for (i in course.shuttles.indices) {
             val shuttle = course.shuttles[i]
-            val offset = run.shuttleOffset(i).toFloat()
+            val offset = clock.drawOffset(run, i)
             drawWall(canvas, shuttle.wall, if (shuttle.horizontal) offset else 0f,
                 if (shuttle.horizontal) 0f else offset, moving = true)
         }
@@ -106,8 +111,8 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
             drawSpring(canvas, spring, glide)
         }
 
-        val ballX = if (showExit) course.exit.x.toFloat() else run.x.toFloat()
-        val ballY = if (showExit) course.exit.y.toFloat() else run.y.toFloat()
+        val ballX = if (showExit) course.exit.x.toFloat() else clock.drawX(run)
+        val ballY = if (showExit) course.exit.y.toFloat() else clock.drawY(run)
         val radius = BALL_RADIUS.toFloat()
         if (run.respawnTicks == 0) {
             circle(canvas, ballX + 0.06f, ballY + 0.08f, radius + 0.03f, 0xFF100D1A.toInt())

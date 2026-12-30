@@ -356,7 +356,7 @@ class RollActivity : Activity() {
         screen = initial
         run = retained?.run ?: RollRun(courses[index])
         run.onEvent = ::onRollEvent
-        board = RollBoard(this, run) {
+        board = RollBoard(this, run, clock) {
             idleSince = System.nanoTime()
             if (!started && screen == Screen.PLAY) {
                 started = true
