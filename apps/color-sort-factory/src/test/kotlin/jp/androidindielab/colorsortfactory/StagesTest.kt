@@ -7,6 +7,23 @@ import org.junit.Test
 
 class StagesTest {
     @Test
+    fun campaignMatchesPublishedVersion0120() {
+        // Computed independently from the color-sort-factory-v0.1.20 tag.
+        fun colors(balls: List<Ball>) = balls.joinToString(",") { it.name }
+        val data = Stages.all.joinToString("\n") { stage ->
+            listOf(
+                stage.number, stage.minimumMoves, stage.tubes.joinToString("/", transform = ::colors),
+                colors(stage.conveyor), colors(stage.shipping),
+            ).joinToString("|")
+        }
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(data.toByteArray())
+        assertEquals(
+            "fbbafa2a82dbcaa1fdb4e4de0f1aeb2b7ab83bd2fcf8b952be93494633a6be8c",
+            digest.joinToString("") { "%02x".format(it) },
+        )
+    }
+
+    @Test
     fun layoutsHaveFourOfEachColorTwoEmptyTubesAndNoSymmetricDuplicates() {
         assertEquals((1..60).toList(), Stages.all.map { it.number })
         val keys = mutableSetOf<String>()
