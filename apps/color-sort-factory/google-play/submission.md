@@ -28,7 +28,7 @@ Color Sort Factory 色分け出荷パズル
 
 ### リリースノート
 
-#### 次の版
+#### v0.1.22
 
 ```text
 <ja-JP>
@@ -113,7 +113,7 @@ Color Sort Factory 色分け出荷パズル
 
 2026年12月29日にユーザーから公開の報告を受け、同日に日本向け・日本語の [Google Play 掲載ページ](https://play.google.com/store/apps/details?id=jp.androidindielab.colorsortfactory) で公開を確認した。公開版は v0.1.20、ストアの最終更新日は2026年12月28日。掲載名、短い説明、詳しい説明、リリースノートは本資料の記載と一致する。
 
-次に提出する版は上記「次の版」。マージ後に作成される GitHub Release の通常版 AAB を提出に使う。
+次に提出する版は v0.1.22 で、まだ Google Play に提出していない。提出には [GitHub Release](https://github.com/kmr-gks/android-indie-lab/releases/tag/color-sort-factory-v0.1.22) の `color-sort-factory-0.1.22.aab` を使う。
 
 ### 申告の根拠
 
