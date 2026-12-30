@@ -61,9 +61,12 @@ internal class RollRun(val course: Course, var onEvent: ((RollEvent) -> Unit)? =
         fun restore(stage: Int, state: DoubleArray?): RollRun? {
             val course = courses.getOrNull(stage) ?: return null
             if (state == null || state.size != 14 + course.springs.size || state.any { !it.isFinite() }) return null
-            if (state[0] != stage.toDouble() || state[1] !in BALL_RADIUS..BOARD_WIDTH - BALL_RADIUS ||
-                state[2] !in BALL_RADIUS..BOARD_HEIGHT - BALL_RADIUS ||
-                abs(state[3]) > MAX_SPEED || abs(state[4]) > MAX_SPEED ||
+            // A shuttle push can end just outside the board within the contact tolerance.
+            val edge = BALL_RADIUS - CONTACT_EPSILON
+            val speedLimit = Math.nextUp(MAX_SPEED)
+            if (state[0] != stage.toDouble() || state[1] !in edge..BOARD_WIDTH - edge ||
+                state[2] !in edge..BOARD_HEIGHT - edge ||
+                abs(state[3]) > speedLimit || abs(state[4]) > speedLimit ||
                 hypot(state[5], state[6]) > 1.0 + CONTACT_EPSILON
             ) return null
             for (i in 7..13) if (state[i].toInt().toDouble() != state[i]) return null

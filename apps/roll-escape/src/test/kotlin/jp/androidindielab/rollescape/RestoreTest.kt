@@ -7,6 +7,33 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RestoreTest {
+    @Test fun everyCourseRoundTripsAtEveryTick() {
+        val random = kotlin.random.Random(20261230)
+        courses.forEachIndexed { stage, course ->
+            var run = RollRun(course)
+            repeat(3600) { tick ->
+                if (run.cleared) run = RollRun(course)
+                if (tick % 120 == 0) run.tilt(random.nextDouble(-1.0, 1.0), random.nextDouble(-1.0, 1.0))
+                run.step()
+                if (!run.cleared) {
+                    val state = run.snapshot(stage)
+                    val copy = checkNotNull(RollRun.restore(stage, state)) { "Stage ${stage + 1}, tick $tick" }
+                    assertArrayEquals(state, copy.snapshot(stage), 0.0)
+                    for (i in course.shuttles.indices) assertEquals(run.shuttleOffset(i), copy.shuttleOffset(i), 0.0)
+                }
+            }
+        }
+    }
+
+    @Test fun acceptsRoundoffWithoutClamping() {
+        val state = RollRun(courses[6]).snapshot(6)
+        state[1] = BOARD_WIDTH - BALL_RADIUS + 9e-9
+        state[3] = Math.nextUp(4.8)
+        assertArrayEquals(state, checkNotNull(RollRun.restore(6, state)).snapshot(6), 0.0)
+        state[1] += 1e-6
+        assertNull(RollRun.restore(6, state))
+    }
+
     private fun compare(stage: Int, original: RollRun) {
         val restored = checkNotNull(RollRun.restore(stage, original.snapshot(stage)))
         repeat(720) { tick ->
