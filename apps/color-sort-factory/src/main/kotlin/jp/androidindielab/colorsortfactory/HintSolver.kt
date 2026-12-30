@@ -9,6 +9,26 @@ internal object HintSolver {
         data object Limited : Result
     }
 
+    // A solvable prefix implies every shorter prefix is solvable by replaying
+    // the intervening moves. Binary search avoids a solve per move on long runs.
+    fun undoDistance(stage: Stage, history: IntArray, nodeLimit: Int = 40_000): Int? {
+        var blocked = 0
+        var possible = history.size // exclusive sentinel until a solution is found
+        while (possible - blocked > 1) {
+            if (Thread.currentThread().isInterrupted) return null
+            val count = blocked + (possible - blocked) / 2
+            val prefix = history.copyOf(history.size - count)
+            prefix[0] = -1
+            val game = SortGame.replay(stage, prefix) ?: return null
+            when (solve(game.position(), nodeLimit)) {
+                Result.Limited -> return null
+                Result.Unsolvable -> blocked = count
+                is Result.Solution -> possible = count
+            }
+        }
+        return possible.takeIf { it < history.size }
+    }
+
     private class Node(
         val tubes: IntArray,
         val received: Int,

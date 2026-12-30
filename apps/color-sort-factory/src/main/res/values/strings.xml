@@ -36,6 +36,7 @@
     <string name="hint_source">ヒントの移動元</string>
     <string name="hint_destination">ヒントの移動先</string>
     <string name="hint_container">%1$s、%2$s</string>
+    <string name="hint_undo">あと%1$d手戻すと解けます。手数 %2$d</string>
     <string name="hint_unsolvable">行き止まりです。元に戻してください。手数 %1$d</string>
     <string name="hint_limited">探索の上限に達しました。手数 %1$d</string>
     <string name="save_failed">進捗を保存できませんでした</string>

@@ -90,6 +90,16 @@ class StagesTest {
         blocked.play(SortGame.Move(blocked.conveyorSource, 2))
         assertFalse(blocked.cleared)
         assertEquals(HintSolver.Result.Unsolvable, HintSolver.solve(blocked.position()))
+        val start = System.nanoTime()
+        assertEquals(1, HintSolver.undoDistance(blocked.stage, blocked.save()))
+        assertEquals(null, HintSolver.undoDistance(blocked.stage, blocked.save(), nodeLimit = 1))
+        repeat(50) {
+            blocked.play(SortGame.Move(0, 2))
+            blocked.play(SortGame.Move(2, 0))
+        }
+        assertEquals(101, HintSolver.undoDistance(blocked.stage, blocked.save()))
+        repeat(100) { blocked.undo() }
+        assertTrue(System.nanoTime() - start < 1_000_000_000L)
         blocked.undo()
         blocked.undo()
         assertTrue(HintSolver.solve(blocked.position()) is HintSolver.Result.Solution)

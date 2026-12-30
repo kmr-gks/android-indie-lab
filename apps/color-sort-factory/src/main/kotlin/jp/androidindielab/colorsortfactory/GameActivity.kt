@@ -43,6 +43,7 @@ class GameActivity : Activity() {
     private var request: Future<*>? = null
     private var requestId = 0L
     private var hint: SortGame.Move? = null
+    private var undoDistance: Int? = null
     private var hintMessage: Int? = null
     private var solution: ArrayDeque<SortGame.Move>? = null
     private val landscape: Boolean
@@ -251,6 +252,7 @@ class GameActivity : Activity() {
 
     override fun onDestroy() {
         dialog?.dismiss()
+        requestId++
         executor.shutdownNow()
         super.onDestroy()
     }
@@ -279,6 +281,7 @@ class GameActivity : Activity() {
         board.removeCallbacks(clearRejection)
         rejectedTube = null
         nextShipment = null
+        if (request != null || undoDistance != null) clearFeedback()
         when (val result = game.tap(index)) {
             is SortGame.Tap.Moved -> {
                 clearFeedback()
@@ -331,13 +334,19 @@ class GameActivity : Activity() {
             hint = cached
         } else {
             val snapshot = game.position()
+            val stage = game.stage
+            val history = game.save()
             val id = requestId
             hintMessage = R.string.hint_searching
             request = executor.submit {
                 val result = HintSolver.solve(snapshot)
+                val distance = if (result == HintSolver.Result.Unsolvable) {
+                    HintSolver.undoDistance(stage, history)
+                } else null
                 runOnUiThread {
                     if (id == requestId && !isFinishing && !isDestroyed) {
                         request = null
+                        undoDistance = distance
                         hintMessage = when (result) {
                             is HintSolver.Result.Solution -> {
                                 solution = ArrayDeque(result.moves)
@@ -363,6 +372,7 @@ class GameActivity : Activity() {
         rejectedTube = null
         nextShipment = null
         hint = null
+        undoDistance = null
         hintMessage = null
     }
 
@@ -382,6 +392,7 @@ class GameActivity : Activity() {
             rejectedTube != null -> getString(R.string.rejected, game.moves)
             suggested?.from == game.conveyorSource -> getString(R.string.hint_conveyor, suggested.to + 1, game.moves)
             suggested != null -> getString(R.string.hint_move, suggested.from + 1, suggested.to + 1, game.moves)
+            undoDistance != null -> getString(R.string.hint_undo, undoDistance, game.moves)
             hintMessage != null -> getString(requireNotNull(hintMessage), game.moves)
             else -> getString(R.string.moves, game.moves)
         }
