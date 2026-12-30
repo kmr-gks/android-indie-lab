@@ -40,6 +40,18 @@ internal class FactoryProgress(private val records: Map<String, *>, private val 
             ?: SortGame(Stages[number])
     }
 
+    fun boardChanged(number: Int, latest: FactoryProgress): Boolean =
+        string(boardKey(number)) != latest.string(boardKey(number))
+
+    fun refresh(records: Map<String, *>): FactoryProgress {
+        val latest = FactoryProgress(records, preview)
+        // Preserve local clears even when the previous write failed.
+        best.forEach { (number, moves) ->
+            latest.best[number] = minOf(moves, latest.best[number] ?: moves)
+        }
+        return latest
+    }
+
     fun record(game: SortGame): Map<String, String?> {
         val number = game.stage.number
         require(isUnlocked(number))

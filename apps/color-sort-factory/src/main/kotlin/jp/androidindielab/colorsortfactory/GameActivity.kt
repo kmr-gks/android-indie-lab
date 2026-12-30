@@ -157,6 +157,7 @@ class GameActivity : Activity() {
                 clearFeedback()
                 solution = null
                 playArea.removeView(board)
+                progress = progress.refresh(preferences.all)
                 game = progress.open(game.stage.number + 1)
                 saveProgress()
                 addBoard()
@@ -194,6 +195,29 @@ class GameActivity : Activity() {
             outState.putInt(STAGE_NUMBER, game.stage.number)
         }
         super.onSaveInstanceState(outState)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::board.isInitialized) {
+            refreshProgress()
+            render()
+        }
+    }
+
+    private fun refreshProgress(): Boolean {
+        val latest = progress.refresh(preferences.all)
+        val changed = progress.boardChanged(game.stage.number, latest)
+        progress = latest
+        if (changed) {
+            clearFeedback()
+            solution = null
+            board.finishAnimation()
+            game = progress.open(game.stage.number, keepClearedBoard = true)
+            saveFailed = false
+            render()
+        }
+        return changed
     }
 
     override fun onStop() {
@@ -240,7 +264,7 @@ class GameActivity : Activity() {
                 clearFeedback()
                 if (solution?.firstOrNull() == result.move) solution?.removeFirst()
                 else solution = null
-                saveProgress()
+                if (!saveProgress()) return
                 board.animateMove(result, ::render)
             }
             is SortGame.Tap.Rejected -> {
@@ -264,18 +288,22 @@ class GameActivity : Activity() {
         render()
     }
 
-    private fun saveProgress() {
+    private fun saveProgress(): Boolean {
+        if (refreshProgress()) return false
         val editor = preferences.edit()
         progress.record(game).forEach { (key, value) -> editor.putString(key, value) }
         // Persist the accepted move and any new record together, before the animation.
         saveFailed = !editor.commit()
+        // SharedPreferences updates its in-memory map even on a failed disk write.
+        progress = progress.refresh(preferences.all)
+        return true
     }
 
     private fun requestHint() {
         if (game.cleared || board.moving || request != null) return
         clearFeedback()
         game.clearSelection()
-        saveProgress()
+        if (!saveProgress()) return
         val cached = solution?.firstOrNull()
         if (cached != null) {
             hint = cached

@@ -25,6 +25,12 @@ class FactoryActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && !isTaskRoot &&
+            intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        ) {
+            finish()
+            return
+        }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(factoryHeading().apply { setText(R.string.app_name) })
         content.addView(factoryLabel(16f).apply { setText(R.string.stage_select) })
@@ -89,6 +95,7 @@ class FactoryActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (!::stages.isInitialized) return
         // The initial resume can still be part of the launch started in onCreate.
         if (resumedOnce) launching = false
         resumedOnce = true
