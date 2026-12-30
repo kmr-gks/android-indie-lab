@@ -373,16 +373,41 @@ class RollActivity : Activity() {
             orientation = if (landscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             isBaselineAligned = false
         }
-        val panel = column().apply {
+        val panel = column().apply { gravity = Gravity.CENTER_VERTICAL }
+        val details = scrolling(panel)
+        val actions = column()
+        val container = object : LinearLayout(this) {
+            init {
+                orientation = VERTICAL
+            }
+
+            override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+                // Reserve the buttons first. Only the text above them can scroll.
+                val available = MeasureSpec.getSize(heightSpec)
+                val limit = if (landscape) available else available * 55 / 100
+                val innerWidth = MeasureSpec.getSize(widthSpec) - paddingLeft - paddingRight
+                actions.measure(MeasureSpec.makeMeasureSpec(innerWidth.coerceAtLeast(0), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+                val fixed = actions.measuredHeight + paddingTop + paddingBottom
+                val cap = maxOf(limit, fixed + dp(40)).coerceAtMost(if (landscape) available else available * 3 / 4)
+                val remaining = (cap - fixed).coerceAtLeast(0)
+                details.measure(MeasureSpec.makeMeasureSpec(innerWidth.coerceAtLeast(0), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(remaining, MeasureSpec.AT_MOST))
+                val total = if (landscape) cap else minOf(cap, fixed + details.measuredHeight)
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(total, MeasureSpec.EXACTLY))
+            }
+        }.apply {
             gravity = Gravity.CENTER_VERTICAL
+            addView(details, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            addView(actions, LinearLayout.LayoutParams(MATCH, WRAP))
             setPadding(if (landscape) dp(10) else 0, dp(4), 0, dp(4))
         }
         if (landscape) {
             content.addView(board, LinearLayout.LayoutParams(0, MATCH, 1.25f))
-            content.addView(scrolling(panel), LinearLayout.LayoutParams(0, MATCH, 1f))
+            content.addView(container, LinearLayout.LayoutParams(0, MATCH, 1f))
         } else {
             content.addView(board, LinearLayout.LayoutParams(MATCH, 0, 1f))
-            content.addView(scrolling(panel, shareHeight = true), LinearLayout.LayoutParams(MATCH, WRAP))
+            content.addView(container, LinearLayout.LayoutParams(MATCH, WRAP))
         }
         panel.addView(gameHeading(INK).apply { text = getString(R.string.stage_title, index + 1) })
         val statusSlot = FrameLayout(this)
@@ -415,7 +440,7 @@ class RollActivity : Activity() {
             setPadding(0, dp(5), 0, dp(5))
         })
 
-        val primary = LinearLayout(this).also { panel.addView(it) }
+        val primary = LinearLayout(this).also { actions.addView(it) }
         // Measure the three actions in the same slot, even when a large font wraps one of them.
         val actionSlot = FrameLayout(this)
         primary.addView(actionSlot, actionParams())
@@ -423,28 +448,16 @@ class RollActivity : Activity() {
         resume = control(R.string.resume, ::resumeGame).also { actionSlot.addView(it, MATCH, WRAP) }
         next = control(R.string.next) { openStage(index + 1) }.also { actionSlot.addView(it, MATCH, WRAP) }
         primary.addView(control(R.string.retry) { openStage(index) }, actionParams())
-        panel.addView(control(R.string.select, ::showSelection), LinearLayout.LayoutParams(MATCH, WRAP))
+        val selectParent = if (resources.configuration.screenHeightDp < 300) panel else actions
+        selectParent.addView(control(R.string.select, ::showSelection), LinearLayout.LayoutParams(MATCH, WRAP))
         updateScreenState()
         fitGameScreen(content, getColor(R.color.roll_background))
     }
 
-    private fun scrolling(content: LinearLayout, shareHeight: Boolean = false): ScrollView =
-        object : ScrollView(this) {
-            init {
-                isFillViewport = true
-                addView(content, ViewGroup.LayoutParams(MATCH, WRAP))
-            }
-
-            override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-                // At large font sizes the panel scrolls while the full board stays visible.
-                val panelHeight = if (shareHeight && MeasureSpec.getMode(heightSpec) == MeasureSpec.AT_MOST) {
-                    MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(heightSpec) * 55 / 100, MeasureSpec.AT_MOST)
-                } else {
-                    heightSpec
-                }
-                super.onMeasure(widthSpec, panelHeight)
-            }
-        }
+    private fun scrolling(content: LinearLayout) = ScrollView(this).apply {
+        isFillViewport = true
+        addView(content, ViewGroup.LayoutParams(MATCH, WRAP))
+    }
 
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
@@ -452,6 +465,14 @@ class RollActivity : Activity() {
         if (android.os.SystemClock.uptimeMillis() >= acceptButtonsAt) action()
     }.apply {
         isAllCaps = false
+        if (label in listOf(R.string.pause, R.string.resume, R.string.retry, R.string.next, R.string.select)) {
+            val width = resources.configuration.screenWidthDp
+            val narrow = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val cell = if (narrow) (width - 20) / 4.5 - 10 else (width - 20) / 2.0 - 4
+            // Keep even the longest action within two lines on narrow split screens.
+            val fit = ((cell - 16) / 3.1).coerceIn(10.0, 21.0).toFloat() * resources.displayMetrics.density
+            if (textSize > fit) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fit)
+        }
         if (label != 0) contentDescription = getString(label)
     }
 
