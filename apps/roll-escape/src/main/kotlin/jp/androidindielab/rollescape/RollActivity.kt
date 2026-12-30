@@ -86,6 +86,7 @@ class RollActivity : Activity() {
             finish()
             return
         }
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         preferences = getSharedPreferences("roll.progress", MODE_PRIVATE)
         progress = RollProgress(readPreferences() ?: emptyMap<String, Any>(), resources.getBoolean(R.bool.roll_preview))
         soundEnabled = progress.soundEnabled
