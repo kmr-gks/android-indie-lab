@@ -56,32 +56,67 @@ class RollActivity : Activity() {
     private var clock = FixedClock()
 
     private var acceptButtonsAt = 0L
-    private var transition = 0L
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pendingDraw: ButtonGuard? = null
 
     private fun blockButtonsUntilDrawn() {
-        val generation = ++transition
-        val root = window.decorView
+        pendingDraw?.cancel()
         acceptButtonsAt = Long.MAX_VALUE
-        // A hidden window may never draw. Start the fallback after the current UI work finishes.
-        root.post {
-            if (generation == transition && acceptButtonsAt == Long.MAX_VALUE) {
-                acceptButtonsAt = android.os.SystemClock.uptimeMillis() + 2_000L
-            }
-        }
-        root.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
-            private var drawn = false
+        val guard = ButtonGuard(window.decorView)
+        pendingDraw = guard
+        guard.start()
+    }
 
-            override fun onDraw() {
-                if (drawn) return
-                drawn = true
-                if (generation == transition) acceptButtonsAt = Long.MAX_VALUE
-                // OnDraw runs before rendering; remove the listener and start the guard after traversal.
-                root.post {
-                    root.viewTreeObserver.removeOnDrawListener(this)
-                    if (generation == transition) acceptButtonsAt = android.os.SystemClock.uptimeMillis() + 300L
-                }
-            }
-        })
+    private inner class ButtonGuard(private val root: View) :
+        View.OnAttachStateChangeListener, ViewTreeObserver.OnDrawListener {
+        private var observer: ViewTreeObserver? = null
+        private var drawn = false
+        private val fallback = Runnable { finish(0L) }
+        private val armFallback = Runnable { mainHandler.postDelayed(fallback, 2_000L) }
+        private val afterDraw = Runnable { finish(300L) }
+
+        fun start() {
+            // Before API 26, a floating ViewTreeObserver loses draw listeners on attachment.
+            root.addOnAttachStateChangeListener(this)
+            if (root.isAttachedToWindow) onViewAttachedToWindow(root)
+            // Even a window that never attaches or draws must release the guard.
+            mainHandler.post(armFallback)
+        }
+
+        override fun onViewAttachedToWindow(view: View) {
+            observer = view.viewTreeObserver.also { it.addOnDrawListener(this) }
+        }
+
+        override fun onViewDetachedFromWindow(view: View) = finish(0L)
+
+        override fun onDraw() {
+            if (drawn) return
+            drawn = true
+            mainHandler.removeCallbacks(armFallback)
+            mainHandler.removeCallbacks(fallback)
+            // Remove the listener only after the draw traversal has finished.
+            mainHandler.post(afterDraw)
+        }
+
+        private fun finish(delay: Long) {
+            if (pendingDraw !== this) return
+            cancel()
+            acceptButtonsAt = android.os.SystemClock.uptimeMillis() + delay
+        }
+
+        fun cancel() {
+            root.removeOnAttachStateChangeListener(this)
+            observer?.let { if (it.isAlive) it.removeOnDrawListener(this) }
+            mainHandler.removeCallbacks(armFallback)
+            mainHandler.removeCallbacks(fallback)
+            mainHandler.removeCallbacks(afterDraw)
+            pendingDraw = null
+        }
+    }
+
+    override fun onDestroy() {
+        pendingDraw?.cancel()
+        super.onDestroy()
     }
 
     private var gameBack: android.window.OnBackInvokedCallback? = null
