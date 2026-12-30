@@ -34,6 +34,7 @@ internal fun StudyActivity.showBlankQuestion(study: QuestionStudy.Blanks, reveal
         if (remaining == 0) {
             submit()
         } else if (remaining < question.blanks.size) {
+            openBlank = null
             activeDialog = AlertDialog.Builder(this)
                 .setMessage("未回答の設問が${remaining}件あります。")
                 .setNegativeButton("見直す", null)
@@ -56,10 +57,13 @@ internal fun StudyActivity.showBlankQuestion(study: QuestionStudy.Blanks, reveal
     for ((blank, button) in buttons) {
         button.setOnClickListener {
             if (activeDialog?.isShowing == true) return@setOnClickListener
+            openBlank = blank.number
             activeDialog = showAnswerGroup(study, blank, button, ::updateAnswers)
         }
     }
     updateAnswers()
+    buttons.entries.firstOrNull { it.key.number == restoredBlank }?.value?.performClick()
+    restoredBlank = null
 }
 
 private fun StudyActivity.showAnswerGroup(
@@ -116,7 +120,7 @@ private fun StudyActivity.showAnswerGroup(
         content.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
     dialog.setView(ScrollView(dialog.context).apply { addView(content) })
-    dialog.setOnDismissListener { anchor.restoreAnswerFocus() }
+    dialog.setOnDismissListener { if (!isDestroyed && anchor.isAttachedToWindow) anchor.restoreAnswerFocus() }
     dialog.showWithJapaneseGlyphs()
     dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled = blank.number in selections
     return dialog

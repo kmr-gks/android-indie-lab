@@ -109,6 +109,7 @@ class StudyActivity : Activity() {
                     is QuestionStudy.Blanks -> {
                         val saved = state.getString("blank") ?: return null
                         if (!question.restoreState(saved)) return null
+                        restoredBlank = state.getLong("openBlank").takeIf { it > 0 }
                         state.getInt("blankScroll").coerceAtLeast(0)
                     }
                 }
@@ -130,6 +131,7 @@ class StudyActivity : Activity() {
             when (it) {
                 is QuestionStudy.Choice -> outState.putInt("answer", it.session.answer ?: -1)
                 is QuestionStudy.Blanks -> {
+                    if (activeDialog?.isShowing == true) openBlank?.let { number -> outState.putLong("openBlank", number) }
                     outState.putString("blank", it.saveState())
                     outState.putInt("blankScroll", scroll.scrollY)
                 }
@@ -166,11 +168,14 @@ class StudyActivity : Activity() {
         if (screen == Screen.SUBJECTS) finish() else openSubjects()
     }
 
+    internal var restoredBlank: Long? = null
+    internal var openBlank: Long? = null
     internal var activeDialog: AlertDialog? = null
 
     private fun openSubjects() {
         if (activeDialog?.isShowing == true) return
         if ((study?.current as? QuestionStudy.Blanks)?.session?.hasUnsubmittedAnswers == true) {
+            openBlank = null
             activeDialog = AlertDialog.Builder(this)
                 .setMessage("選んだ解答は保存されません。科目一覧に戻りますか？")
                 .setNegativeButton("問題に戻る", null)
@@ -262,7 +267,7 @@ class StudyActivity : Activity() {
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            AlertDialog.Builder(this)
+            activeDialog = AlertDialog.Builder(this)
                 .setTitle(R.string.privacy_policy)
                 .setMessage(getString(R.string.privacy_policy_no_browser, url))
                 .setPositiveButton(android.R.string.ok, null)
