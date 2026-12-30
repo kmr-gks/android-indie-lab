@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Color Sort Factory</string>
-    <string name="instructions">同じ色のボールを容器に4個ずつそろえよう</string>
+    <string name="instructions">容器をタップして一番上の球を選び、同じ色の上か空の容器へ。4個そろえよう。</string>
     <string name="shipping_instructions">表示の順に4個そろえよう。出荷済みの球は取り出せません。</string>
     <string name="conveyor_instructions">コンベアをタップして先頭の球を容器へ。列を空にして全色そろえよう。</string>
     <string name="combined_instructions">コンベアの先頭からボールを取り、表示の順に出荷しよう。</string>
