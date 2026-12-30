@@ -67,10 +67,17 @@ class RollActivity : Activity() {
     private var selectionStage = -1
     private var selectionOffset = 0
     private var selectionFocus = -1
+    private var idleSince = 0L
     private val frame = Runnable {
         framePosted = false
         if (canAnimate()) {
-            clock.advance(System.nanoTime(), run)
+            val now = System.nanoTime()
+            if (board.hasPointer) idleSince = now
+            if (now - idleSince >= 60_000_000_000L) {
+                pauseGame()
+                return@Runnable
+            }
+            clock.advance(now, run)
             updateTimer()
             board.invalidate()
             scheduleFrame()
@@ -333,6 +340,7 @@ class RollActivity : Activity() {
         run = retained?.run ?: RollRun(courses[index])
         run.onEvent = ::onRollEvent
         board = RollBoard(this, run) {
+            idleSince = System.nanoTime()
             if (!started && screen == Screen.PLAY) {
                 started = true
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -439,6 +447,7 @@ class RollActivity : Activity() {
     }
 
     private fun resumeGame() {
+        idleSince = System.nanoTime()
         screen = Screen.PLAY
         if (started) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         updateScreenState()

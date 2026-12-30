@@ -31,6 +31,7 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
     private var anchorX = 0f
     private var anchorY = 0f
     private var activePointer = MotionEvent.INVALID_POINTER_ID
+    val hasPointer get() = activePointer != MotionEvent.INVALID_POINTER_ID
     var takesInput = true
     var showExit = false
 
