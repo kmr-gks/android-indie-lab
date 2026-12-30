@@ -170,7 +170,7 @@ private fun StudyActivity.showBlankResult(question: BlankQuestion, result: Blank
     }
     text("解説", bold = true, top = 20)
     text(question.explanation)
-    if (revealResult) revealSubmittedResult(summary, focusForTalkBack = true)
+    if (revealResult) revealSubmittedResult(summary)
 }
 
 // Restore the dialog's origin, or read the result of an explicit submission.

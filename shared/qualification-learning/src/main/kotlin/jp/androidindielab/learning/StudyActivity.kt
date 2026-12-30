@@ -174,12 +174,22 @@ class StudyActivity : Activity() {
     }
 
     private fun render(revealResult: Boolean = false) {
+        val switching = ::page.isInitialized && !revealResult
         val current = qualification ?: return
         updateBackCallback()
         when (screen) {
             Screen.SUBJECTS -> showSubjects(current)
             Screen.QUESTION -> showQuestion(current, checkNotNull(study), revealResult)
             Screen.HISTORY -> showHistory(current)
+        }
+        if (switching) page.getChildAt(0).readAfterLayout()
+    }
+
+    private fun View.readAfterLayout() {
+        post {
+            if (isAttachedToWindow && getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled) {
+                focusForAccessibility()
+            }
         }
     }
 
@@ -433,8 +443,13 @@ class StudyActivity : Activity() {
             setPadding(dp(24), dp(24), dp(24), dp(32))
         }
         scroll.addView(page, FrameLayout.LayoutParams(-1, -2))
+        this.title = title
+        val heading = text(title, size = 28f, bold = true)
+        if (Build.VERSION.SDK_INT >= 28) {
+            page.accessibilityPaneTitle = title
+            heading.isAccessibilityHeading = true
+        }
         setContentView(scroll)
-        text(title, size = 28f, bold = true)
         subtitle?.let { text(it, size = 14f, color = MUTED) }
     }
 
@@ -447,7 +462,7 @@ class StudyActivity : Activity() {
         })
     }
 
-    internal fun revealSubmittedResult(result: TextView, focusForTalkBack: Boolean = false) {
+    internal fun revealSubmittedResult(result: TextView) {
         val resultScroll = scroll
         val resultPage = page
         resultScroll.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
@@ -455,14 +470,7 @@ class StudyActivity : Activity() {
                 resultScroll.viewTreeObserver.removeOnPreDrawListener(this)
                 val offset = resultPage.top + result.top - resultScroll.paddingTop - dp(12)
                 resultScroll.scrollTo(0, offset)
-                result.post {
-                    if (!result.isAttachedToWindow) return@post
-                    if (!focusForTalkBack) {
-                        result.announceForAccessibility(result.text)
-                    } else if (getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled) {
-                        result.focusForAccessibility()
-                    }
-                }
+                result.readAfterLayout()
                 return true
             }
         })
