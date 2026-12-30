@@ -23,10 +23,11 @@ internal val machines = listOf(
         note = "電動機の逆起電力は端子電圧から電機子抵抗による降下を差し引いた値。",
         formula = "E = V − R_a × I_a\nP = E × I_a",
         substitution = "E = {V} − {R_a} × {I_a}\nP = E × {I_a}",
+        extraSymbols = "E　逆起電力 [V]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-M30", Subject.MACHINES, "直流機", "直流発電機の誘導起電力",
+        "D3-M30-2", Subject.MACHINES, "直流機", "直流発電機の誘導起電力",
         "単重巻の直流発電機を一定速度で回す。磁束は1極当たりの値を用いる。",
         given = """
         p|極数|極|4 6 8
@@ -50,10 +51,11 @@ internal val machines = listOf(
         note = "aは並列回路数。単重の重ね巻は極数、単重の波巻は2を使う。",
         formula = "E = pZΦn ÷ (60a)\na：重ね巻は極数、波巻は2",
         substitution = "E = {p} × {Z} × {Phi/1000} × {n} ÷ (60 × {p})|E = {p} × {Z} × {Phi/1000} × {n} ÷ (60 × 2)",
+        extraSymbols = "a　電機子巻線の並列回路数 [回路]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-M31", Subject.MACHINES, "誘導機", "誘導電動機の回転速度",
+        "D3-M31-2", Subject.MACHINES, "誘導機", "誘導電動機の回転速度",
         "誘導電動機を一定の負荷で運転し、電源周波数とすべりを記録した。",
         given = """
         f|電源周波数|Hz|50 60
@@ -70,13 +72,15 @@ internal val machines = listOf(
         N_s*(1+s/100)|すべりの分だけ加速すると考えた。
         N_s*(1-s/200)|すべりを半分にして使った。
         N_s*(1-2*s/100)|すべりを2倍の値で使った。
+        N/2|極数を極対数に直さず、120の代わりに60を使った。
         """,
-        conversion = "1% = 0.01。120は極数を使うための2と minへの換算の60の積。",
+        conversion = "1% = 0.01。120は、極数を極対数に直す2と、秒を分に直す60の積。",
         note = "N_sは同期速度。電動機運転では回転速度が同期速度より低い。",
         formula = "N_s = 120f ÷ p\nN = N_s(1 − s)",
         substitution = "N_s = 120 × {f} ÷ {p}\nN = N_s × (1 − {s/100})",
         gap = 0.01,
         integer = true,
+        extraSymbols = "N_s　同期速度 [min⁻¹]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -101,14 +105,15 @@ internal val machines = listOf(
         note = "二次入力は二次銅損と機械的出力に分かれる。二次入力に対する二次銅損の比がすべり。",
         formula = "P_2 = P_o ÷ (1 − s)\nP_c = sP_2",
         substitution = "P_2 = {P_o} ÷ (1 − {s/100})\nP_c = {s/100} × P_2",
+        extraSymbols = "P_2　二次入力 [kW]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-M33", Subject.MACHINES, "誘導機", "誘導電動機のトルク",
+        "D3-M33-2", Subject.MACHINES, "誘導機", "誘導電動機のトルク",
         "誘導電動機を定常運転させ、軸での出力と回転速度を測った。軸の平均トルクを求める。",
         given = """
         P_o|軸出力|kW|7.5 11 15 18.5
-        N|回転速度|min⁻¹|720 900 960 1150 1440 1740 1800 2850
+        N|回転速度|min⁻¹|720 865 960 1150 1440 1740 2850 3450
         """,
         answer = "軸トルク",
         steps = """
@@ -124,6 +129,7 @@ internal val machines = listOf(
         note = "角速度ωは毎秒当たりの角度。軸出力を角速度で割る。",
         formula = "ω = 2πN ÷ 60\nT = P_o ÷ ω",
         substitution = "ω = 2 × π × {N} ÷ 60\nT = {P_o*1000} ÷ ω",
+        extraSymbols = "ω　角速度 [rad/s]\nπ　円周率 [無次元]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -155,6 +161,7 @@ internal val machines = listOf(
         substitution = "P = {a/100} × {S} × {c}\nL = {P_i} + {a/100}² × {P_c}\nη = P ÷ (P + L)。%へは100倍する。",
         gap = 0.007,
         range = 0.0..99.999999,
+        extraSymbols = "P　負荷への有効出力 [kW]\nL　鉄損と銅損の合計 [kW]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -257,6 +264,7 @@ internal val machines = listOf(
         note = "荷に必要な動力は重力と速度の積。電動機側では伝達効率で割る。",
         formula = "P = mgv ÷ η",
         substitution = "P = {m} × 9.8 × {v/60} ÷ {eta/100} [W]",
+        extraSymbols = "g　重力加速度 [m/s²]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -337,11 +345,11 @@ internal val machines = listOf(
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-M42", Subject.MACHINES, "パワーエレクトロニクス", "昇圧チョッパ",
+        "D3-M42-2", Subject.MACHINES, "パワーエレクトロニクス", "昇圧チョッパ",
         "理想素子で構成した昇圧チョッパを定常状態で運転する。インダクタの電流は連続とし、出力電圧の脈動は無視する。",
         given = """
         E|入力の直流電圧|V|12 18 24 36
-        d|スイッチのオン時間の割合||0.2 0.25 0.3 0.35 0.4 0.5 0.6 0.65 0.7
+        d|スイッチのオン時間の割合||0.30 0.35 0.40 0.45 0.55 0.60 0.65 0.70 0.75
         """,
         answer = "出力電圧",
         steps = """

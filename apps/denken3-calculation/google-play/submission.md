@@ -28,7 +28,7 @@
 本アプリは独立して開発しており、試験実施団体の電気技術者試験センターや国・行政機関とは関係がありません。法規の問題は学習用です。法令への適合判断や実務上の安全判断には使用せず、最新の法令・公的資料をご確認ください。
 
 法規の数値の参照資料（2026年12月25日確認）
-・経済産業省「電気設備の技術基準の解釈」第1条、第15条、第17条、第58条
+・経済産業省「電気設備の技術基準の解釈」第1条、第15条、第17条、第58条、第61条（第61条は2026年12月30日確認）
 https://www.meti.go.jp/policy/safety_security/industrial_safety/law/files/dengikaishaku.pdf
 ・e-Gov 法令検索「電気設備に関する技術基準を定める省令」第5条、第11条、第22条、第32条
 https://laws.e-gov.go.jp/law/409M50000400052
@@ -47,6 +47,7 @@ https://laws.e-gov.go.jp/law/409M50000400052
 ・横画面の電卓と読み上げ、一覧から戻るときの操作を改善しました
 ・電卓の使い方に、表示中の値の逆数を求める手順を追加しました
 ・保存に失敗したときやボタンを素早く続けて押したときの動作を修正しました
+・公式一覧の記号説明と、計算問題の条件・選択肢・解説を見直しました
 </ja-JP>
 ```
 
@@ -114,7 +115,7 @@ preview 版の ID は `jp.androidindielab.denken3calc.preview`。
 
 日本語の掲載文と通常版 v0.1.6 の署名済み AAB を提出し、2026年12月27日に [Google Play](https://play.google.com/store/apps/details?id=jp.androidindielab.denken3calc) で公開されました。[v0.1.3](https://github.com/kmr-gks/android-indie-lab/releases/tag/denken3-calculation-v0.1.3) は、Android 13〜15の端末の戻る操作と電卓の小数表示に不具合があるため、提出対象外です。
 
-次に提出する版は、このPRの変更を含む次の GitHub Release の通常版。v0.1.7 は Google Play に未提出。
+次に提出する版は、このPRの変更を含む次の GitHub Release の通常版。v0.1.7 と v0.1.8 は Google Play に未提出。
 
 ### 申告の根拠
 
@@ -138,6 +139,7 @@ preview 版の ID は `jp.androidindielab.denken3calc.preview`。
 共通の確認項目は[共通の公開手順](../../../docs/google-play/README.md)を参照。
 
 - [x] 2026年12月25日にユーザーが[例題52問](../../../docs/denken3-calculation/question-review.md)の内容を確認し、全問の公開を了承した。52ひな型を `verified` にした。
+- [x] 2026年12月30日に本人が[改訂した42種類](../../../docs/denken3-calculation/content-review.md)の内容を確認し、全問の公開を了承した。通常版の出題対象は52種類すべて。
 - [x] 表示名・掲載名「電験三種 計算ドリル」とアプリ ID `jp.androidindielab.denken3calc` は2026年12月25日にユーザーが確定した。
 - [x] 2026年12月25日、GitHub Release v0.1.3 の通常版で4科目すべてが出題されることをエミュレーターで確認した。通常版の出題対象が52種類であることは単体テストで検査している。
 - [x] 2026年12月25日、ユーザーが v0.1.3 をエミュレーターと実機で動作確認し、問題はなかった。

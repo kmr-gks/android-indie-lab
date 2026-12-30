@@ -25,6 +25,7 @@ internal val power = listOf(
         note = "水車で利用できる落差は、総落差から損失水頭を引いた値。",
         formula = "H = H_g − H_l\nP = 9.8QHη",
         substitution = "H = {H_g} − {H_l}\nP = 9.8 × {Q} × H × {eta/100}",
+        extraSymbols = "H　有効落差 [m]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -52,6 +53,7 @@ internal val power = listOf(
         note = "水に与える動力をポンプと電動機の効率で順に割る。",
         formula = "H = H_s + H_l\nP = 9.8QH ÷ (η_p × η_m)",
         substitution = "H = {H_s} + {H_l}\nP = 9.8 × {Q} × H ÷ ({eta_p/100} × {eta_m/100})",
+        extraSymbols = "H　全揚程 [m]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -76,6 +78,7 @@ internal val power = listOf(
         note = "電気出力に対応する1時間分の熱量を、熱効率と燃料の発熱量で割る。",
         formula = "B = E_h ÷ (ηH)\nE_h は1時間に得られる電気エネルギー",
         substitution = "E_h = {P} × 3,600 [MJ]\nB = E_h ÷ ({eta/100} × {H})",
+        extraSymbols = "E_h　1時間に得られる電気エネルギー [MJ]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -99,13 +102,14 @@ internal val power = listOf(
         note = "E = mc² のmは燃料全体の質量ではなく質量欠損。放出エネルギーに変換効率を掛ける。",
         formula = "E = mc²\nW = ηE",
         substitution = "E = {m/1e6} × (3×10⁸)² [J]\nW = {eta/100} × E [J]。MW·hへは3.6×10⁹で割る。",
+        extraSymbols = "E　質量欠損に相当するエネルギー [J]\nc　真空中の光速 [m/s]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-P21", Subject.POWER, "短絡計算", "百分率インピーダンスの合成",
+        "D3-P21-2", Subject.POWER, "短絡計算", "百分率インピーダンスの合成",
         "同じ電圧基準の機器2台が直列に入る。両方とも抵抗分を無視できる。各機器の自己容量基準の百分率インピーダンスから、指定した共通容量基準に換算する。",
         given = """
-        S_b|共通基準容量|MV·A|10 15 20
+        S_b|共通基準容量|MV·A|25 30 35
         S_1|機器1の自己容量|MV·A|4 5 6
         S_2|機器2の自己容量|MV·A|8 12 16
         z_1|機器1の百分率インピーダンス|%|4 5 6
@@ -122,11 +126,13 @@ internal val power = listOf(
         z_1*S_1/S_b+z_2*S_2/S_b|容量の比を逆にして換算した。
         Z_1*Z_2/(Z_1+Z_2)|直列の機器を並列として合成した。
         Z_1+z_2|機器2の基準容量を換算しなかった。
+        (z_1+z_2)*S_b/S_1|機器2の百分率も機器1の自己容量を基準に換算した。
         """,
         conversion = "容量をMV·Aにそろえ、百分率の数値のまま換算する。",
         note = "電圧基準が同じ場合は新容量÷旧容量を掛ける。抵抗分を無視できる直列合成では百分率を加える。",
         formula = "Z_1 = z_1 × S_b ÷ S_1\nZ_2 = z_2 × S_b ÷ S_2\nZ = Z_1 + Z_2",
         substitution = "Z_1 = {z_1} × {S_b} ÷ {S_1}\nZ_2 = {z_2} × {S_b} ÷ {S_2}\nZ = Z_1 + Z_2",
+        extraSymbols = "Z_1　共通容量基準に換算した機器1の百分率インピーダンス [%]\nZ_2　共通容量基準に換算した機器2の百分率インピーダンス [%]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -152,10 +158,11 @@ internal val power = listOf(
         note = "三相容量から基準電流を出し、百分率インピーダンスを小数に直して割る。",
         formula = "I_n = S ÷ (√3V)\nI_s = I_n ÷ Z（Zは小数）",
         substitution = "I_n = {S} ÷ (√3 × {V})\nI_s = I_n ÷ {Z/100}",
+        extraSymbols = "I_n　三相の基準電流 [kA]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-P23", Subject.POWER, "送電", "送電端と受電端の電力",
+        "D3-P23-2", Subject.POWER, "送電", "送電端と受電端の電力",
         "三相送電線の抵抗と静電容量を無視する。送電端の電圧位相が受電端より進んでおり、その位相差の正弦が与えられている。",
         given = """
         V_s|送電端の線間電圧|kV|66 70 77
@@ -170,6 +177,7 @@ internal val power = listOf(
         errors = """
         V_s*V_r/X|位相差の正弦を掛けなかった。
         P/3|1相のみを計算して三相分に戻さなかった。
+        P/sqrt(3)|線間電圧の一方だけを相電圧に直した。
         P*3|線間電圧を使ったあとでさらに三相分を掛けた。
         V_s*V_r*sqrt(1-s^2)/X|正弦の代わりに余弦を使った。
         """,
@@ -230,6 +238,7 @@ internal val power = listOf(
         note = "負荷端の値から電流を出す。電力損失を求める抵抗は電線1線分。",
         formula = "I = P ÷ (√3V cos θ)\nP_l = 3I²R",
         substitution = "I = {P*1000} ÷ (√3 × {V} × {c})\nP_l = 3 × I² × {R}",
+        extraSymbols = "I　負荷の線電流 [A]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
@@ -277,13 +286,14 @@ internal val power = listOf(
         I/sqrt(2)|実効値をさらに√2で割った。
         """,
         conversion = "1 μF = 10⁻⁶ F、1 kV = 1,000 V。πは3.14で計算してもよい。",
-        note = "1線の等価対地静電容量に線間電圧÷√3を掛ける。",
+        note = "1線の等価対地静電容量に相電圧（線間電圧÷√3）と 2πf を掛ける。",
         formula = "V_p = V ÷ √3\nI = 2πfCV_p",
         substitution = "V_p = {V*1000} ÷ √3\nI = 2 × π × {f} × {C/1e6} × V_p",
+        extraSymbols = "V_p　相電圧 [V]\nπ　円周率 [無次元]",
         reviewStatus = ReviewStatus.verified,
     ),
     template(
-        "D3-P28", Subject.POWER, "配電", "並行変圧器の負荷分担",
+        "D3-P28-2", Subject.POWER, "配電", "並行変圧器の負荷分担",
         "2台の変圧器を並行運転する。電圧比と抵抗対リアクタンス比は等しく、極性や位相関係は一致している。各百分率インピーダンスは自己容量基準である。",
         given = """
         S_1|変圧器1の定格容量|kV·A|300 400 500
@@ -294,8 +304,8 @@ internal val power = listOf(
         """,
         answer = "変圧器1が受け持つ皮相電力",
         steps = """
-        A_1|kV·A|S_1/z_1
-        A_2|kV·A|S_2/z_2
+        A_1|kV·A/%|S_1/z_1
+        A_2|kV·A/%|S_2/z_2
         L_1|kV·A|S*A_1/(A_1+A_2)
         """,
         errors = """
@@ -308,6 +318,7 @@ internal val power = listOf(
         note = "同じ基準にそろえたインピーダンスに反比例する。自己容量基準なら S_1/z_1 と S_2/z_2 の比で分ける。",
         formula = "A_1 = S_1/z_1、A_2 = S_2/z_2\nL_1 = S × A_1 ÷ (A_1 + A_2)",
         substitution = "A_1 = {S_1} ÷ {z_1}、A_2 = {S_2} ÷ {z_2}\nL_1 = {S} × A_1 ÷ (A_1 + A_2)",
+        extraSymbols = "A_1　変圧器1の容量を百分率インピーダンスの数値で割った負荷分担の重み [kV·A/%]\nA_2　変圧器2の容量を百分率インピーダンスの数値で割った負荷分担の重み [kV·A/%]",
         reviewStatus = ReviewStatus.verified,
     ),
 )
