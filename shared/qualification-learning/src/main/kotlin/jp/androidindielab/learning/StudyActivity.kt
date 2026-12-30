@@ -16,6 +16,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.text.SpannableString
 import android.text.Spanned
+import android.text.TextUtils
 import android.text.format.DateUtils
 import android.text.style.LocaleSpan
 import android.util.Log
@@ -378,7 +379,10 @@ class StudyActivity : Activity() {
         render(revealResult = true)
     }
 
+    private val expandedRows = mutableSetOf<Long>()
+
     private fun showHistory(current: Qualification) {
+        expandedRows.clear()
         startPage("学習履歴", current.name)
         val questions = current.questions.associateBy { it.id }
         val snapshot: HistorySnapshot
@@ -432,7 +436,7 @@ class StudyActivity : Activity() {
         attempts: List<HistoryRow>,
         questions: Map<String, StudyQuestion>,
     ) {
-        attempts.forEach { (_, attempt) ->
+        attempts.forEach { (id, attempt) ->
             val date = DateUtils.formatDateTime(this, attempt.answeredAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
             val (label, color) = when (val result = attempt.blankResult) {
                 null -> if (attempt.isCorrect) "正解" to ACCENT else "不正解" to INCORRECT
@@ -451,8 +455,31 @@ class StudyActivity : Activity() {
             text(
                 if (question is BlankQuestion) question.displayPrompt() else question.prompt,
                 parent = rows,
-            )
+            ).enableExpansion(id)
         }
+    }
+
+    private fun TextView.enableExpansion(id: Long) {
+        fun update() {
+            val expanded = id in expandedRows
+            maxLines = if (expanded) Int.MAX_VALUE else 3
+            ellipsize = if (expanded) null else TextUtils.TruncateAt.END
+            if (isClickable) contentDescription = "$text、" + if (expanded) "折りたたむ" else "全文を表示"
+        }
+        update()
+        addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(view: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                removeOnLayoutChangeListener(this)
+                if (lineCount <= 3 && (lineCount == 0 || layout.getEllipsisCount(lineCount - 1) == 0)) return
+                minHeight = dp(48)
+                isFocusable = true
+                setOnClickListener {
+                    if (!expandedRows.remove(id)) expandedRows.add(id)
+                    update()
+                }
+                update()
+            }
+        })
     }
 
     private fun startPage(title: String, subtitle: String? = null) {
