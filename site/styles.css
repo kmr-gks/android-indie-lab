@@ -74,7 +74,9 @@ h2 {
 
 .name-part,
 .phrase {
-  white-space: nowrap;
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
 }
 
 img {
@@ -450,7 +452,13 @@ a:focus-visible {
 
   .feature-copy {
     justify-self: end;
-    max-inline-size: 23rem;
+    max-inline-size: min(100%, 23rem);
+  }
+
+  /* Eight full-width characters at 3rem need 23.088rem with the heading tracking. */
+  .feature h2 .phrase {
+    inline-size: max-content;
+    max-inline-size: calc(100% + 0.04em);
   }
 
   .feature .device {
