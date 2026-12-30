@@ -59,6 +59,7 @@ class QuestionsTest {
             assertTrue(template.id, template.wrongRules.size >= if (template.id == "D3-T04") 2 else 3)
             val unique = mutableSetOf<List<Given>>()
             var explained = 0
+            var joined = 0
             val position = IntArray(5)
             val groups = mutableMapOf<Pair<String, Double>, IntArray>()
             for (seed in 0L until 1000L) {
@@ -99,6 +100,9 @@ class QuestionsTest {
                 work?.lineSequence()?.drop(1)?.forEach {
                     assertTrue("$case: $it", it.substringBefore('=').substringBefore('≈').trim() in labels)
                 }
+                val combined = question.choices.mapNotNull(Choice::explanation).filter { "、または" in it }
+                assertTrue(case, combined.none { "または " in it })
+                if (combined.isNotEmpty()) joined++
                 explained += question.choices.count { it.explanation != null }
                 val gaps = shown.zipWithNext { a, b -> b - a }
                 val closest = gaps.min()
@@ -123,13 +127,23 @@ class QuestionsTest {
                     "D3-M34" -> assertTrue(case, question.answer < 100)
                 }
             }
-            println("${template.id}: positions=${position.contentToString()} misleading=${closestToCorrect[template.id] ?: 0}/1000")
+            println("${template.id}: positions=${position.contentToString()} misleading=${closestToCorrect[template.id] ?: 0}/1000 joined=$joined/1000")
             groups.forEach { (group, distribution) -> println("${template.id} $group: ${distribution.contentToString()}") }
             if (groups.isNotEmpty()) {
                 val bySymbol = groups.entries.groupBy { it.key.first }
                 for (categories in bySymbol.values) {
                     assertTrue(template.id, categories.all { it.value.sum() >= 700.0 / categories.size })
                 }
+            }
+            if (joined > 0) assertTrue(template.id, template.id in awaitingApproval)
+            if (template.id in Catalog.previousId) {
+                assertTrue(template.id, position.max() <= 500)
+            }
+            if (template.id == "D3-P21-2") assertTrue(position.count { it > 0 } >= 3)
+            if (template.id == "D3-L49-2") {
+                val hei = groups.getValue("k" to 3.0)
+                assertTrue(hei.contentToString(), hei.max() * 2 <= hei.sum())
+                assertTrue(position.contentToString(), position.max() <= 350)
             }
             if (template.id in setOf("D3-P23-2", "D3-M31-2")) {
                 assertTrue(template.id, position.all { it in 50..400 })
