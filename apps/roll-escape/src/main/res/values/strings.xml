@@ -34,4 +34,5 @@
     <string name="spring_hint">逆向きの坂はバネで越えよう。</string>
     <string name="gate_hint">扉は矢印の向きに通れます。</string>
     <string name="course_hint">指を長く引くほど、盤面が強く傾きます。\n穴に落ちてもタイムは止まりません。</string>
+    <string name="save_failed">記録を保存できませんでした。次回起動時に記録や解放状況が戻ることがあります。</string>
 </resources>

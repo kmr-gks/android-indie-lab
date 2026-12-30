@@ -479,18 +479,30 @@ class RollActivity : Activity() {
     private fun onRollEvent(event: RollEvent) {
         if (event == RollEvent.CLEAR) {
             resultTicks = run.ticks
-            // Activity instances can hold different snapshots of the same preferences.
-            readPreferences()?.let { saved ->
-                progress = RollProgress(saved, resources.getBoolean(R.bool.roll_preview))
-                if (progress.record(index, resultTicks)) {
-                    preferences.edit().putInt(RollProgress.recordKey(index), resultTicks).apply()
-                }
-            }
+            saveRecord()
             screen = Screen.RESULT
             stopFrames()
             updateScreenState()
         }
         if (soundEnabled) sounds.play(event)
+    }
+
+    @SuppressLint("ApplySharedPref") // The player needs to know whether the write succeeded.
+    private fun saveRecord() {
+        progress.record(index, resultTicks)
+        val saved = readPreferences()
+        if (saved != null) {
+            val latest = RollProgress(saved, resources.getBoolean(R.bool.roll_preview))
+            for (stage in courses.indices) progress.record(stage, latest.best(stage))
+            val bestTicks = progress.best(index)
+            if (latest.best(index) == bestTicks) return
+            try {
+                if (preferences.edit().putInt(RollProgress.recordKey(index), bestTicks).commit()) return
+            } catch (_: IllegalStateException) {
+                // Keep the in-memory unlock even if preferences become unavailable.
+            }
+        }
+        android.widget.Toast.makeText(this, R.string.save_failed, android.widget.Toast.LENGTH_SHORT).show()
     }
 
     private fun canAnimate() = visible && screen == Screen.PLAY && started
