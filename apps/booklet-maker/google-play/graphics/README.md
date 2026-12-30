@@ -17,7 +17,31 @@ python apps/booklet-maker/google-play/graphics/generate-manuscript.py /tmp/bookl
 
 ## スクリーンショット
 
-専用の API 37 エミュレーター `ai-api37` で `:booklet-maker:assembleDebug` のAPKを撮影しました。縦1080×1920 px、密度320 dpi、標準の文字サイズで使用しました。Android のデモモードで10:00を表示しています。今回の撮影は計装テストの一時的な提供元で同じ名前と原稿を渡し、UiAutomation.takeScreenshot() で撮影しました。手動での再現手順は以下です。UIの日本語はアプリの日本語ロケール指定、原稿の日本語は埋め込みフォントで表示します。
+専用の API 37 エミュレーター `ai-api37` で `:booklet-maker:assembleDebug` のAPKを撮影しました。縦1080×1920 px、密度320 dpi、標準の文字サイズで使用しました。Android のデモモードで時計を10:00、電池を100%（充電表示なし）に揃え、通知とBluetoothなどのステータスアイコンを隠しています。今回の撮影は計装テストの一時的な提供元で同じ名前と原稿を渡し、UiAutomation.takeScreenshot() で撮影しました。手動での再現手順は以下です。UIの日本語はアプリの日本語ロケール指定、原稿の日本語は埋め込みフォントで表示します。
+
+撮影専用の使い捨てエミュレーターで、起動したポートに合わせて次を実行します。デモモードを一度終了して以前の通信表示をリセットし、通知を非表示にするコマンドだけでは残るアイコンも隠します。以下の設定は実機には使いません。
+
+```sh
+booklet_serial=emulator-5594
+adb -s "$booklet_serial" emu avd name  # ai-api37 であることを確認
+adb -s "$booklet_serial" shell <<'SH'
+wm size 1080x1920
+wm density 320
+settings put global sysui_demo_allowed 1
+am broadcast -a com.android.systemui.demo -e command exit
+sleep 1
+settings put secure icon_blacklist bluetooth,location,alarm_clock,volume,zen,rotate,headset,cast,hotspot,wifi,mobile,satellite,airplane
+dumpsys battery unplug
+dumpsys battery set level 100
+am broadcast -a com.android.systemui.demo -e command enter
+am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1000
+am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
+cmd statusbar send-disable-flag notification-icons
+SH
+```
+
+API 37では時間がたつと衛星アイコンが出ることがあります。画面ごとに、スクロールバーが消えるのを待ってから上記のデモモードの exit を実行し、約350 ms後に enter から battery までを再実行します。約550 ms後に撮影します。撮影後に6枚の上端を並べ、時計と電池だけが表示されていることを確認します。
 
 1. Android のダウンロードフォルダに『水たまりの地図.pdf』を置き、ホームの「PDFを選ぶ」から開きます。
 2. 初期設定の中綴じ・右綴じ・A4・すべて、詳細設定を閉じた状態で設定画面（03）を撮ります。「仕上がりを確認」から「本の順」の「次へ」で2・3ページの見開き（01）を撮ります。
