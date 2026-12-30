@@ -7,9 +7,11 @@ import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Layout
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -81,9 +83,16 @@ class GameActivity : Activity() {
             addView(shipping, LinearLayout.LayoutParams(-1, dp(if (roomy) 58 else 32)))
             addView(conveyor, LinearLayout.LayoutParams(-1, dp(if (roomy) 58 else 48)).apply { topMargin = dp(2) })
         }
-        val samples = createFeedback()
-        val probe = feedbackLabel()
-        val headingProbe = factoryHeading()
+        // Detached views never get LayoutParams from a parent. TextView needs
+        // them in checkForRelayout when its text changes after measurement.
+        fun <T : View> T.forMeasurement(): T = apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+        }
+        val samples = createFeedback().forMeasurement()
+        val probe = feedbackLabel().forMeasurement()
+        val headingProbe = factoryHeading().forMeasurement()
         val feedback = FrameLayout(this).apply {
             addView(status, FrameLayout.LayoutParams(-1, -1))
         }
@@ -133,7 +142,7 @@ class GameActivity : Activity() {
                 }
                 val titleRoom = viewport - buttons - sampleHeightAt(12 * step) -
                     if (landscape) selectHeight else playHeight
-                headingProbe.text = normalTitle
+                if (!TextUtils.equals(headingProbe.text, normalTitle)) headingProbe.text = normalTitle
                 headingProbe.fitLabel(titleSize, side, normalTitle)
                 val headingSize = fittingSize(headingProbe.textSize, step, titleRoom) {
                     headingProbe.setTextSize(TypedValue.COMPLEX_UNIT_PX, it)
@@ -145,7 +154,7 @@ class GameActivity : Activity() {
                 val reservedSize = fittingSize(feedbackSize, step, budget, ::sampleHeightAt)
                 val sampleHeight = samples.measuredHeight
                 val reserve = if (reservedSize == feedbackSize) sampleHeight else maxOf(sampleHeight, budget)
-                probe.text = status.text
+                if (!TextUtils.equals(probe.text, status.text)) probe.text = status.text
                 val size = fittingSize(feedbackSize, step, if (landscape) budget else reserve) {
                     probe.setTextSize(TypedValue.COMPLEX_UNIT_PX, it)
                     heightOf(probe, controlWidth)
@@ -157,11 +166,12 @@ class GameActivity : Activity() {
                     else playHeight + header + buttons + required
                 val hide = instructions.text.isNotEmpty() &&
                     viewport < (if (landscape) playHeight else minimum) + heightOf(instructions, playWidth) + dp(16)
-                instructions.visibility = if (hide || instructions.text.isEmpty()) GONE else VISIBLE
+                val visibility = if (hide || instructions.text.isEmpty()) GONE else VISIBLE
+                if (instructions.visibility != visibility) instructions.visibility = visibility
                 val heading = getString(if (hide) R.string.stage_help else R.string.stage_title, game.stage.number)
-                if (title.text != heading) title.text = heading
-                title.isClickable = hide
-                title.isFocusable = hide
+                if (!TextUtils.equals(title.text, heading)) title.text = heading
+                if (title.isClickable != hide) title.isClickable = hide
+                if (title.isFocusable != hide) title.isFocusable = hide
                 title.fitLabel(headingSize, side, heading)
                 super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxOf(viewport, minimum), MeasureSpec.EXACTLY))
             }
