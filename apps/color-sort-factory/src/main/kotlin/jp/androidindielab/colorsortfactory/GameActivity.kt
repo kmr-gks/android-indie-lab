@@ -45,6 +45,7 @@ class GameActivity : Activity() {
     private var request: Future<*>? = null
     private var requestId = 0L
     private var hint: SortGame.Move? = null
+    private var stageAnnouncement: String? = null
     private var undoDistance: Int? = null
     private var hintMessage: Int? = null
     private var solution: ArrayDeque<SortGame.Move>? = null
@@ -178,7 +179,19 @@ class GameActivity : Activity() {
 
     private fun createFeedback(): FrameLayout {
         fun label() = factoryLabel(13f, 0xFFFFD479.toInt()).apply { typeface = Typeface.DEFAULT_BOLD }
-        status = label().apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        status = label().apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            // Attach the introduction to the existing move-count update, so
+            // the screen reader receives one live region change per stage.
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View, info: android.view.accessibility.AccessibilityNodeInfo,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    stageAnnouncement?.let { info.text = "$it　${info.text}" }
+                }
+            }
+        }
         // Reserve space for wrapped feedback at the current width and font size.
         val examples = listOf(
             getString(R.string.hint_unsolvable, 9999),
@@ -257,6 +270,7 @@ class GameActivity : Activity() {
                 game = progress.open(game.stage.number + 1)
                 saveProgress()
                 addBoard()
+                stageAnnouncement = listOf(title.text, instructions.text).filter { it.isNotEmpty() }.joinToString("　")
                 render()
                 acceptHintsAt = android.os.SystemClock.uptimeMillis() + android.view.ViewConfiguration.getDoubleTapTimeout()
             }
@@ -353,6 +367,7 @@ class GameActivity : Activity() {
     }
 
     private fun tap(index: Int) {
+        stageAnnouncement = null
         // Ending on the UI thread runs the previous move's render before handling this tap.
         board.finishAnimation()
         if (game.cleared || (index == game.conveyorSource && game.conveyor.isEmpty())) return
@@ -443,6 +458,7 @@ class GameActivity : Activity() {
     }
 
     private fun clearFeedback() {
+        stageAnnouncement = null
         requestId++
         request?.cancel(true)
         request = null
