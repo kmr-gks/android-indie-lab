@@ -54,10 +54,12 @@ class RollActivity : Activity() {
     private val sounds = RollSounds()
     private var clock = FixedClock()
 
+    private var acceptButtonsAt = 0L
     private var gameBack: android.window.OnBackInvokedCallback? = null
     private var screen = Screen.SELECT
         set(value) {
             field = value
+            acceptButtonsAt = android.os.SystemClock.uptimeMillis() + 300L
             if (Build.VERSION.SDK_INT < 33) return
             if (value == Screen.SELECT) {
                 gameBack?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
@@ -249,7 +251,12 @@ class RollActivity : Activity() {
             sound.contentDescription = getString(soundLabel())
         }
         content.addView(sound, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(12) })
-        content.addView(privacyPolicyButton(PRIVACY_POLICY_URL, SECONDARY), LinearLayout.LayoutParams(MATCH, WRAP))
+        val privacy = privacyPolicyButton(PRIVACY_POLICY_URL, SECONDARY)
+        content.addView(control(0) { privacy.callOnClick() }.apply {
+            text = privacy.text
+            setTextColor(SECONDARY)
+            background = privacy.background
+        }, LinearLayout.LayoutParams(MATCH, WRAP))
         selection = scrolling(content)
         val scroll = selection
         scroll.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
@@ -441,7 +448,9 @@ class RollActivity : Activity() {
 
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-    private fun control(label: Int, action: () -> Unit) = gameControl(label, controls, action).apply {
+    private fun control(label: Int, action: () -> Unit) = gameControl(label, controls) {
+        if (android.os.SystemClock.uptimeMillis() >= acceptButtonsAt) action()
+    }.apply {
         isAllCaps = false
         if (label != 0) contentDescription = getString(label)
     }
