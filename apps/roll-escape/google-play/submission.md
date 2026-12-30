@@ -114,23 +114,23 @@ Roll & Escape は、指で盤面を傾け、ボールを出口まで運ぶパズ
 
 ### 公開状況
 
-v0.1.15 は Google Play の審査に提出済みで、2026年12月29日時点で審査中。
+2026年12月30日にユーザーから公開の報告を受け、同日に日本向け・日本語の [Google Play 掲載ページ](https://play.google.com/store/apps/details?id=jp.androidindielab.rollescape) で公開を確認した。公開版は v0.1.15、ストアの最終更新日は2026年12月28日。掲載名、短い説明、詳しい説明は本資料の記載と一致する。
 
-次に提出する版は v0.1.18。
+次に提出する版は v0.1.18 で、まだ Google Play に提出していない。提出には [GitHub Release](https://github.com/kmr-gks/android-indie-lab/releases/tag/roll-escape-v0.1.18) の `roll-escape-0.1.18.aab` を使う。
 
 ### 申告の根拠
 
 | 項目 | 現行ビルドの実装と申告 |
 | --- | --- |
-| データセーフティ | 収集なし、共有なし。通常版のマニフェストにはインターネット通信権限がなく、Gradle の実行時依存はリポジトリ内の `:game-ui` のみ。JUnit はテスト専用。広告、アクセス解析、クラッシュ報告の SDK は含まれない。収集がない場合もフォームとプライバシーポリシーを登録する。[データセーフティ](https://support.google.com/googleplay/android-developer/answer/10787469?hl=ja) |
+| データセーフティ | 収集なし、共有なし。通常版のマニフェストにはインターネット通信権限がなく、Gradle の実行時依存はリポジトリ内の `:game-ui` のみ。JUnit はテスト専用。広告、アクセス解析、クラッシュ報告の SDK は含まれない。収集がない場合もフォームとプライバシーポリシーの登録が必要。[データセーフティ](https://support.google.com/googleplay/android-developer/answer/10787469?hl=ja) |
 | 端末内のデータ | `RollActivity.kt` と `RollProgress.kt` は端末内の `roll.progress` に各ステージの最短タイム（計時の刻み数）と効果音のオン・オフを保存する。星と解放状況はタイムから算出する。Android の画面復元用の状態には選択画面のスクロール位置、ステージ番号、プレイ途中の状態（位置、速度、経過時間、仕掛けの状態など）とクリア結果を一時的に保持する。アプリのストレージ消去またはアンインストールで端末内の記録を削除できる。 |
 | バックアップ | `AndroidManifest.xml` で `android:allowBackup="false"` を指定している。Android 12 以降の一部端末では、OS の端末間移行の対象になる場合がある。[Android のバックアップ](https://developer.android.com/identity/data/autobackup) |
 | 広告・効果音 | 広告を含まない。`RollSounds.kt` は壁との衝突、落下、クリアで、端末内で合成した短い効果音を `AudioTrack` で再生する。バネは衝突音を共用する。マイクや外部音源は使わない。 |
 | アプリへのアクセス | ログイン、アカウント登録、会員制限なし。後続ステージはゲーム内のクリアで順に解放する。確認手順は「審査用の操作手順」を使用する。[アプリの審査の準備](https://support.google.com/googleplay/android-developer/answer/9859455?hl=ja) |
-| プライバシーポリシー | ステージ選択の「プライバシーポリシー」から公開ページを外部ブラウザーで開く。対応アプリがない端末ではダイアログに URL を表示する。Play Console にも同じ URL を登録する。[公開ポリシー](https://kmr-gks.github.io/android-indie-lab/roll-escape/privacy/) |
+| プライバシーポリシー | ステージ選択の「プライバシーポリシー」から公開ページを外部ブラウザーで開く。対応アプリがない端末ではダイアログに URL を表示する。Play Console の登録 URL と一致することを確認する。[公開ポリシー](https://kmr-gks.github.io/android-indie-lab/roll-escape/privacy/) |
 
 - 対象年齢は13歳未満も含む。子どもを対象に含むため、ファミリー ポリシーが適用される。Play Console で選択した年齢区分の詳細はこの文書に記録がない。[対象ユーザーとコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja)・[ファミリー ポリシー](https://support.google.com/googleplay/android-developer/answer/9893335?hl=ja)
-- コンテンツのレーティング。ゲームとして IARC 質問票に回答する。提出版ではボールが穴に落ちる表現があり、人物や対人機能、ギャンブル、購入はない。[コンテンツのレーティング](https://support.google.com/googleplay/android-developer/answer/9859655?hl=ja)
+- コンテンツのレーティング。ゲームとして IARC 質問票の回答を確認する。ボールが穴に落ちる表現があり、人物や対人機能、ギャンブル、購入はない。[コンテンツのレーティング](https://support.google.com/googleplay/android-developer/answer/9859655?hl=ja)
 - カテゴリは「ゲーム」の「パズル」で、ダウンロードは無料。現行実装にはアプリ内購入や定期購入がない。一度無料で配信したアプリは同じ ID で有料ダウンロードに切り替えられない。[価格の設定](https://support.google.com/googleplay/android-developer/answer/6334373?hl=ja)
 
 ### 未決定の項目
@@ -139,9 +139,9 @@ v0.1.15 は Google Play の審査に提出済みで、2026年12月29日時点で
 
 ### 提出前の確認
 
-アカウントに適用されるテストは[テストと提出](../../../docs/google-play/README.md#テストと提出)を参照する。
+初回の提出は完了し、以下のチェックリストは次回以降の更新でも使う。アカウントに適用されるテストは[テストと提出](../../../docs/google-play/README.md#テストと提出)を参照する。
 
 - [ ] GitHub Releases の配布用 APK を実機で確認し、同じリリースの `roll-escape-<version>.aab` を提出する。アプリ ID、versionCode、アップロード鍵での署名、統合済みマニフェスト、実行時依存を照合する。現行の targetSdk は 37。[対象 API レベル](https://support.google.com/googleplay/android-developer/answer/11926878?hl=ja)・[Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756?hl=ja)
 - [ ] アカウントなしで遊べること、進捗と効果音の設定が再起動後も残ること、効果音とオフラインでのプレイを実機で確認する。
-- [ ] 公開後にアプリ内リンクからポリシー本文が開くことを確認し、Play Console に URL を登録する。
-- [ ] 掲載文と画像を登録し、広告・アクセス・データセーフティを申告する。対象年齢に13歳未満を含むことと価格が無料であることを確認し、レーティングを確定する。日本のみの配信設定を確認する。該当するテストを完了してから審査に提出する。
+- [ ] アプリ内リンクからポリシー本文が開き、URL が Play Console の登録内容と一致することを確認する。
+- [ ] 掲載文と画像、広告・アクセス・データセーフティの申告内容を確認し、必要に応じて更新する。対象年齢に13歳未満を含むことと価格が無料であることを確認し、レーティングを確認する。日本のみの配信設定を確認する。該当するテストを完了してから審査に提出する。
