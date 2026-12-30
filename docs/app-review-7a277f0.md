@@ -416,7 +416,7 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 - **共通7　Gradle の配布ファイルを照合する値がなく、通信エラーでの再試行もしない**　[gradle-wrapper.properties:3](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/gradle/wrapper/gradle-wrapper.properties#L3)
 - **共通8　署名を行うジョブで、外部の部品をタグで指定している**　タグが悪意のある内容に付け替えられると、署名鍵を盗まれるおそれがある。[release-game.yml:51](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/.github/workflows/release-game.yml#L51)、[release-on-merge.yml:70](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/.github/workflows/release-on-merge.yml#L70)　直し方：コミットの番号で固定する。
 - **共通9　`.gitignore` に `.DS_Store` がない**　また、Git に入っていない `gradle/gradle-daemon-jvm.properties` を誤ってコミットすると、7アプリすべての新しい版が公開される。[.gitignore:1](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/.gitignore#L1)
-- **共通10　公開サイトをスマートフォンで大きく拡大すると、紹介文の端が切れる**　標準の拡大率では起きない。[styles.css:75](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/site/styles.css#L75)
+- **共通10　公開サイトをスマートフォンで大きく拡大すると、紹介文の端が切れる【修正済み】**　標準の拡大率では起きない。[styles.css:75](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/site/styles.css#L75)
 - **共通11　文書に古い記述や誤りが残っている**
   - 公害防止とエネ管の提出メモに、初回公開前の確認項目が残っている（[submission.md:124](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L124) など）。
   - 同じ2つの提出メモの「端末での表示名」が、実際にアイコンの下に出る「公害防止水質」「エネ管演習」と違う（[submission.md:99](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L99)、[submission.md:101](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/energy-manager/google-play/submission.md#L101)）。
