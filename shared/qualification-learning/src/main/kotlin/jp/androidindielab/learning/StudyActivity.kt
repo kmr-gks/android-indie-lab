@@ -380,11 +380,12 @@ class StudyActivity : Activity() {
 
     private fun showHistory(current: Qualification) {
         startPage("学習履歴", current.name)
+        val questions = current.questions.associateBy { it.id }
         val snapshot: HistorySnapshot
         val first: List<HistoryRow>
         try {
-            snapshot = history.summarize(current.id)
-            first = if (snapshot.count == 0) emptyList() else history.page(current.id, snapshot.newest)
+            snapshot = history.summarize(current.id, questions.keys)
+            first = if (snapshot.count == 0) emptyList() else history.page(current.id, questions.keys, snapshot.newest)
         } catch (exception: SQLiteException) {
             Log.e("StudyActivity", "Could not load history", exception)
             text("履歴を読み込めませんでした。", top = 16)
@@ -404,7 +405,6 @@ class StudyActivity : Activity() {
         action("科目一覧へ", primary = false, onClick = ::openSubjects)
         if (snapshot.count == 0) return
 
-        val questions = current.questions.associateBy { it.id }
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         add(rows, 0)
         val more = action("さらに表示", primary = false)
@@ -419,7 +419,7 @@ class StudyActivity : Activity() {
         append(first)
         more.setOnClickListener {
             try {
-                append(history.page(current.id, through))
+                append(history.page(current.id, questions.keys, through))
             } catch (exception: SQLiteException) {
                 Log.e("StudyActivity", "Could not load more history", exception)
                 Toast.makeText(this, "履歴を読み込めませんでした。もう一度お試しください。", Toast.LENGTH_LONG).show()
@@ -447,9 +447,9 @@ class StudyActivity : Activity() {
                 BlankResult.Unreadable -> "成績を読み込めませんでした" to MUTED
             }
             text("$label  ・  $date", size = 13f, color = color, top = 16, parent = rows)
-            val question = questions[attempt.questionId]
+            val question = questions.getValue(attempt.questionId)
             text(
-                if (question is BlankQuestion) question.displayPrompt() else question?.prompt ?: attempt.questionId,
+                if (question is BlankQuestion) question.displayPrompt() else question.prompt,
                 parent = rows,
             )
         }
