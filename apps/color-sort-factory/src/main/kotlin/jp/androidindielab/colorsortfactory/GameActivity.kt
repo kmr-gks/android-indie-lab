@@ -13,8 +13,8 @@ import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.ScrollView
+import android.widget.TextView
 import jp.androidindielab.gameui.dp
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -81,7 +81,12 @@ class GameActivity : Activity() {
             addView(shipping, LinearLayout.LayoutParams(-1, dp(if (roomy) 58 else 32)))
             addView(conveyor, LinearLayout.LayoutParams(-1, dp(if (roomy) 58 else 48)).apply { topMargin = dp(2) })
         }
-        val feedback = createFeedback()
+        val samples = createFeedback()
+        val probe = feedbackLabel()
+        val headingProbe = factoryHeading()
+        val feedback = FrameLayout(this).apply {
+            addView(status, FrameLayout.LayoutParams(-1, -1))
+        }
         val controls = createControls()
         val selectSize = select.textSize
         val titleSize = title.textSize
@@ -109,20 +114,47 @@ class GameActivity : Activity() {
                 val lanes = listOf(shipping, conveyor).filter { it.visibility == VISIBLE }
                     .sumOf { it.layoutParams.height + (it.layoutParams as LayoutParams).topMargin }
                 val playHeight = lanes + rows * ceil(48 * resources.displayMetrics.density).toInt()
-                val compact = viewport < dp(460)
-                val size = if (compact) minOf(feedbackSize, dp(15).toFloat()) else feedbackSize
-                for (index in 0 until feedback.childCount) {
-                    (feedback.getChildAt(index) as TextView).setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
-                }
                 fun heightOf(view: View, width: Int): Int {
                     view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
                     return view.measuredHeight
                 }
                 val controlWidth = if (landscape) side else available
-                val actions = heightOf(controls, controlWidth) + heightOf(feedback, controlWidth)
-                val minimum = if (landscape) maxOf(playHeight, actions + heightOf(select, side) + dp(38))
-                    else playHeight + actions + dp(48)
+                val normalTitle = getString(R.string.stage_title, game.stage.number)
+                val buttons = heightOf(controls, controlWidth)
+                val selectHeight = heightOf(select, side)
+                val step = resources.displayMetrics.density
+                // Measure detached labels so trying larger sizes cannot trigger another layout.
+                fun sampleHeightAt(size: Float): Int {
+                    for (index in 0 until samples.childCount) {
+                        (samples.getChildAt(index) as TextView).setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+                    }
+                    return heightOf(samples, controlWidth)
+                }
+                val titleRoom = viewport - buttons - sampleHeightAt(12 * step) -
+                    if (landscape) selectHeight else playHeight
+                headingProbe.text = normalTitle
+                headingProbe.fitLabel(titleSize, side, normalTitle)
+                val headingSize = fittingSize(headingProbe.textSize, step, titleRoom) {
+                    headingProbe.setTextSize(TypedValue.COMPLEX_UNIT_PX, it)
+                    heightOf(headingProbe, side)
+                }
+                val header = if (landscape) selectHeight + headingProbe.measuredHeight
+                    else maxOf(selectHeight, headingProbe.measuredHeight)
+                val budget = feedbackBudget(viewport, landscape, playHeight, header, buttons)
+                val reservedSize = fittingSize(feedbackSize, step, budget, ::sampleHeightAt)
+                val sampleHeight = samples.measuredHeight
+                val reserve = if (reservedSize == feedbackSize) sampleHeight else maxOf(sampleHeight, budget)
+                probe.text = status.text
+                val size = fittingSize(feedbackSize, step, if (landscape) budget else reserve) {
+                    probe.setTextSize(TypedValue.COMPLEX_UNIT_PX, it)
+                    heightOf(probe, controlWidth)
+                }
+                if (status.textSize != size) status.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+                val required = maxOf(reserve, probe.measuredHeight)
+                if (feedback.minimumHeight != required) feedback.minimumHeight = required
+                val minimum = if (landscape) maxOf(playHeight, header + buttons + required)
+                    else playHeight + header + buttons + required
                 val hide = instructions.text.isNotEmpty() &&
                     viewport < (if (landscape) playHeight else minimum) + heightOf(instructions, playWidth) + dp(16)
                 instructions.visibility = if (hide || instructions.text.isEmpty()) GONE else VISIBLE
@@ -130,7 +162,7 @@ class GameActivity : Activity() {
                 if (title.text != heading) title.text = heading
                 title.isClickable = hide
                 title.isFocusable = hide
-                title.fitLabel(titleSize, side, heading)
+                title.fitLabel(headingSize, side, heading)
                 super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxOf(viewport, minimum), MeasureSpec.EXACTLY))
             }
         }
@@ -150,7 +182,7 @@ class GameActivity : Activity() {
         } else {
             content.addView(LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(select, LinearLayout.LayoutParams(-2, dp(48)))
+                addView(select, LinearLayout.LayoutParams(-2, -2))
                 addView(title, LinearLayout.LayoutParams(0, -2, 1f))
             })
             content.addView(instructions)
@@ -177,9 +209,13 @@ class GameActivity : Activity() {
         render()
     }
 
+    private fun feedbackLabel() = factoryLabel(13f, 0xFFFFD479.toInt()).apply {
+        typeface = Typeface.DEFAULT_BOLD
+        includeFontPadding = false
+    }
+
     private fun createFeedback(): FrameLayout {
-        fun label() = factoryLabel(13f, 0xFFFFD479.toInt()).apply { typeface = Typeface.DEFAULT_BOLD }
-        status = label().apply {
+        status = feedbackLabel().apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             // Attach the introduction to the existing move-count update, so
             // the screen reader receives one live region change per stage.
@@ -194,18 +230,14 @@ class GameActivity : Activity() {
         }
         // Reserve space for wrapped feedback at the current width and font size.
         val examples = listOf(
-            getString(R.string.hint_unsolvable, 9999),
-            getString(R.string.final_clear, 9999, 9999),
+            feedbackWithSaveWarning(getString(R.string.hint_unsolvable, 9999)),
+            feedbackWithSaveWarning(getString(R.string.final_clear, 9999, 9999)),
             feedbackWithSaveWarning(getString(R.string.shipping_rejected, getString(R.string.ball_orange), 9999)),
         )
         return FrameLayout(this).apply {
             examples.forEach { example ->
-                addView(label().apply {
-                    text = example
-                    visibility = View.INVISIBLE
-                }, FrameLayout.LayoutParams(-1, -2))
+                addView(feedbackLabel().apply { text = example }, FrameLayout.LayoutParams(-1, -2))
             }
-            addView(status, FrameLayout.LayoutParams(-1, -1))
         }
     }
 
@@ -219,7 +251,7 @@ class GameActivity : Activity() {
             textSize = preferred
         }
         val needed = labels.maxOf { Layout.getDesiredWidth(it, sample) }.coerceAtLeast(1f)
-        val size = minOf(preferred, preferred * available / needed, dp(24).toFloat())
+        val size = minOf(preferred, preferred * available / needed)
         if (textSize != size) setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
     }
 
@@ -491,7 +523,10 @@ class GameActivity : Activity() {
             else -> getString(R.string.moves, game.moves)
         }
         val feedback = if (saveFailed) feedbackWithSaveWarning(message) else message
-        if (status.text != feedback) status.text = feedback
+        if (status.text != feedback) {
+            status.text = feedback
+            status.requestLayout()
+        }
         val finishing = game.cleared && board.moving
         val canUndo = game.moves > 0 && !finishing
         val canHint = !game.cleared && request == null

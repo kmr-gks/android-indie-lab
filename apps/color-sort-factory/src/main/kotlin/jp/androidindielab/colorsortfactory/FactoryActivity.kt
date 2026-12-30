@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Rect
-import kotlin.math.ceil
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewTreeObserver
@@ -15,6 +14,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import jp.androidindielab.gameui.dp
 import jp.androidindielab.gameui.privacyPolicyButton
+import kotlin.math.ceil
 
 class FactoryActivity : Activity() {
     private lateinit var stages: List<Button>
