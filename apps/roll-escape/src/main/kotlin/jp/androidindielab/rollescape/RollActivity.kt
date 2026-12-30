@@ -373,6 +373,7 @@ class RollActivity : Activity() {
             orientation = if (landscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             isBaselineAligned = false
         }
+        val compact = !landscape && resources.configuration.screenWidthDp < 411
         val panel = column().apply { gravity = Gravity.CENTER_VERTICAL }
         val details = scrolling(panel)
         val actions = column()
@@ -384,7 +385,11 @@ class RollActivity : Activity() {
             override fun onMeasure(widthSpec: Int, heightSpec: Int) {
                 // Reserve the buttons first. Only the text above them can scroll.
                 val available = MeasureSpec.getSize(heightSpec)
-                val limit = if (landscape) available else available * 55 / 100
+                val limit = when {
+                    landscape -> available
+                    compact -> available * 36 / 100
+                    else -> available * 55 / 100
+                }
                 val innerWidth = MeasureSpec.getSize(widthSpec) - paddingLeft - paddingRight
                 actions.measure(MeasureSpec.makeMeasureSpec(innerWidth.coerceAtLeast(0), MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
@@ -421,7 +426,9 @@ class RollActivity : Activity() {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             statusSlot.addView(this, FrameLayout.LayoutParams(MATCH, MATCH))
         }
-        timer = gameLabel(17f, INK).also { panel.addView(it) }
+        timer = gameLabel(17f, INK).also {
+            if (compact) actions.addView(it) else panel.addView(it)
+        }
         best = gameLabel(15f, SECONDARY).also { panel.addView(it) }
         panel.addView(gameLabel(14f, SECONDARY).apply {
             text = getString(R.string.targets, run.course.goldSeconds, run.course.silverSeconds)
