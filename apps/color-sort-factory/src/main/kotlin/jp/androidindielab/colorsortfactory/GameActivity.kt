@@ -1,6 +1,7 @@
 package jp.androidindielab.colorsortfactory
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.Typeface
@@ -32,6 +33,7 @@ class GameActivity : Activity() {
     private lateinit var reset: Button
     private lateinit var hintButton: Button
     private lateinit var next: Button
+    private var dialog: AlertDialog? = null
     private var rejectedTube: Int? = null
     private var nextShipment: Ball? = null
     private var saveFailed = false
@@ -149,9 +151,23 @@ class GameActivity : Activity() {
         )
     }
 
+    private fun confirmReset() {
+        if (game.moves == 0 || game.cleared) {
+            changeBoard(game::reset)
+            return
+        }
+        if (dialog != null) return
+        dialog = AlertDialog.Builder(this)
+            .setMessage(R.string.confirm_reset)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.reset) { _, _ -> changeBoard(game::reset) }
+            .setOnDismissListener { if (dialog === it) dialog = null }
+            .show()
+    }
+
     private fun createControls(): LinearLayout {
         undo = factoryControl(R.string.undo) { changeBoard(game::undo) }
-        reset = factoryControl(R.string.reset) { changeBoard(game::reset) }
+        reset = factoryControl(R.string.reset, ::confirmReset)
         hintButton = factoryControl(R.string.hint, ::requestHint)
         next = factoryControl(R.string.next_stage) {
             if (showingResult && game.stage.number < Stages.all.size) {
@@ -212,6 +228,7 @@ class GameActivity : Activity() {
         val changed = progress.boardChanged(game.stage.number, latest)
         progress = latest
         if (changed) {
+            dialog?.dismiss()
             clearFeedback()
             solution = null
             board.finishAnimation()
@@ -233,6 +250,7 @@ class GameActivity : Activity() {
     }
 
     override fun onDestroy() {
+        dialog?.dismiss()
         executor.shutdownNow()
         super.onDestroy()
     }

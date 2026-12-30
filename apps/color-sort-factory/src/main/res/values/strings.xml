@@ -42,6 +42,7 @@
     <string name="feedback_with_warning">%1$s\n%2$s</string>
     <string name="rejected">ここには置けません　手数 %1$d</string>
     <string name="undo">元に戻す</string>
+    <string name="confirm_reset">ここまでの手順を消して、最初からやり直しますか？</string>
     <string name="reset">やり直し</string>
     <string name="again">もう一度</string>
     <string name="container_number">%1$02d</string>
