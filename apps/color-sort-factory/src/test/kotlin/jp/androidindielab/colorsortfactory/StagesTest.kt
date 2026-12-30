@@ -7,6 +7,23 @@ import org.junit.Test
 
 class StagesTest {
     @Test
+    fun campaignMatchesPublishedVersion0120() {
+        // Computed independently from the color-sort-factory-v0.1.20 tag.
+        fun colors(balls: List<Ball>) = balls.joinToString(",") { it.name }
+        val data = Stages.all.joinToString("\n") { stage ->
+            listOf(
+                stage.number, stage.minimumMoves, stage.tubes.joinToString("/", transform = ::colors),
+                colors(stage.conveyor), colors(stage.shipping),
+            ).joinToString("|")
+        }
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(data.toByteArray())
+        assertEquals(
+            "fbbafa2a82dbcaa1fdb4e4de0f1aeb2b7ab83bd2fcf8b952be93494633a6be8c",
+            digest.joinToString("") { "%02x".format(it) },
+        )
+    }
+
+    @Test
     fun layoutsHaveFourOfEachColorTwoEmptyTubesAndNoSymmetricDuplicates() {
         assertEquals((1..60).toList(), Stages.all.map { it.number })
         val keys = mutableSetOf<String>()
@@ -90,6 +107,16 @@ class StagesTest {
         blocked.play(SortGame.Move(blocked.conveyorSource, 2))
         assertFalse(blocked.cleared)
         assertEquals(HintSolver.Result.Unsolvable, HintSolver.solve(blocked.position()))
+        val start = System.nanoTime()
+        assertEquals(1, HintSolver.undoDistance(blocked.stage, blocked.save()))
+        assertEquals(null, HintSolver.undoDistance(blocked.stage, blocked.save(), nodeLimit = 1))
+        repeat(50) {
+            blocked.play(SortGame.Move(0, 2))
+            blocked.play(SortGame.Move(2, 0))
+        }
+        assertEquals(101, HintSolver.undoDistance(blocked.stage, blocked.save()))
+        repeat(100) { blocked.undo() }
+        assertTrue(System.nanoTime() - start < 1_000_000_000L)
         blocked.undo()
         blocked.undo()
         assertTrue(HintSolver.solve(blocked.position()) is HintSolver.Result.Solution)

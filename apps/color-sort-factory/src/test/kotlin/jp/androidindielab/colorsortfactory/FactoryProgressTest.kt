@@ -8,6 +8,23 @@ import org.junit.Test
 
 class FactoryProgressTest {
     @Test
+    fun refreshKeepsNewRecordsAndDetectsAnotherTasksBoard() {
+        val old = FactoryProgress(mapOf("campaign2.best.2" to "1"))
+        val game = old.open(1)
+        solution(game).forEach { game.play(it) }
+        old.record(game)
+        val latest = old.refresh(mapOf(
+            "campaign2.best.1" to "5", "campaign2.best.2" to "6", "campaign2.board.1" to "-1",
+        ))
+        assertTrue(old.boardChanged(1, latest))
+        val writes = latest.record(latest.open(2))
+        assertEquals("4", writes["campaign2.best.1"])
+        assertEquals("6", writes["campaign2.best.2"])
+        assertFalse(latest.boardChanged(2, latest))
+        assertEquals(4, FactoryProgress(mapOf("campaign2.best.1" to "5")).refresh(writes).bestMoves(1))
+    }
+
+    @Test
     fun restoresBoardUndoHistoryAndResumeStageAcrossSessions() {
         val disk = mutableMapOf<String, String?>()
         val progress = FactoryProgress(disk)
