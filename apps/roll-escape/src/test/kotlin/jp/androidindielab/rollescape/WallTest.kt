@@ -4,6 +4,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WallTest {
+    @Test fun stage28FitsBallAtRightmostPosition() {
+        val course = courses[27]
+        val shuttle = course.shuttles.single()
+        val right = shuttle.wall.right + shuttle.offset((0.5 - shuttle.phase) * shuttle.period)
+        val fixed = course.walls.single { it.top == shuttle.wall.top && it.left > shuttle.wall.right }
+        assertTrue(fixed.left - right >= 2 * BALL_RADIUS)
+    }
+
     @Test fun stage20SlidesPastLowerJunction() {
         val run = RollRun(courses[19])
         run.tilt(1.0, 1.0)

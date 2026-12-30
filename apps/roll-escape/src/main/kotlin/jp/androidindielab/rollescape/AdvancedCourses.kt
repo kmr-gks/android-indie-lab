@@ -145,7 +145,7 @@ internal val advancedCourses = listOf(
         Point(10.0, 3.1), Point(1.8, 13.3), 18, 27,
         walls = listOf(Wall(0.0, 6.5, 6.9, 7.1), Wall(11.25, 6.5, 12.0, 7.1),
             Wall(4.6, 7.1, 5.2, 10.25), Wall(4.6, 13.5, 5.2, 16.0)),
-        shuttles = listOf(Shuttle(Wall(6.95, 6.5, 7.7, 7.1), 3.1, 5.0, phase = 0.3)),
+        shuttles = listOf(Shuttle(Wall(6.95, 6.5, 7.7, 7.1), 3.05, 5.0, phase = 0.3)),
         gates = listOf(Gate(Wall(4.6, 10.25, 5.2, 13.5), LEFT)),
     ),
     // 29: Leave the horizontal boost early to line up for the uphill launch and return gate.
