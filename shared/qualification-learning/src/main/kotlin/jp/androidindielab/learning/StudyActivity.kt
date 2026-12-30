@@ -425,6 +425,8 @@ class StudyActivity : Activity() {
         }
         page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            clipToPadding = false
+            clipChildren = false
             setPadding(dp(24), dp(24), dp(24), dp(32))
         }
         scroll.addView(page, FrameLayout.LayoutParams(-1, -2))
