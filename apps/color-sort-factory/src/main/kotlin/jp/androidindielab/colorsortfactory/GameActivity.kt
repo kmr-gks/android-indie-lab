@@ -321,7 +321,8 @@ class GameActivity : Activity() {
 
     private fun requestHint() {
         if (android.os.SystemClock.uptimeMillis() < acceptHintsAt) return
-        if (game.cleared || board.moving || request != null) return
+        board.finishAnimation()
+        if (game.cleared || request != null) return
         clearFeedback()
         game.clearSelection()
         if (!saveProgress()) return
@@ -390,7 +391,7 @@ class GameActivity : Activity() {
         undo.isEnabled = game.moves > 0 && !finishing
         reset.isEnabled = !finishing
         hintButton.visibility = if (showingResult) View.INVISIBLE else View.VISIBLE
-        hintButton.isEnabled = !game.cleared && !board.moving && request == null
+        hintButton.isEnabled = !game.cleared && request == null
         next.visibility = if (showingResult && !finalStage) View.VISIBLE else View.INVISIBLE
         val resetLabel = getString(if (showingResult) R.string.again else R.string.reset)
         if (reset.text != resetLabel) reset.text = resetLabel
