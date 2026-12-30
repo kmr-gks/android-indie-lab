@@ -64,6 +64,8 @@ class MainActivity : Activity() {
     private data class PageFocus(val row: Int, val action: Int, val keyboard: Boolean, val accessibility: Boolean)
     private var progress: TextView? = null
     private var paintedScreen: Screen? = null
+    private var settingsOffset = 0
+    private var settingsSource: Manuscript? = null
     private var detailed = false
     private var proofViews: ProofViews? = null
     private val settingViews = mutableMapOf<String, View>()
@@ -89,7 +91,13 @@ class MainActivity : Activity() {
         }
         session = retained ?: BookletSession(applicationContext)
         pickingImages = state?.getBoolean("pickingImages") ?: false
+        choosingDestination = state?.getBoolean("destination") ?: false
+        if (state?.getString("workingProcess")?.let { it != BookletSession.processId } == true &&
+            !pickingImages && !choosingDestination
+        ) session.reportLostWork()
         detailed = state?.getBoolean("details") ?: false
+        settingsOffset = state?.getInt("settingsOffset") ?: 0
+        settingsSource = session.manuscript
         compactOrder = state?.getBoolean("compactOrder") ?: false
         scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -139,20 +147,28 @@ class MainActivity : Activity() {
         container.addView(notice, FrameLayout.LayoutParams(1, 1))
         orderPosition = state?.getInt("orderPosition", -1) ?: -1
         orderTop = state?.getInt("orderTop") ?: 0
-        ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
+        // Before enforced edge-to-edge, DecorView already fits the content to the safe area.
+        if (Build.VERSION.SDK_INT >= 35) ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
             insets
         }
         setContentView(container)
-        if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
-                goBack()
-            }
+        if (Build.VERSION.SDK_INT >= 27) {
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT < 35) window.navigationBarColor = SURFACE
+            androidx.core.view.WindowCompat.getInsetsController(window, container)
+                .isAppearanceLightNavigationBars = true
+            if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         }
         ViewCompat.requestApplyInsets(container)
         session.onChange = ::paint
         paint()
+        if (retained != null && state != null) {
+            repeat(state.getInt("dialogCount")) { index ->
+                state.getBundle("dialog$index")?.let(::restoreDialog)
+            }
+        }
         val offset = state?.getInt("scroll") ?: 0
         if (session.screen != Screen.HOME) scroll.post { scroll.scrollTo(0, offset) }
     }
@@ -177,8 +193,15 @@ class MainActivity : Activity() {
         outState.putInt("orderPosition", orderPosition)
         outState.putInt("orderTop", orderTop)
         outState.putBoolean("pickingImages", pickingImages)
+        outState.putBoolean("destination", choosingDestination)
+        if (session.manuscript != null || session.images.isNotEmpty() || session.canUndo || session.busy != null) {
+            outState.putString("workingProcess", BookletSession.processId)
+        }
         outState.putBoolean("details", detailed)
+        outState.putInt("settingsOffset", settingsOffset)
         outState.putInt("scroll", scroll.scrollY)
+        outState.putInt("dialogCount", dialogs.size)
+        dialogs.values.forEachIndexed { index, save -> outState.putBundle("dialog$index", save()) }
         super.onSaveInstanceState(outState)
     }
 
@@ -187,16 +210,33 @@ class MainActivity : Activity() {
             super.onDestroy()
             return
         }
+        if (Build.VERSION.SDK_INT >= 33) updateBackCallback(false)
+        dialogs.keys.toList().asReversed().forEach { it.dismiss() }
+        dialogs.clear()
         session.onChange = null
         session.onShare = null
         if (!isChangingConfigurations) session.close()
         super.onDestroy()
     }
 
-    // Android 13 and newer call the dispatcher; this override serves API 24–32.
+    // Legacy back events and direct calls use the same priorities as the dispatcher.
     @SuppressLint("GestureBackNavigation")
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() = goBack()
+
+    private var backCallback: android.window.OnBackInvokedCallback? = null
+
+    @android.annotation.TargetApi(33)
+    private fun updateBackCallback(intercept: Boolean) {
+        if (intercept && backCallback == null) {
+            val callback = android.window.OnBackInvokedCallback { goBack() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            backCallback = callback
+        } else if (!intercept) {
+            backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+            backCallback = null
+        }
+    }
 
     private fun goBack() {
         when {
@@ -223,12 +263,67 @@ class MainActivity : Activity() {
             session.receiveImages(uris.distinct(), adding = requestCode == ADD_IMAGES)
             return
         }
+        if (requestCode == SAVE_PDF) {
+            choosingDestination = false
+            if (session.proof == null && (resultCode != RESULT_OK || data?.data == null)) {
+                session.reportLostWork()
+                paint()
+            }
+        }
         if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         when (requestCode) {
             OPEN_PDF -> session.open(uri)
             SAVE_PDF -> session.save(uri)
         }
+    }
+
+    private val dialogs = linkedMapOf<AlertDialog, () -> Bundle>()
+
+    private fun AlertDialog.Builder.present(key: String, save: Bundle.() -> Unit = {}): AlertDialog {
+        val dialog = show()
+        dialogs[dialog] = { Bundle().apply { putString("key", key); save() } }
+        dialog.setOnDismissListener {
+            dialogs.remove(dialog)
+            val focus = settingFocus
+            if (focus?.key == key && !isDestroyed) {
+                settingFocus = null
+                scroll.post { restoreSettingFocus(focus) }
+            }
+        }
+        return dialog
+    }
+
+    private fun restoreDialog(state: Bundle) {
+        val key = state.getString("key") ?: return
+        when (key) {
+            "印刷と折り方" -> instructions()
+            "ライセンス" -> licenses()
+            "読み込めなかった画像" -> dialog(key) { session.imageIssues.forEach { text(it) } }
+            "home" -> returnHome()
+            "move" -> {
+                val row = state.getInt("row")
+                if (row in session.images.indices) {
+                    moveDialog(PageFocus(row, 3, state.getBoolean("keyboard"), state.getBoolean("accessibility")),
+                        session.images.size, state.getString("number").orEmpty())
+                }
+            }
+            "message" -> showMessage(state.getString("body").orEmpty())
+            else -> if (key.startsWith("license/")) license(key.removePrefix("license/"))
+                else settingViews[key]?.performClick()
+        }
+        val content = dialogs.keys.lastOrNull()?.window?.decorView?.findViewWithTag<ScrollView>("dialogScroll")
+        content?.post { content.scrollTo(0, state.getInt("offset")) }
+    }
+
+    @SuppressLint("AppBundleLocaleChanges") // Only selects Japanese glyphs for framework widgets.
+    private fun dialogBuilder(): AlertDialog.Builder {
+        val localized = android.view.ContextThemeWrapper(this, R.style.BookletTheme)
+        localized.applyOverrideConfiguration(android.content.res.Configuration().apply {
+            fontScale = 0f
+            setLocale(Locale.JAPAN)
+        })
+        return AlertDialog.Builder(localized)
     }
 
     private fun openIntent(intent: Intent, request: Int? = null): Boolean {
@@ -239,18 +334,25 @@ class MainActivity : Activity() {
             }
             return true
         } catch (_: ActivityNotFoundException) {
-            AlertDialog.Builder(this).setMessage("操作を開けません。PDFを扱えるアプリが端末にあるか確認してください。")
-                .setPositiveButton("閉じる", null).show()
+            val message = if (request == OPEN_IMAGES || request == ADD_IMAGES)
+                "画像を選べるアプリが見つかりません。"
+            else "PDFを扱えるアプリが見つかりません。"
+            showMessage(message)
             return false
         }
     }
 
+    private fun showMessage(message: String) {
+        dialogBuilder().setMessage(message).setPositiveButton("閉じる", null)
+            .present("message") { putString("body", message) }
+    }
+
     private fun returnHome() {
         if (session.images.isEmpty() && !session.canUndo) return session.home()
-        AlertDialog.Builder(this).setTitle("ホームに戻りますか？")
+        dialogBuilder().setTitle("ホームに戻りますか？")
             .setMessage("取り込んだ画像と順番を破棄します。元の画像は残ります。")
             .setNegativeButton("キャンセル", null)
-            .setPositiveButton("破棄して戻る") { _, _ -> session.home() }.show()
+            .setPositiveButton("破棄して戻る") { _, _ -> session.home() }.present("home")
     }
 
     private fun pick() {
@@ -258,6 +360,7 @@ class MainActivity : Activity() {
             .setType("application/pdf"), OPEN_PDF)
     }
 
+    private var choosingDestination = false
     private var pickingImages = false
 
     private fun pickImages() {
@@ -311,6 +414,7 @@ class MainActivity : Activity() {
     }
 
     private fun paint() {
+        if (Build.VERSION.SDK_INT >= 33) updateBackCallback(session.screen != Screen.HOME || session.busy != null)
         if (session.screen != Screen.ORDER || session.busy != null) repeatPage = null
         val operation = session.operation.takeUnless { session.isRendering }
         if (paintedScreen != session.screen || previousOperation != operation) replaced = true
@@ -352,7 +456,15 @@ class MainActivity : Activity() {
             currentProgress.text = busy
             return
         }
-        val offset = if (paintedScreen == session.screen) scroll.scrollY else 0
+        val offset = when {
+            session.screen == Screen.SETTINGS && settingsSource !== session.manuscript -> {
+                settingsSource = session.manuscript
+                0
+            }
+            paintedScreen == Screen.PROOF && session.screen == Screen.SETTINGS -> settingsOffset
+            paintedScreen == session.screen -> scroll.scrollY
+            else -> 0
+        }
         paintedScreen = session.screen
         root.removeAllViews()
         settingViews.clear()
@@ -389,15 +501,16 @@ class MainActivity : Activity() {
             val lower = progress?.bottom?.plus(dp(60)) ?: 0
             scroll.scrollTo(0, maxOf(offset, lower - scroll.height))
             settingFocus?.let { focus ->
-                settingViews[focus.key]?.let { view ->
-                    if (focus.keyboard) view.requestFocus()
-                    if (focus.accessibility) view.performAccessibilityAction(
-                        AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null,
-                    )
-                }
+                restoreSettingFocus(focus)
                 settingFocus = null
             }
         }
+    }
+
+    private fun restoreSettingFocus(focus: SettingFocus) {
+        val view = settingViews[focus.key] ?: return
+        if (focus.keyboard) view.requestFocus()
+        if (focus.accessibility) view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
     }
 
     private fun rememberFocus(key: String) {
@@ -410,6 +523,7 @@ class MainActivity : Activity() {
 
     private fun home(disabled: Boolean) {
         heading(getString(R.string.app_name))
+        if (session.lostWork) text("作業中にアプリが終了しました。原稿を選び直してください。", color = WARNING)
         text("PDFを印刷して折るだけで、本の形に。自宅やコンビニで印刷できる用紙を作ります。")
         if (session.imageOrderLost) text(LOST_IMAGE_ORDER, color = WARNING)
         button("PDFを選ぶ", disabled, primary = true, action = ::pick)
@@ -426,13 +540,24 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun moveDialog(focus: PageFocus, count: Int) {
+    private fun moveDialog(focus: PageFocus, count: Int, number: String = "") {
         val field = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            textLocale = Locale.JAPAN
+            setText(number)
+            setSelection(number.length)
             hint = "1〜${count}ページ"
         }
-        val dialog = AlertDialog.Builder(this).setTitle("何ページ目へ移動しますか？")
-            .setView(field).setNegativeButton("キャンセル", null).setPositiveButton("移動", null).show()
+        val dialog = dialogBuilder().setTitle("何ページ目へ移動しますか？")
+            .setView(column().apply {
+                setPadding(dp(24), 0, dp(24), 0)
+                addView(field)
+            }).setNegativeButton("キャンセル", null).setPositiveButton("移動", null).present("move") {
+                putInt("row", focus.row)
+                putBoolean("keyboard", focus.keyboard)
+                putBoolean("accessibility", focus.accessibility)
+                putString("number", field.text.toString())
+            }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val target = field.text.toString().toIntOrNull()
             if (target == null || target !in 1..count) {
@@ -469,6 +594,7 @@ class MainActivity : Activity() {
                 dialog("読み込めなかった画像") { issues.forEach { text(it) } }
             }
             if (issues.size == 1) text(issues.first(), color = WARNING)
+            button("警告を閉じる", busy != null, action = session::dismissIssues)
         }
         val list = ListView(this).apply {
             divider = null
@@ -654,7 +780,10 @@ class MainActivity : Activity() {
         if (session.sampleOutdated && !disabled) {
             button("見本を作り直す") { session.open(null) }
         }
-        button("仕上がりを確認", disabled || session.sampleOutdated || layout == null, primary = true, action = session::makeProof)
+        button("仕上がりを確認", disabled || session.sampleOutdated || layout == null, primary = true) {
+            settingsOffset = scroll.scrollY
+            session.makeProof()
+        }
         button("印刷と折り方", disabled, action = ::instructions)
         button("ホームに戻る", disabled, action = ::returnHome)
     }
@@ -744,7 +873,9 @@ class MainActivity : Activity() {
             addView(image, FrameLayout.LayoutParams(-1, -1))
             addView(loading, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER))
         }
-        root.addView(frame, LinearLayout.LayoutParams(-1, dp(if (resources.configuration.screenWidthDp > 600) 330 else 270)))
+        val config = resources.configuration
+        val height = minOf(config.screenHeightDp / 2, maxOf(270, config.smallestScreenWidthDp * 3 / 4))
+        root.addView(frame, LinearLayout.LayoutParams(-1, dp(height)))
         lateinit var previous: Button
         lateinit var next: Button
         group(LinearLayout.HORIZONTAL) {
@@ -759,10 +890,12 @@ class MainActivity : Activity() {
         val retry = button("もう一度表示") { session.showPage() }
         heading("PDFを書き出す", 20)
         text(session.fileName())
+        val bytes = checkNotNull(session.proof).export.length()
+        text("PDFの容量　" + android.text.format.Formatter.formatFileSize(this, bytes))
         val actions = mutableListOf<Button>()
         group(LinearLayout.HORIZONTAL) {
             actions += button("保存", primary = true) {
-                openIntent(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                choosingDestination = openIntent(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/pdf").putExtra(Intent.EXTRA_TITLE, session.fileName()), SAVE_PDF)
             }
             actions += button("共有", action = session::share)
@@ -793,7 +926,8 @@ class MainActivity : Activity() {
             val face = layout.exportFaces[index]
             "用紙 ${face.sheet}枚目・${if (face.back) "裏" else "表"}"
         }
-        if (views.label.text != description) views.label.text = description
+        val caption = "$description　${index + 1} / $count"
+        if (views.label.text != caption) views.label.text = caption
         views.wholeBook.visibility = if (book && layout.exportFaces.size != layout.faces.size) View.VISIBLE else View.GONE
         views.image.setImageBitmap(session.bitmap)
         views.image.contentDescription = description.takeIf { session.bitmap != null }
@@ -802,20 +936,28 @@ class MainActivity : Activity() {
         for ((tab, selected) in listOf(views.book to book, views.sheets to !book)) {
             tab.isSelected = selected
             tab.isEnabled = canTurnPage()
+            tab.alpha = if (tab.isEnabled) 1f else 0.54f
             tab.setTextColor(if (selected) 0xFFFFFFFF.toInt() else TEAL)
             tab.backgroundTintList = ColorStateList.valueOf(if (selected) TEAL else TINT)
         }
         for ((button, available) in listOf(views.previous to (index > 0), views.next to (index + 1 < count))) {
             button.isEnabled = canTurnPage()
             button.alpha = if (available && canTurnPage()) 1f else 0.54f
-            ViewCompat.setStateDescription(button, if (available) null else "この先のページはありません")
+            ViewCompat.setStateDescription(button, when {
+                available -> null
+                button === views.previous -> "この前のページはありません"
+                else -> "この先のページはありません"
+            })
         }
         val cancel = session.canCancelSave || session.operation == Operation.SHARE
         if (cancel != (views.cancel.visibility == View.VISIBLE)) {
             views.cancel.visibility = if (cancel) View.VISIBLE else View.GONE
             if (cancel) scroll.post { scroll.smoothScrollTo(0, views.cancel.bottom - scroll.height) }
         }
-        views.actions.forEach { it.isEnabled = canTurnPage() }
+        views.actions.forEach {
+            it.isEnabled = canTurnPage()
+            it.alpha = if (it.isEnabled) 1f else 0.54f
+        }
         val message = session.error ?: session.status ?: session.busy.takeUnless { session.isRendering }
         if (views.message.text.toString() != message.orEmpty()) {
             views.message.text = message.orEmpty()
@@ -850,20 +992,26 @@ class MainActivity : Activity() {
         text("このアプリに含まれるライブラリとフォントの著作権表示・ライセンスです。")
         assets.list("licenses").orEmpty().sorted().forEach { entry ->
             val name = entry.substringAfter('_').substringBeforeLast('.')
-            button(name) {
-                dialog(name) { text(assets.open("licenses/$entry").bufferedReader().use { it.readText() }) }
-            }
+            button(name) { license(entry) }
         }
     }
 
-    private fun dialog(title: String, content: () -> Unit) {
+    private fun license(entry: String) {
+        dialog(entry.substringAfter('_').substringBeforeLast('.'), "license/$entry") {
+            text(assets.open("licenses/$entry").bufferedReader().use { it.readText() })
+        }
+    }
+
+    private fun dialog(title: String, key: String = title, content: () -> Unit) {
         val old = root
         root = column().apply { setPadding(dp(20), dp(8), dp(20), dp(16)) }
         content()
         val scroller = ScrollView(this)
+        scroller.tag = "dialogScroll"
         scroller.addView(root)
         root = old
-        AlertDialog.Builder(this).setTitle(title).setView(scroller).setPositiveButton("閉じる", null).show()
+        dialogBuilder().setTitle(title).setView(scroller).setPositiveButton("閉じる", null)
+            .present(key) { putInt("offset", scroller.scrollY) }
     }
 
     private fun margin(label: String, value: Int, disabled: Boolean, update: (Int) -> Unit) {
@@ -874,6 +1022,7 @@ class MainActivity : Activity() {
             minimumHeight = dp(48)
             isEnabled = !disabled
             contentDescription = "$label、0〜20 mm"
+            ViewCompat.setStateDescription(this, "$value mm")
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 private var dragging = false
                 override fun onStartTrackingTouch(bar: SeekBar) { dragging = true }
@@ -883,6 +1032,7 @@ class MainActivity : Activity() {
                     update(bar.progress)
                 }
                 override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                    ViewCompat.setStateDescription(bar, "$progress mm")
                     display.text = "$label　$progress mm"
                     if (fromUser && !dragging) {
                         rememberFocus(label)
@@ -892,7 +1042,7 @@ class MainActivity : Activity() {
             })
         }
         settingViews[label] = slider
-        root.addView(slider, LinearLayout.LayoutParams(-1, -2))
+        root.addView(slider, LinearLayout.LayoutParams(-1, dp(48)))
     }
 
     private fun check(label: String, checked: Boolean, disabled: Boolean, action: (Boolean) -> Unit) {
@@ -918,12 +1068,14 @@ class MainActivity : Activity() {
     ) {
         button("$label　${describe(selected)}　▾", disabled) {
             rememberFocus(label)
-            val dialog = AlertDialog.Builder(this).setTitle(label).setSingleChoiceItems(
+            val accessibility = getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+            if (accessibility.isTouchExplorationEnabled) settingFocus = settingFocus?.copy(accessibility = true)
+            val dialog = dialogBuilder().setTitle(label).setSingleChoiceItems(
                 values.map(describe).toTypedArray(), values.indexOf(selected),
             ) { picker, index ->
                 picker.dismiss()
                 action(values[index])
-            }.setNegativeButton("閉じる", null).show()
+            }.setNegativeButton("閉じる", null).present(label)
             dialog.listView.minimumHeight = dp(48)
         }.also { settingViews[label] = it }
     }
@@ -956,7 +1108,7 @@ class MainActivity : Activity() {
             minimumHeight = dp(48)
             setPadding(dp(12), dp(10), dp(12), dp(10))
             isEnabled = !disabled
-            alpha = if (disabled && !primary) 0.54f else 1f
+            alpha = if (disabled) 0.54f else 1f
             setOnClickListener { action() }
         }
         addButton(button)

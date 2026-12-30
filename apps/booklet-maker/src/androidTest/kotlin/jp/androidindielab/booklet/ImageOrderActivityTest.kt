@@ -123,6 +123,27 @@ class ImageOrderActivityTest {
         }
     }
 
+    @Test fun successfulRetryClearsOnlyThatDocumentWarning() {
+        val session = BookletSession(instrumentation.targetContext)
+        try {
+            val first = instrumentation.testDocument("bad-image", byteArrayOf(1))
+            val second = instrumentation.testDocument("image", byteArrayOf(2))
+            instrumentation.runOnMainSync { session.receiveImages(listOf(first, second), false) }
+            instrumentation.await { session.busy == null && session.imageIssues.size == 2 }
+            instrumentation.testDocument("image", tinyPng())
+            instrumentation.runOnMainSync {
+                session.expectImages()
+                session.receiveImages(listOf(second), true)
+            }
+            instrumentation.await { session.busy == null && session.images.size == 1 }
+            assertEquals(1, session.imageIssues.size)
+            instrumentation.runOnMainSync { session.dismissIssues() }
+            assertTrue(session.imageIssues.isEmpty())
+        } finally {
+            instrumentation.runOnMainSync { session.close() }
+        }
+    }
+
     private fun start(): Activity = instrumentation.startActivitySync(
         Intent(instrumentation.targetContext, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),

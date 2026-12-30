@@ -5,7 +5,7 @@ import java.io.DataOutputStream
 import java.io.IOException
 
 internal fun jpegCheck(condition: Boolean) {
-    if (!condition) throw IOException("Invalid JPEG structure or scan")
+    if (!condition) throw ImageProblem(CORRUPT_IMAGE)
 }
 
 internal fun ByteArray.u8(index: Int) = this[index].toInt() and 255
@@ -67,8 +67,8 @@ internal class JpegScan(header: ByteArray, private val progressive: Boolean) {
                     component.blocks = LongArray(mcuWide * mcuHigh * component.h * component.v)
                 }
             }
-            val dc = if (start == 0 && high == 0) tables[selectors ushr 4] ?: throw IOException("Missing DC table") else null
-            val ac = if (end > 0) tables[4 + (selectors and 15)] ?: throw IOException("Missing AC table") else null
+            val dc = if (start == 0 && high == 0) tables[selectors ushr 4] ?: throw ImageProblem(CORRUPT_IMAGE) else null
+            val ac = if (end > 0) tables[4 + (selectors and 15)] ?: throw ImageProblem(CORRUPT_IMAGE) else null
             BlockReader(component, dc, ac, start, end, high != 0, progressive)
         }
         val interleaved = count > 1
@@ -191,7 +191,7 @@ internal class JpegHuffman(counts: ByteArray, private val values: ByteArray) {
             code = (code shl 1) or bits.read(1)
             if (code <= last[i]) return values.u8(code + offsets[i])
         }
-        throw IOException("Invalid JPEG Huffman code")
+        throw ImageProblem(CORRUPT_IMAGE)
     }
 }
 

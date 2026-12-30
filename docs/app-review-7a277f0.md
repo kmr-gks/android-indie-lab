@@ -219,7 +219,7 @@ API 37 の公害防止管理者で TalkBack を有効にすると、科目を開
 
 ### 高
 
-**折り本1　作業用のファイルが消えた状態で上書き保存すると、保存先にあったPDFが空になる【再現】**
+**折り本1　作業用のファイルが消えた状態で上書き保存すると、保存先にあったPDFが空になる【再現】【修正済み】**
 
 保存では、保存先のファイルを空にしてから、書き出すPDFを開く。書き出すPDFがなくなっていると、エラーが出たときには保存先の以前の内容も失われている。Codex が両端末で、出力用の一時ファイルを退避してからテスト用の既存PDFに上書きし、4,577バイトから0バイトになることを確かめた。
 
@@ -232,21 +232,21 @@ API 37 の公害防止管理者で TalkBack を有効にすると、科目を開
 
 ### 中
 
-**折り本2　確認なしで、取り込んだ画像と並べ替えがすべて消える【再現】**
+**折り本2　確認なしで、取り込んだ画像と並べ替えがすべて消える【再現】【修正済み】**
 
 「ページの順番」で戻る操作をするか、「ホームに戻る」を押すと、確認なしで最初からになる。設定画面の「ホームに戻る」でも同じ。用紙1枚の本では、仕上がりの確認で「設定に戻る」を素早く2回押したときに、2回目が「ホームに戻る」に当たることもある。API 24 では、用紙1枚の折り本で外側の余白を5 mmにすると2回中2回起き、余白0 mmでは起きなかった（1回）。API 37 では、16ページの本で1回試し、起きなかった。端末にある元の画像は消えない。
 
 - 場所：[MainActivity.kt:178](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L178)、[MainActivity.kt:449](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L449)、[MainActivity.kt:535](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L535)、[MainActivity.kt:647](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L647)
 - 直し方：画像を取り込んでいるときだけ、確認を出す。
 
-**折り本3　見本の「BINDING」の矢印が、綴じ側と反対を指すことがある【再現】**
+**折り本3　見本の「BINDING」の矢印が、綴じ側と反対を指すことがある【再現】【修正済み】**
 
 「見本で試す」を開いた後に綴じ方向を変えると、見本の色帯と矢印が、8ページすべてで綴じ側の反対を指す。面付けは正しいが、試し刷りで向きを確かめる人が混乱する。Codex が API 24 で、右綴じから左綴じに変えて確かめた。見本を開き直すと正しい向きになる。
 
 - 場所：[BookletSession.kt:98](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L98)、[BookletSession.kt:224](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L224)、[PdfFiles.kt:246](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/PdfFiles.kt#L246)
 - 直し方：見本を開いていることを覚えておき、綴じ方向が変わったら見本を作り直す。`open(null)` をそのまま呼ぶと、ホームに戻ってしまう。
 
-**折り本4　Photoshop で保存したプログレッシブ JPEG の多くを取り込めない【再現】**
+**折り本4　Photoshop で保存したプログレッシブ JPEG の多くを取り込めない【再現】【修正済み】**
 
 正常なファイルでも「データが壊れているか、読み込めません。書き出し直してください。」と表示される。同じ設定で書き出し直しても直らない。Adobe の情報が12バイトちょうどでない画像を拒否しているため。
 
@@ -255,28 +255,28 @@ Photoshop で作った実物は使わず、プログレッシブ JPEG に Adobe 
 - 場所：[JpegImage.kt:96](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/JpegImage.kt#L96)
 - 直し方：12バイト以上なら受け付け、PDFに書き出すときは先頭の12バイトだけを使う。
 
-**折り本5　画像の並べ替えに手間がかかり、続けて押すと元に戻る【再現】**
+**折り本5　画像の並べ替えに手間がかかり、続けて押すと元に戻る【再現】【修正済み】**
 
 移動は1ページずつで、追加した画像は必ず末尾に入る。100枚の原稿に足した1枚を3ページ目へ入れるには、98回押すことになる。しかも、同じ位置で続けて押すと、2回目は入れ替わって来た別の画像に効き、元の並びに戻る。
 
 - 場所：[MainActivity.kt:432](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L432)
 - 直し方：「○ページ目へ移動」を加える。
 
-**折り本6　読み込みを中止しても裏で止まらず、次の原稿を開けないことがある（推定）**
+**折り本6　読み込みを中止しても裏で止まらず、次の原稿を開けないことがある（推定）【修正済み】**
 
 クラウドの原稿の読み込み中に提供元のアプリが応答しなくなると、「中止」を押しても裏の処理が続く。次に選んだ原稿や見本も、前の読み込みが終わるまで始まらない。アプリを開き直せば使える。
 
 - 場所：[BookletSession.kt:102](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L102)
 - 直し方：提供元に中止を伝え、前の処理が残っていれば新しい処理用スレッドに切り替える。
 
-**折り本7　エラー、中止、処理の開始が TalkBack で読み上げられない**
+**折り本7　エラー、中止、処理の開始が TalkBack で読み上げられない【修正済み】**
 
 ホーム、設定、「ページの順番」で起きる。電験2と同じ原因で、文字を毎回新しく作っているため、自動読み上げの指定が働かない。
 
 - 場所：[MainActivity.kt:303](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L303)
 - 直し方：作り直しで消えない通知用の文字を1つ置き、中身だけを差し替える。
 
-**折り本10　記録上のページ数が実際と違うPDFで、強制終了するか、ページが抜ける【再現】**
+**折り本10　記録上のページ数が実際と違うPDFで、強制終了するか、ページが抜ける【再現】【修正済み】**
 
 Codex が両端末で、記録上は1ページ、実際に読めるページは0件のPDFを渡し、設定画面の描画中に `IllegalArgumentException: Failed requirement.` で終了することを確かめた。コードの上では、201ページ以上読める場合も、作り方が「中綴じ」（初期値）なら終了し、一部のページだけが読めない場合は知らせなしに抜ける。Claude が API 24 で両方を確かめた。後者は、10ページのPDFを途中で切ったファイルが、警告なしに「原稿 6ページ」として開いた。ダウンロードが途中で切れたPDFでも起こりうる。
 
@@ -287,51 +287,51 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 
 ### 低：作業が失われる、止まる
 
-- **折り本8　「削除」を素早く2回押すと、次の画像まで消える【再現】**　元に戻す操作はなく、入れ直すと末尾に付く。気付かなければ、ページの抜けた本になる。[MainActivity.kt:435](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L435)　直し方：「元に戻す」を付けるか、削除の直後は短い間受け付けない。
-- **折り本9　「別の原稿を選ぶ」で開けないPDFを選ぶと、元の原稿も閉じる【再現】**　読み込みを中止しても同じ。[BookletSession.kt:90](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L90)　直し方：新しい原稿を開けてから、古い原稿を片付ける。
-- **折り本11　保存先のアプリが応答しないと、画面から抜けられない（推定）**　「保存しています…」のまま、中止も戻る操作もできない。[MainActivity.kt:174](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L174)　直し方：保存が長引いたら「中止」を出す。
-- **折り本12　「この順番で進む」と「中止」が同じ位置で入れ替わり、素早く2回押すともう一方に当たる**　どちらの向きでも起きる。[MainActivity.kt:445](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L445)　動作確認では処理がすぐに終わり、「中止」には当たらなかった。API 24 では、代わりに次の画面の「仕上がりを確認」が押され、設定を見ないまま進んだ（4回中4回）。API 37 では3回とも設定画面で止まった。
-- **折り本13　画像の選択画面が2枚重なったとき、下の画面で選んだ画像が無視される（推定）**　「画像を選ぶ」を素早く2回押し、上の画面を戻る操作で閉じたときに起きる。[BookletSession.kt:130](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L130)
-- **折り本14　プレビューの描画中に戻る操作をすると、設定に戻らず、空のプレビューが残る【再現】**　[MainActivity.kt:175](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L175)
-- **折り本15　「共有」の準備中に別のアプリへ移ると、戻っても共有画面が出ない**　大きなPDFのときに限られる。[BookletSession.kt:80](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L80)
-- **折り本16　原稿名の60文字目に絵文字があると、保存名の末尾が壊れ、保存に失敗する【再現】**　[BookletSession.kt:303](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L303)　API 24 で、名前を変えずに保存すると失敗し、0バイトのファイルが残ることを2回確かめた。共有は、共有先のアプリの起動までは進んだ。
-- **折り本43　上書き保存に失敗したとき、保存先が壊れた可能性の案内が別のエラーで消えることがある【再現】**　キャッシュが消えた後、「次へ」を押してから上書き保存すると起きる。保存の後に自動で描画をやり直し、その失敗の案内で上書きされる。API 24 で確認。[BookletSession.kt:361](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L361)　直し方：折り本1と一緒に、保存失敗の案内を残す。
+- **折り本8　「削除」を素早く2回押すと、次の画像まで消える【再現】【修正済み】**　元に戻す操作はなく、入れ直すと末尾に付く。気付かなければ、ページの抜けた本になる。[MainActivity.kt:435](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L435)　直し方：「元に戻す」を付けるか、削除の直後は短い間受け付けない。
+- **折り本9　「別の原稿を選ぶ」で開けないPDFを選ぶと、元の原稿も閉じる【再現】【修正済み】**　読み込みを中止しても同じ。[BookletSession.kt:90](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L90)　直し方：新しい原稿を開けてから、古い原稿を片付ける。
+- **折り本11　保存先のアプリが応答しないと、画面から抜けられない（推定）【修正済み】**　「保存しています…」のまま、中止も戻る操作もできない。[MainActivity.kt:174](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L174)　直し方：保存が長引いたら「中止」を出す。
+- **折り本12　「この順番で進む」と「中止」が同じ位置で入れ替わり、素早く2回押すともう一方に当たる【修正済み】**　どちらの向きでも起きる。[MainActivity.kt:445](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L445)　動作確認では処理がすぐに終わり、「中止」には当たらなかった。API 24 では、代わりに次の画面の「仕上がりを確認」が押され、設定を見ないまま進んだ（4回中4回）。API 37 では3回とも設定画面で止まった。
+- **折り本13　画像の選択画面が2枚重なったとき、下の画面で選んだ画像が無視される（推定）【修正済み】**　「画像を選ぶ」を素早く2回押し、上の画面を戻る操作で閉じたときに起きる。[BookletSession.kt:130](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L130)
+- **折り本14　プレビューの描画中に戻る操作をすると、設定に戻らず、空のプレビューが残る【再現】【修正済み】**　[MainActivity.kt:175](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L175)
+- **折り本15　「共有」の準備中に別のアプリへ移ると、戻っても共有画面が出ない【修正済み】**　大きなPDFのときに限られる。[BookletSession.kt:80](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L80)
+- **折り本16　原稿名の60文字目に絵文字があると、保存名の末尾が壊れ、保存に失敗する【再現】【修正済み】**　[BookletSession.kt:303](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L303)　API 24 で、名前を変えずに保存すると失敗し、0バイトのファイルが残ることを2回確かめた。共有は、共有先のアプリの起動までは進んだ。
+- **折り本43　上書き保存に失敗したとき、保存先が壊れた可能性の案内が別のエラーで消えることがある【再現】【修正済み】**　キャッシュが消えた後、「次へ」を押してから上書き保存すると起きる。保存の後に自動で描画をやり直し、その失敗の案内で上書きされる。API 24 で確認。[BookletSession.kt:361](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L361)　直し方：折り本1と一緒に、保存失敗の案内を残す。
 
 ### 低：画像の取り込み
 
-- **折り本17　向きの情報を持つPNGが、横倒しのまま取り込まれる【再現】**　スマートフォンの写真をパソコンでPNGに変換した場合など。JPEGは自動で直る。[PngImage.kt:131](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/PngImage.kt#L131)　直し方：PNGの `eXIf` からも向きを読む。
-- **折り本18　ファイル名の全角数字が、数の順に並ばない【再現】**　「原稿１０.png」が「原稿２.png」より前になる。[ImageData.kt:83](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/ImageData.kt#L83)
-- **折り本40　画像の名前に、ファイルのサイズが入ることがある【再現】**　名前を列名ではなく「最初の列」として読んでいる。Codex が両端末で、サイズ、名前の順に列を返すテスト用の提供元を使い、`image.png` が `0` として取り込まれることを確かめた。名前順の並びにも影響しうる。[BookletSession.kt:118](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L118)、[BookletSession.kt:148](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L148)　直し方：列名で探し、なければ代わりの名前を使う。Codex の評価は「中」。頼んだ列だけを返す通常の提供元では起きないため「低」とした。
-- **折り本41　画像の一覧で行を使い回さず、表示のたびに縮小画像を画面と同じ処理で読む**　縮小画像は長辺192 px以下と小さく、引っかかりが出るかは測っていない。[MainActivity.kt:384](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L384)　直し方：200ページ相当で測ってから決める。
+- **折り本17　向きの情報を持つPNGが、横倒しのまま取り込まれる【再現】【修正済み】**　スマートフォンの写真をパソコンでPNGに変換した場合など。JPEGは自動で直る。[PngImage.kt:131](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/PngImage.kt#L131)　直し方：PNGの `eXIf` からも向きを読む。
+- **折り本18　ファイル名の全角数字が、数の順に並ばない【再現】【修正済み】**　「原稿１０.png」が「原稿２.png」より前になる。[ImageData.kt:83](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/ImageData.kt#L83)
+- **折り本40　画像の名前に、ファイルのサイズが入ることがある【再現】【修正済み】**　名前を列名ではなく「最初の列」として読んでいる。Codex が両端末で、サイズ、名前の順に列を返すテスト用の提供元を使い、`image.png` が `0` として取り込まれることを確かめた。名前順の並びにも影響しうる。[BookletSession.kt:118](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L118)、[BookletSession.kt:148](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L148)　直し方：列名で探し、なければ代わりの名前を使う。Codex の評価は「中」。頼んだ列だけを返す通常の提供元では起きないため「低」とした。
+- **折り本41　画像の一覧で行を使い回さず、表示のたびに縮小画像を画面と同じ処理で読む**　縮小画像は長辺192 px以下と小さく、引っかかりが出るかは測っていない。[MainActivity.kt:384](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L384)　直し方：200ページ相当で測ってから決める。　API 37で200枚を連続スクロール。241フレーム中、遅延1件、UIスレッドの遅延0件。行生成や画像読み込みによる引っかかりを確認できず変更なし。
 
 ### 低：案内と表示
 
-- **折り本19　通信や権限のエラーでも、「ファイルが壊れていないか確認し」と案内する**　[BookletSession.kt:404](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L404)
-- **折り本20　原因に合わない案内がほかにもある**　読み込みや面付けの途中で空き容量が足りないときにも「別の保存先を選んでください」と出る（[BookletSession.kt:454](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L454)）。画像の選択画面を開けないときにも「PDFを扱えるアプリが端末にあるか」と出る（[MainActivity.kt:211](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L211)）。
-- **折り本21　書き出すPDFの容量が、どこにも表示されない**　セブン-イレブンの netprint は、[法人向けの仕様](https://www.fujifilm.com/fb/ja/solutions/wide-variety/multicopy/print/netprint/business/spec)では1ファイル10 MBまでで、3 MBの写真を8枚使うと超える（一般向けの上限は未確認）。[MainActivity.kt:637](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L637)　直し方：仕上がりの確認に容量を出す。
-- **折り本22　「読み込めなかった画像」の警告を消せない【再現】**　直した画像を追加しても残る。[BookletSession.kt:180](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L180)
-- **折り本23　アプリを離れている間に終了させられると、説明なしでホームに戻る【再現】**　[MainActivity.kt:82](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L82)　直し方：「作業中の内容は失われました」と1行出す。
-- **折り本24　仕上がりのプレビューを拡大できず、全体の何番目かも出ない【再現】**　枠の高さも固定で、横画面のスマートフォンでは1枚が収まらず、タブレットでは小さい。[MainActivity.kt:623](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L623)
-- **折り本25　押せない「仕上がりを確認」が、押せるときとほとんど同じ見た目【再現】**　[MainActivity.kt:830](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L830)
-- **折り本26　仕上がりの確認から戻ると、設定画面がいつも先頭になる【再現】**　[MainActivity.kt:279](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L279)
-- **折り本27　「印刷と折り方」が、画面を回転すると閉じる【再現】**　折る作業中に見る画面なので、開き直しと読み直しが必要になる。[MainActivity.kt:737](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L737)
-- **折り本28　折り図の線が、画面の細かい端末ほど細くなる【再現】**　「破線で折り、実線を切る」と案内しているが、見分けにくい。[FoldDiagram.kt:13](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/FoldDiagram.kt#L13)　直し方：線の太さと間隔に画面密度を掛ける。　API 24 では、破線にもならない（折り本42）。
-- **折り本42　Android 7.0 で、「印刷と折り方」の図の折り線が破線にならない【再現】**　すべて実線になり、「図の破線で折り目を付け」という案内と合わない。切り込みは太い赤線なので見分けられる。古い Android だけの問題とみられる（推定）。[FoldDiagram.kt:42](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/FoldDiagram.kt#L42)　直し方：`drawLine` ではなく `drawPath` で描く。
-- **折り本29　切り欠きのある Android 9 と 10 の端末で、上に余分な空白が出る（推定）**　[MainActivity.kt:128](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L128)
-- **折り本30　画面下のナビゲーションバーが濃い紺色になる【再現】**　Android 14以前と、Android 15の3ボタン操作。見た目だけの問題。[styles.xml:8](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/res/values/styles.xml#L8)
-- **折り本44　余白のスライダーの押せる高さが、約18 dpしかない【再現】**　設計書は48 dp以上。高さの指定が効いていない。両端末で確認。[MainActivity.kt:745](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L745)　直し方：高さを48 dpに固定する。
-- **折り本31　端末の言語に日本語がないと、ダイアログの漢字が中国語の字形になることがある**　[MainActivity.kt:792](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L792)、[PrivacyPolicy.kt:25](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/game-ui/src/main/kotlin/jp/androidindielab/gameui/PrivacyPolicy.kt#L25)
-- **折り本32　TalkBack の細かい点**　余白のスライダーが mm ではなく割合で読まれる（[MainActivity.kt:747](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L747)）。最初のページの「前へ」が「この先のページはありません」と読まれる（[MainActivity.kt:687](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L687)）。選択画面を閉じた後、読み上げ位置が前の項目へ移る（[MainActivity.kt:791](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L791)）。
+- **折り本19　通信や権限のエラーでも、「ファイルが壊れていないか確認し」と案内する【修正済み】**　[BookletSession.kt:404](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L404)
+- **折り本20　原因に合わない案内がほかにもある【修正済み】**　読み込みや面付けの途中で空き容量が足りないときにも「別の保存先を選んでください」と出る（[BookletSession.kt:454](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L454)）。画像の選択画面を開けないときにも「PDFを扱えるアプリが端末にあるか」と出る（[MainActivity.kt:211](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L211)）。
+- **折り本21　書き出すPDFの容量が、どこにも表示されない【修正済み】**　セブン-イレブンの netprint は、[法人向けの仕様](https://www.fujifilm.com/fb/ja/solutions/wide-variety/multicopy/print/netprint/business/spec)では1ファイル10 MBまでで、3 MBの写真を8枚使うと超える（一般向けの上限は未確認）。[MainActivity.kt:637](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L637)　直し方：仕上がりの確認に容量を出す。
+- **折り本22　「読み込めなかった画像」の警告を消せない【再現】【修正済み】**　直した画像を追加しても残る。[BookletSession.kt:180](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/BookletSession.kt#L180)
+- **折り本23　アプリを離れている間に終了させられると、説明なしでホームに戻る【再現】【修正済み】**　[MainActivity.kt:82](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L82)　直し方：「作業中の内容は失われました」と1行出す。
+- **折り本24　仕上がりのプレビューを拡大できず、全体の何番目かも出ない【再現】【修正済み】**　枠の高さも固定で、横画面のスマートフォンでは1枚が収まらず、タブレットでは小さい。[MainActivity.kt:623](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L623)　拡大機能は今回の対象外。
+- **折り本25　押せない「仕上がりを確認」が、押せるときとほとんど同じ見た目【再現】【修正済み】**　[MainActivity.kt:830](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L830)
+- **折り本26　仕上がりの確認から戻ると、設定画面がいつも先頭になる【再現】【修正済み】**　[MainActivity.kt:279](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L279)
+- **折り本27　「印刷と折り方」が、画面を回転すると閉じる【再現】【修正済み】**　折る作業中に見る画面なので、開き直しと読み直しが必要になる。[MainActivity.kt:737](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L737)
+- **折り本28　折り図の線が、画面の細かい端末ほど細くなる【再現】【修正済み】**　「破線で折り、実線を切る」と案内しているが、見分けにくい。[FoldDiagram.kt:13](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/FoldDiagram.kt#L13)　直し方：線の太さと間隔に画面密度を掛ける。　API 24 では、破線にもならない（折り本42）。
+- **折り本42　Android 7.0 で、「印刷と折り方」の図の折り線が破線にならない【再現】【修正済み】**　すべて実線になり、「図の破線で折り目を付け」という案内と合わない。切り込みは太い赤線なので見分けられる。古い Android だけの問題とみられる（推定）。[FoldDiagram.kt:42](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/FoldDiagram.kt#L42)　直し方：`drawLine` ではなく `drawPath` で描く。
+- **折り本29　切り欠きのある Android 9 と 10 の端末で、上に余分な空白が出る（推定）【修正済み】**　[MainActivity.kt:128](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L128)　API 28・29はコード確認のみ。
+- **折り本30　画面下のナビゲーションバーが濃い紺色になる【再現】【修正済み】**　Android 14以前と、Android 15の3ボタン操作。見た目だけの問題。[styles.xml:8](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/res/values/styles.xml#L8)
+- **折り本44　余白のスライダーの押せる高さが、約18 dpしかない【再現】【修正済み】**　設計書は48 dp以上。高さの指定が効いていない。両端末で確認。[MainActivity.kt:745](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L745)　直し方：高さを48 dpに固定する。
+- **折り本31　端末の言語に日本語がないと、ダイアログの漢字が中国語の字形になることがある【修正済み】**　[MainActivity.kt:792](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L792)、[PrivacyPolicy.kt:25](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/shared/game-ui/src/main/kotlin/jp/androidindielab/gameui/PrivacyPolicy.kt#L25)　共通の PrivacyPolicy は未修正。
+- **折り本32　TalkBack の細かい点【修正済み】**　余白のスライダーが mm ではなく割合で読まれる（[MainActivity.kt:747](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L747)）。最初のページの「前へ」が「この先のページはありません」と読まれる（[MainActivity.kt:687](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L687)）。選択画面を閉じた後、読み上げ位置が前の項目へ移る（[MainActivity.kt:791](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L791)）。
 
 ### 低：内部の作りと今後の機能
 
-- **折り本33　保存先によっては、成功した保存が「壊れた可能性」と表示される（推定）**　該当する実在のサービスは確認できていない。[PdfDestination.kt:35](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/PdfDestination.kt#L35)
-- **折り本34　印刷の既定値（100%、両面のとじ方）がPDFに入っていない**　[PdfFiles.kt:137](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/PdfFiles.kt#L137)
-- **折り本35　ほかのアプリの「共有」や「アプリで開く」から原稿を受け取れない**　[AndroidManifest.xml:14](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/AndroidManifest.xml#L14)
-- **折り本36　処理の種類を、画面の文言で見分けている**　文言だけを直すと、保存中の保護などが外れる。[MainActivity.kt:174](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L174)
-- **折り本37　戻る操作のコメントが、実際の動作と違う**　[MainActivity.kt:167](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L167)
-- **折り本38　PDFの書き込みがまとめられていない**　内容は正しい。[PdfFiles.kt:274](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/PdfFiles.kt#L274)
-- **折り本39　104ページのテストが、名前にあるメモリの使い方を検査していない**　測った値をログに出すだけ。`apps/booklet-maker/src/androidTest/` の [PdfImpositionTest.kt:364](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/androidTest/kotlin/jp/androidindielab/booklet/PdfImpositionTest.kt#L364)
+- **折り本33　保存先によっては、成功した保存が「壊れた可能性」と表示される（推定）**　該当する実在のサービスは確認できていない。[PdfDestination.kt:35](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/PdfDestination.kt#L35)　実際に該当する保存先が未確認のため見送り。
+- **折り本34　印刷の既定値（100%、両面のとじ方）がPDFに入っていない**　[PdfFiles.kt:137](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/PdfFiles.kt#L137)　印刷設定の埋め込みは出力仕様の追加になるため見送り。
+- **折り本35　ほかのアプリの「共有」や「アプリで開く」から原稿を受け取れない**　[AndroidManifest.xml:14](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/AndroidManifest.xml#L14)　外部からの受け取りは新機能のため見送り。
+- **折り本36　処理の種類を、画面の文言で見分けている【修正済み】**　文言だけを直すと、保存中の保護などが外れる。[MainActivity.kt:174](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L174)
+- **折り本37　戻る操作のコメントが、実際の動作と違う【修正済み】**　[MainActivity.kt:167](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/MainActivity.kt#L167)
+- **折り本38　PDFの書き込みがまとめられていない【修正済み】**　内容は正しい。[PdfFiles.kt:274](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/main/kotlin/jp/androidindielab/booklet/PdfFiles.kt#L274)
+- **折り本39　104ページのテストが、名前にあるメモリの使い方を検査していない【修正済み】**　測った値をログに出すだけ。`apps/booklet-maker/src/androidTest/` の [PdfImpositionTest.kt:364](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/booklet-maker/src/androidTest/kotlin/jp/androidindielab/booklet/PdfImpositionTest.kt#L364)
 
 ---
 
@@ -407,8 +407,8 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 
 ### 低
 
-- **共通1　Android 7〜10 で、アプリの画面が二重に重なる【再現】**　CSF1と同じ原因で、電験、水質、資格2アプリ、折り本でも起きる見込み。途中の問題や入力が消えたように見えるが、記録は失われない。[RollActivity.kt:83-88](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L83-L88) と同じ判定で直る。資格は `onDestroy` の `history.close()`、折り本は `session` が作られる前に終了しないよう、判定を置く位置に注意する。　API 24 の電験、水質、資格2アプリで再現した。折り本は未確認。　電験と水質は【修正済み】。
-- **共通2　Android 16 以降で、アプリを閉じるときの「戻る」の予告アニメーションが出ない【再現】**　折り本、Roll & Escape、資格2アプリ。閉じる動作は正しい。　確かめたのは公害防止管理者だけ。
+- **共通1　Android 7〜10 で、アプリの画面が二重に重なる【再現】**　CSF1と同じ原因で、電験、水質、資格2アプリ、折り本でも起きる見込み。途中の問題や入力が消えたように見えるが、記録は失われない。[RollActivity.kt:83-88](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L83-L88) と同じ判定で直る。資格は `onDestroy` の `history.close()`、折り本は `session` が作られる前に終了しないよう、判定を置く位置に注意する。　API 24 の電験、水質、資格2アプリで再現した。折り本は未確認。　電験、水質、折り本は【修正済み】。
+- **共通2　Android 16 以降で、アプリを閉じるときの「戻る」の予告アニメーションが出ない【再現】**　折り本、Roll & Escape、資格2アプリ。閉じる動作は正しい。　確かめたのは公害防止管理者だけ。　折り本は【修正済み】。
 - **共通3　折り本以外の6アプリに、Kotlin のライブラリ（Apache License 2.0）の表示がない**　利用者への害はないが、ライセンスの条件への形式的な対応が漏れている。
 - **共通4　実用アプリ5本は、端末をダークテーマにしても明るいまま【再現】**　未対応の機能で、不具合ではない。　確かめたのは電験とエネルギー管理士。読めない色はなかった。
 - **共通5　実用アプリ5本は、横向きのタブレットで1行が約77文字になり、読みにくい**　直し方：本文の幅に640〜720 dp程度の上限を付ける。

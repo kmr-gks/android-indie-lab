@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
-import android.os.StatFs
 import android.provider.OpenableColumns
 import android.graphics.Bitmap
 import androidx.core.content.FileProvider
@@ -83,8 +82,14 @@ internal class BookletSession(private val context: Context) {
         private set
     var images: List<ImagePage> = emptyList()
         private set
-    var imageIssues: List<String> = emptyList()
-        private set
+    private var issuesByUri = emptyMap<Uri?, String>()
+    val imageIssues get() = issuesByUri.values.toList()
+
+    fun dismissIssues() {
+        issuesByUri = emptyMap()
+        changed()
+    }
+
     var imageOrderLost = false
         private set
     var manuscript: Manuscript? = null
@@ -117,6 +122,13 @@ internal class BookletSession(private val context: Context) {
         }
     }
 
+    var lostWork = false
+        private set
+
+    fun reportLostWork() {
+        lostWork = true
+    }
+
     fun deliverShare() {
         val callback = onShare ?: return
         val share = pendingShare ?: return
@@ -138,9 +150,9 @@ internal class BookletSession(private val context: Context) {
                     "8ページの見本"
                 } else {
                     val name = displayName(uri, this)
-                    input(uri, this)?.use { input ->
+                    input(uri, this).use { input ->
                         file.outputStream().use { copyPdf(input, it) }
-                    } ?: throw IOException()
+                    }
                     name?.takeIf { it.isNotBlank() } ?: "原稿.pdf"
                 }
                 pdf.inspect(file, name)
@@ -156,9 +168,9 @@ internal class BookletSession(private val context: Context) {
         }
     }
 
-    private fun input(uri: Uri, signal: CancellationSignal): java.io.InputStream? {
+    private fun input(uri: Uri, signal: CancellationSignal): java.io.InputStream {
         checkpoint()
-        return resolver.openAssetFileDescriptor(uri, "r", signal)?.createInputStream()
+        return providerStream { resolver.openAssetFileDescriptor(uri, "r", signal)?.createInputStream() }
     }
 
     private fun displayName(uri: Uri, signal: CancellationSignal): String? = runCatching {
@@ -184,12 +196,13 @@ internal class BookletSession(private val context: Context) {
     private fun openImages(uris: List<Uri>) {
         screen = Screen.ORDER
         val available = MAX_IMAGE_PAGES - images.size
-        val previousIssues = imageIssues
+        issuesByUri = issuesByUri - null
+        val previousIssues = issuesByUri
         val folder = File(working, UUID.randomUUID().toString())
         val imageFiles = ImageFiles(folder)
         run(Operation.IMPORT, provider = true, staging = folder, discard = { it.first.forEach(ImagePage::delete) }, work = { update ->
             val added = mutableListOf<ImagePage>()
-            val issues = mutableListOf<String>()
+            val issues = previousIssues.toMutableMap()
             try {
                 val named = uris.mapIndexed { index, uri ->
                     checkpoint()
@@ -198,25 +211,21 @@ internal class BookletSession(private val context: Context) {
                 for ((index, entry) in named.withIndex()) {
                     checkpoint()
                     if (added.size >= available) {
-                        issues += "上限は200ページです。残りの${named.size - index}枚は追加できませんでした。"
+                        issues[null] = "上限は200ページです。残りの${named.size - index}枚は追加できませんでした。"
                         break
                     }
                     val (uri, name) = entry
                     update("画像を読み込み中　${index + 1} / ${named.size}")
                     try {
-                        val page = input(uri, this)?.use { imageFiles.import(name, it) }
-                            ?: throw ImageProblem("ファイルを開けませんでした。")
+                        val page = input(uri, this).use { imageFiles.import(name, it) }
                         added += page
+                        issues.remove(uri)
                     } catch (failure: CancellationException) {
                         throw failure
                     } catch (failure: Exception) {
-                        val reason = when {
-                            failure is ImageProblem -> failure.message
-                            outOfSpace(failure) -> "端末の空き容量が足りません。"
-                            failure is SecurityException -> "ファイルを開く権限を取得できませんでした。"
-                            else -> "データが壊れているか、読み込めません。書き出し直してください。"
-                        }
-                        issues += "$name：$reason"
+                        val reason = if (failure is ImageProblem) failure.message
+                        else fileMessage(Operation.IMPORT, failure, "画像を読み込めません。原稿を確認してください。")
+                        issues[uri] = "$name：$reason"
                     }
                 }
                 added to issues
@@ -227,7 +236,7 @@ internal class BookletSession(private val context: Context) {
         }) { (added, issues) ->
             if (added.isNotEmpty()) forgetRemoval()
             images = images + added
-            imageIssues = issues.ifEmpty { previousIssues }
+            issuesByUri = issues
         }
     }
 
@@ -455,7 +464,7 @@ internal class BookletSession(private val context: Context) {
         forgetRemoval()
         val old = images
         images = emptyList()
-        imageIssues = emptyList()
+        issuesByUri = emptyMap()
         imageOrderLost = false
         if (old.isNotEmpty()) worker.execute { old.forEach(ImagePage::delete) }
     }
@@ -491,7 +500,7 @@ internal class BookletSession(private val context: Context) {
 
     private fun <T> run(
         operation: Operation,
-        ioError: String = "PDFを処理できませんでした。ファイルが壊れていないか確認し、元のアプリでPDFを作り直してください。",
+        ioError: String = "PDFを処理できませんでした。原稿を確認してもう一度試してください。",
         discard: (T) -> Unit = {},
         preserveMessages: Boolean = false,
         resumePreview: Boolean = false,
@@ -507,6 +516,7 @@ internal class BookletSession(private val context: Context) {
             status = null
         }
         this.resumePreview = resumePreview
+        lostWork = false
         this.operation = operation
         val signal = CancellationSignal()
         providerSignal = signal.takeIf { provider }
@@ -544,20 +554,15 @@ internal class BookletSession(private val context: Context) {
                 fail(token, when (failure) {
                     is PdfProblem -> failure.message ?: ioError
                     is DestinationFailure -> {
-                        val message = if (outOfSpace(failure)) {
-                            "空き容量が足りません。端末に空き容量を作るか、別の保存先を選んでください。"
-                        } else {
-                            "保存先に書き込めませんでした。別の保存先を選んでください。"
-                        }
+                        val message = fileMessage(operation, failure,
+                            "保存先に書き込めませんでした。別の保存先を選んでください。")
                         when {
                             !failure.wasEmpty || failure.cause is SavedLengthMismatch -> "$message 保存先のファイルの内容が壊れた可能性があります。"
                             !failure.removed -> "$message 書きかけのファイルは保存先から削除してください。"
                             else -> message
                         }
                     }
-                    else -> if (outOfSpace(failure)) {
-                        "空き容量が足りません。端末に空き容量を作るか、別の保存先を選んでください。"
-                    } else ioError
+                    else -> fileMessage(operation, failure, ioError)
                 })
             } catch (_: StackOverflowError) {
                 fail(token, "PDFの構造が複雑すぎて読み込めません。元のアプリでPDFを作り直してください。")
@@ -576,12 +581,6 @@ internal class BookletSession(private val context: Context) {
         }
         changed()
     }
-
-    private fun outOfSpace(failure: Exception): Boolean =
-        generateSequence<Throwable>(failure) { it.cause.takeUnless { cause -> cause === it } }
-            .any { it.message.orEmpty().lowercase(Locale.ROOT).let { text ->
-                "enospc" in text || "no space" in text || "not enough space" in text
-            } } || runCatching { StatFs(context.noBackupFilesDir.path).availableBytes < 1024 * 1024 }.getOrDefault(false)
 
     private fun fail(token: Int, message: String) {
         main.post {
@@ -604,10 +603,10 @@ internal class BookletSession(private val context: Context) {
         updateAfterWork(redraw)
     }
 
-    private companion object {
+    companion object {
         // A provider can ignore interruption indefinitely. Never queue new work behind it.
-        val providers = ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS, SynchronousQueue())
-        val cancellations = ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS, SynchronousQueue(),
+        private val providers = ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS, SynchronousQueue())
+        private val cancellations = ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS, SynchronousQueue(),
             ThreadPoolExecutor.DiscardPolicy())
         val processId: String = UUID.randomUUID().toString()
     }

@@ -79,6 +79,11 @@ internal class PdfFiles(private val scratch: File) {
         PDDocument.load(file, "", memory())
     } catch (_: InvalidPasswordException) {
         throw PdfProblem("パスワード付きのPDFです。パスワードのない原稿を選んでください。")
+    } catch (failure: IOException) {
+        if (failure.message.orEmpty().startsWith("Error: Header doesn't contain versioninfo")) {
+            throw PdfProblem("PDFの先頭が正しくありません。原稿が壊れていないか確認してください。")
+        }
+        throw failure
     }
 
     fun inspect(file: File, name: String): Manuscript = read(file).use { document ->
@@ -109,7 +114,7 @@ internal class PdfFiles(private val scratch: File) {
             annotations = annotations || page.annotations.any { it !is PDAnnotationLink }
             PageGeometry(page).size
         }
-        if (sizes.size < count) throw PdfProblem("PDFが途中で切れているか、壊れています。原稿を確認してください。")
+        if (sizes.size < count) throw PdfProblem("PDFのページ数が一致しません。原稿が壊れていないか確認してください。")
         Manuscript(file, name, sizes, annotations, missing)
     }
 
@@ -287,7 +292,7 @@ internal class PdfFiles(private val scratch: File) {
     }
 
     private fun save(document: PDDocument, file: File) {
-        file.outputStream().use { sink ->
+        file.outputStream().buffered().use { sink ->
             document.save(object : FilterOutputStream(sink) {
                 override fun write(value: Int) {
                     checkpoint()

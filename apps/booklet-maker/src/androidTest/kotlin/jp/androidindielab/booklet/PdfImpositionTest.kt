@@ -378,7 +378,7 @@ class PdfImpositionTest {
         assertTrue(files.inspect(annotated, annotated.name).annotations)
     }
 
-    @Test fun impositionOf104PagesWithDistinctJpegsUsesDiskBackedStreams() {
+    @Test fun impositionOf104PagesWithDistinctJpegsProduces52FacesWithin90Seconds() {
         val input = File(directory, "104-pages.pdf")
         PDDocument(MemoryUsageSetting.setupTempFileOnly().setTempDir(directory)).use { document ->
             val bitmap = Bitmap.createBitmap(768, 1024, Bitmap.Config.ARGB_8888)
