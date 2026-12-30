@@ -493,11 +493,22 @@ class GameActivity : Activity() {
         val feedback = if (saveFailed) feedbackWithSaveWarning(message) else message
         if (status.text != feedback) status.text = feedback
         val finishing = game.cleared && board.moving
-        undo.isEnabled = game.moves > 0 && !finishing
+        val canUndo = game.moves > 0 && !finishing
+        val canHint = !game.cleared && request == null
+        val canAdvance = showingResult && !finalStage
+        // Move focus before Android chooses the first enabled control.
+        if (!board.isInTouchMode && (
+                (undo.isFocused && !canUndo) || (reset.isFocused && finishing) ||
+                    (hintButton.isFocused && !canHint) || (next.isFocused && !canAdvance)
+                )
+        ) {
+            board.getChildAt(0).requestFocus()
+        }
+        undo.isEnabled = canUndo
         reset.isEnabled = !finishing
         hintButton.visibility = if (showingResult) View.INVISIBLE else View.VISIBLE
-        hintButton.isEnabled = !game.cleared && request == null
-        next.visibility = if (showingResult && !finalStage) View.VISIBLE else View.INVISIBLE
+        hintButton.isEnabled = canHint
+        next.visibility = if (canAdvance) View.VISIBLE else View.INVISIBLE
         val resetLabel = getString(if (showingResult) R.string.again else R.string.reset)
         if (reset.text != resetLabel) reset.text = resetLabel
     }
