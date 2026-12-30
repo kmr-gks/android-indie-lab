@@ -24,7 +24,7 @@ internal val machines = listOf(
         formula = "E = V − R_a × I_a\nP = E × I_a",
         substitution = "E = {V} − {R_a} × {I_a}\nP = E × {I_a}",
         extraSymbols = "E　逆起電力 [V]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M30-2", Subject.MACHINES, "直流機", "直流発電機の誘導起電力",
@@ -52,7 +52,7 @@ internal val machines = listOf(
         formula = "E = pZΦn ÷ (60a)\na：重ね巻は極数、波巻は2",
         substitution = "E = {p} × {Z} × {Phi/1000} × {n} ÷ (60 × {p})|E = {p} × {Z} × {Phi/1000} × {n} ÷ (60 × 2)",
         extraSymbols = "a　電機子巻線の並列回路数 [回路]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M31-2", Subject.MACHINES, "誘導機", "誘導電動機の回転速度",
@@ -81,7 +81,7 @@ internal val machines = listOf(
         gap = 0.01,
         integer = true,
         extraSymbols = "N_s　同期速度 [min⁻¹]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M32", Subject.MACHINES, "誘導機", "誘導電動機の二次銅損",
@@ -106,7 +106,7 @@ internal val machines = listOf(
         formula = "P_2 = P_o ÷ (1 − s)\nP_c = sP_2",
         substitution = "P_2 = {P_o} ÷ (1 − {s/100})\nP_c = {s/100} × P_2",
         extraSymbols = "P_2　二次入力 [kW]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M33-2", Subject.MACHINES, "誘導機", "誘導電動機のトルク",
@@ -130,7 +130,7 @@ internal val machines = listOf(
         formula = "ω = 2πN ÷ 60\nT = P_o ÷ ω",
         substitution = "ω = 2 × π × {N} ÷ 60\nT = {P_o*1000} ÷ ω",
         extraSymbols = "ω　角速度 [rad/s]\nπ　円周率 [無次元]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M34", Subject.MACHINES, "変圧器", "部分負荷での変圧器効率",
@@ -162,7 +162,7 @@ internal val machines = listOf(
         gap = 0.007,
         range = 0.0..99.999999,
         extraSymbols = "P　負荷への有効出力 [kW]\nL　鉄損と銅損の合計 [kW]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M35", Subject.MACHINES, "変圧器", "最大効率となる負荷",
@@ -214,7 +214,7 @@ internal val machines = listOf(
         note = "遅れ力率の一次近似。進み負荷の場合はリアクタンス項の符号が逆になる。",
         formula = "ε ≈ p cos θ + q sin θ",
         substitution = "ε ≈ {p} × {c} + {q} × {s}",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M37", Subject.MACHINES, "同期機", "短絡比と同期インピーダンス",
@@ -265,7 +265,7 @@ internal val machines = listOf(
         formula = "P = mgv ÷ η",
         substitution = "P = {m} × 9.8 × {v/60} ÷ {eta/100} [W]",
         extraSymbols = "g　重力加速度 [m/s²]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M39", Subject.MACHINES, "電動機応用", "ポンプの電動機出力",
@@ -291,7 +291,7 @@ internal val machines = listOf(
         note = "ポンプ軸動力を計算したあとで余裕係数を掛ける。電動機の電気入力とは区別する。",
         formula = "P = 9.8QHk ÷ η",
         substitution = "P = 9.8 × {Q/60} × {H} × {k} ÷ {eta/100}",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-M40", Subject.MACHINES, "照明", "平均照度",
@@ -365,6 +365,6 @@ internal val machines = listOf(
         note = "インダクタの平均電圧は0。分母にはスイッチがオフである時間の割合を使う。",
         formula = "V_o = E ÷ (1 − d)",
         substitution = "V_o = {E} ÷ (1 − {d})",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
 )

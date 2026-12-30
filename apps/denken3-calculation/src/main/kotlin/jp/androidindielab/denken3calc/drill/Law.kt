@@ -50,7 +50,7 @@ internal val law = listOf(
         gap = 0.035,
         integer = true,
         extraSymbols = "V_m　最大使用電圧 [V]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L45", Subject.LAW, "電気保安", "絶縁耐力試験の充電容量",
@@ -76,7 +76,7 @@ internal val law = listOf(
         formula = "I = 2πfCV\nQ = IV (= 2πfCV²)",
         substitution = "I = 2 × π × {f} × {C/1e6} × {V*1000}\nQ = I × {V} [kV·A]",
         extraSymbols = "I　充電電流 [A]\nπ　円周率 [無次元]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L46", Subject.LAW, "電気設備の技術基準", "低圧電線路の漏えい電流",
@@ -100,7 +100,7 @@ internal val law = listOf(
         formula = "I = S ÷ V\nI_l = I ÷ 2,000",
         substitution = "I = {S*1000} ÷ {V}\nI_l = I ÷ 2,000 [A]",
         extraSymbols = "I　低圧側の定格電流 [A]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L47-2", Subject.LAW, "需給", "合成最大需要電力",
@@ -129,7 +129,7 @@ internal val law = listOf(
         formula = "P_1 = S_1 × D_1、P_2 = S_2 × D_2\nP = (P_1 + P_2) ÷ d",
         substitution = "P_1 = {S_1} × {D_1/100}、P_2 = {S_2} × {D_2/100}\nP = (P_1 + P_2) ÷ {d}",
         extraSymbols = "P_1　需要家1の最大需要電力 [kW]\nP_2　需要家2の最大需要電力 [kW]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L48", Subject.LAW, "需給", "日負荷率",
@@ -158,7 +158,7 @@ internal val law = listOf(
         gap = 0.02,
         range = 0.0..100.0,
         extraSymbols = "W　1日の電力量 [kW·h]\nP_a　平均電力 [kW]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L49-2", Subject.LAW, "電気設備の技術基準", "架空電線の風圧荷重",
@@ -186,7 +186,7 @@ internal val law = listOf(
         note = "乙種の外径には氷雪の両側分12 mmを加え、圧力を甲種の半分とする。電気設備の技術基準の解釈 第58条第1号イ・58-1表／電気設備に関する技術基準を定める省令 第32条第1項（2026年12月25日確認）。",
         formula = "F = 980d（甲種）\nF = 490(d + 0.012)（乙種）\nF = 490d（丙種）",
         substitution = "F = 980 × {d/1000}|F = 490 × {(d+12)/1000}|F = 490 × {d/1000}",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L50", Subject.LAW, "架空線路", "支線の引張強さ",
@@ -213,7 +213,7 @@ internal val law = listOf(
         formula = "L = √(h² + b²)\nT_s = TL ÷ b\nF = 2.5T_s",
         substitution = "L = √({h}² + {b}²)\nT_s = {T} × L ÷ {b}\nF = 2.5 × T_s",
         extraSymbols = "L　支線の長さ [m]\nT_s　支線に沿う張力 [kN]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
     template(
         "D3-L51", Subject.LAW, "需要設備", "力率改善のコンデンサ容量",
@@ -267,6 +267,6 @@ internal val law = listOf(
         formula = "W_i = 24P_i\nW_c = 各時間帯の α²P_c × 時間 の合計\nW = W_i + W_c",
         substitution = "W_i = 24 × {P_i}\nW_c = {P_c} × (8 × {a_1/100}² + 16 × {a_2/100}²)\nW = W_i + W_c",
         extraSymbols = "W_i　1日の鉄損電力量 [kW·h]\nW_c　1日の銅損電力量 [kW·h]\nα　各時間帯の負荷率を小数で表した値（a_1 または a_2 を100で割った値） [無次元]",
-        reviewStatus = ReviewStatus.draft,
+        reviewStatus = ReviewStatus.verified,
     ),
 )

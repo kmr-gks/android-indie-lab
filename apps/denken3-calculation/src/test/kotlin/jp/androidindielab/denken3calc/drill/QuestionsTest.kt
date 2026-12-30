@@ -13,20 +13,9 @@ class QuestionsTest {
     )
     private val ungroupedDivisor = Regex("÷\\s*\\d+(?:[.,]\\d+)*\\s*×\\s*10[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+")
 
-    private val awaitingApproval = setOf(
-        "D3-T02", "D3-T03-2", "D3-T04", "D3-T05", "D3-T06", "D3-T07",
-        "D3-T08", "D3-T11", "D3-T12", "D3-T13", "D3-T14", "D3-T15",
-        "D3-T16", "D3-P17", "D3-P18", "D3-P19", "D3-P20", "D3-P21-2",
-        "D3-P22", "D3-P23-2", "D3-P24", "D3-P25", "D3-P27", "D3-P28-2", "D3-M29",
-        "D3-M30-2", "D3-M31-2", "D3-M32", "D3-M33-2", "D3-M34", "D3-M36", "D3-M38", "D3-M39",
-        "D3-M42-2", "D3-L44", "D3-L45", "D3-L46", "D3-L47-2", "D3-L48",
-        "D3-L49-2", "D3-L50", "D3-L52-2",
-    )
-
-    @Test fun releaseIncludesExactlyTheApprovedTemplates() {
-        assertEquals(52, Catalog.all.size)
-        assertEquals(awaitingApproval, Catalog.all.filter { it.reviewStatus == ReviewStatus.draft }.map(Template::id).toSet())
-        assertEquals(Catalog.all.filterNot { it.id in awaitingApproval }, Catalog.available(includeDrafts = false))
+    @Test fun releaseIncludesAll52ApprovedTemplates() {
+        assertEquals(52, Catalog.available(includeDrafts = false).size)
+        assertEquals(Catalog.all, Catalog.available(includeDrafts = false))
         assertEquals(Catalog.all, Catalog.available(includeDrafts = true))
     }
 
@@ -135,7 +124,6 @@ class QuestionsTest {
                     assertTrue(template.id, categories.all { it.value.sum() >= 700.0 / categories.size })
                 }
             }
-            if (joined > 0) assertTrue(template.id, template.id in awaitingApproval)
             if (template.id in Catalog.previousId) {
                 assertTrue(template.id, position.max() <= 500)
             }
