@@ -304,11 +304,12 @@ internal class RollBoard(
         if (!takesInput) return true
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (!takePointer(event, event.actionIndex)) return false
+                takePointer(event, event.actionIndex)
                 advanceBeforeInput()
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
-                if (activePointer == MotionEvent.INVALID_POINTER_ID && takePointer(event, event.actionIndex)) {
+                if (activePointer == MotionEvent.INVALID_POINTER_ID) {
+                    takePointer(event, event.actionIndex)
                     advanceBeforeInput()
                 }
             }
@@ -328,11 +329,10 @@ internal class RollBoard(
                 if (event.getPointerId(lifted) == activePointer) {
                     advanceBeforeInput()
                     if (takesInput) {
-                        for (index in 0 until event.pointerCount) {
-                            if (index != lifted && takePointer(event, index)) return true
-                        }
+                        takePointer(event, if (lifted == 0) 1 else 0)
+                    } else {
+                        releaseTilt()
                     }
-                    releaseTilt()
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> finishGesture()
@@ -340,7 +340,7 @@ internal class RollBoard(
         return true
     }
 
-    private fun takePointer(event: MotionEvent, index: Int): Boolean {
+    private fun takePointer(event: MotionEvent, index: Int) {
         val x = event.getX(index)
         val y = event.getY(index)
         parent.requestDisallowInterceptTouchEvent(true)
@@ -349,7 +349,6 @@ internal class RollBoard(
         anchorY = y
         run.tilt(0.0, 0.0)
         invalidate()
-        return true
     }
 
     private fun finishGesture() {
