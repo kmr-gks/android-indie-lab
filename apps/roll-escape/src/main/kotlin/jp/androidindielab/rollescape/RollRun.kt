@@ -312,7 +312,7 @@ internal class RollRun(val course: Course, var onEvent: ((RollEvent) -> Unit)? =
 
     private fun clearance(across: Double, near: Double, far: Double): Double {
         val distance = maxOf(near - across, across - far, 0.0)
-        if (distance >= BALL_RADIUS) return 0.0
+        if (distance >= BALL_RADIUS - 1e-9) return 0.0
         return sqrt(BALL_RADIUS * BALL_RADIUS - distance * distance)
     }
 }
