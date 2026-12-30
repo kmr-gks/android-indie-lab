@@ -223,12 +223,6 @@ internal class Template(
             val value = it.expression(values)
             if (value in lower..upper) candidate(value, it.explanation) else null
         }
-        fun joinedExplanation(choice: Choice): String? {
-            val reasons = errors.filter {
-                abs(it.value - choice.value) <= 4 * Math.ulp(choice.value)
-            }.mapNotNull(Choice::explanation).distinct()
-            return reasons.takeIf { it.isNotEmpty() }?.sorted()?.joinToString(" または ")
-        }
         val anchors = if (avoidMisleadingChoices) {
             // The nearest error on either side protects every error farther in that direction.
             errors.filter { compatible(it, listOf(correct)) }
@@ -266,10 +260,13 @@ internal class Template(
             checkNotNull(filler) { "選択肢を作れません: $id" }
             selected.add(filler)
         }
-        return selected.sortedBy(Choice::value).map {
-            if (it.explanation == null || id !in setOf("D3-L49-2", "D3-M39")) it else {
-                val reasons = joinedExplanation(it)
-                it.copy(explanation = reasons?.replace("。 または ", "、または "))
+        return selected.sortedBy(Choice::value).map { choice ->
+            if (choice.explanation == null) choice else {
+                val reasons = errors.filter { abs(it.value - choice.value) <= 4 * Math.ulp(choice.value) }
+                    .mapNotNull(Choice::explanation).distinct().sorted()
+                if (reasons.size < 2) choice else choice.copy(
+                    explanation = reasons.joinToString("、または", postfix = "。") { it.removeSuffix("。") },
+                )
             }
         }
     }

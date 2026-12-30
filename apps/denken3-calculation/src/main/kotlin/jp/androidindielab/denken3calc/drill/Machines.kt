@@ -214,7 +214,7 @@ internal val machines = listOf(
         note = "遅れ力率の一次近似。進み負荷の場合はリアクタンス項の符号が逆になる。",
         formula = "ε ≈ p cos θ + q sin θ",
         substitution = "ε ≈ {p} × {c} + {q} × {s}",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-M37", Subject.MACHINES, "同期機", "短絡比と同期インピーダンス",
@@ -291,7 +291,7 @@ internal val machines = listOf(
         note = "ポンプ軸動力を計算したあとで余裕係数を掛ける。電動機の電気入力とは区別する。",
         formula = "P = 9.8QHk ÷ η",
         substitution = "P = 9.8 × {Q/60} × {H} × {k} ÷ {eta/100}",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-M40", Subject.MACHINES, "照明", "平均照度",

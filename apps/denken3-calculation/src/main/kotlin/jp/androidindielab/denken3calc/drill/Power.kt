@@ -212,7 +212,7 @@ internal val power = listOf(
         note = "遅れ力率で、線路の電圧降下が小さい場合の近似。進みの場合はリアクタンス項の符号が変わる。",
         formula = "V_d ≈ √3I(R cos θ + X sin θ)",
         substitution = "V_d ≈ √3 × {I} × ({R} × {c} + {X} × {s})",
-        reviewStatus = ReviewStatus.verified,
+        reviewStatus = ReviewStatus.draft,
     ),
     template(
         "D3-P25", Subject.POWER, "送電", "三相3線式の電力損失",
