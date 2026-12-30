@@ -32,6 +32,7 @@ import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -59,11 +60,6 @@ class StudyActivity : Activity() {
             return
         }
         history = StudyHistory(this)
-        if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::goBack,
-            )
-        }
         try {
             val app = loadStudyApp(assets)
             qualifications = app.qualifications
@@ -151,6 +147,20 @@ class StudyActivity : Activity() {
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() = goBack()
 
+    private var backCallback: OnBackInvokedCallback? = null
+
+    private fun updateBackCallback() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (screen == Screen.SUBJECTS) {
+            backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+            backCallback = null
+        } else if (backCallback == null) {
+            val callback = OnBackInvokedCallback { goBack() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            backCallback = callback
+        }
+    }
+
     private fun goBack() {
         if (screen == Screen.SUBJECTS) finish() else openSubjects()
     }
@@ -165,6 +175,7 @@ class StudyActivity : Activity() {
 
     private fun render(revealResult: Boolean = false) {
         val current = qualification ?: return
+        updateBackCallback()
         when (screen) {
             Screen.SUBJECTS -> showSubjects(current)
             Screen.QUESTION -> showQuestion(current, checkNotNull(study), revealResult)
