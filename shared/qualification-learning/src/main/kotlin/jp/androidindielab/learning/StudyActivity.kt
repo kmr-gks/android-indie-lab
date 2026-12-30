@@ -52,6 +52,12 @@ class StudyActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && !isTaskRoot &&
+            intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        ) {
+            finish()
+            return
+        }
         history = StudyHistory(this)
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(
@@ -138,7 +144,7 @@ class StudyActivity : Activity() {
     }
 
     override fun onDestroy() {
-        history.close()
+        if (::history.isInitialized) history.close()
         super.onDestroy()
     }
 
