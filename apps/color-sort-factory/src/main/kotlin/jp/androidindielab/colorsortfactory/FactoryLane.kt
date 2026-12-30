@@ -18,6 +18,7 @@ internal class FactoryLane(
     private val isConveyor: Boolean,
     action: (() -> Unit)? = null,
 ) : LinearLayout(activity) {
+    private val outline = KeyboardOutline(activity)
     private val tokens = LaneTokens()
     private val plate = GradientDrawable().apply { cornerRadius = activity.dp(7).toFloat() }
 
@@ -34,6 +35,16 @@ internal class FactoryLane(
         })
         addView(tokens, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         if (action != null) setOnClickListener { action() }
+    }
+
+    override fun drawableStateChanged() {
+        super.drawableStateChanged()
+        invalidate()
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        outline.draw(this, canvas)
     }
 
     override fun getAccessibilityClassName(): CharSequence =
@@ -54,7 +65,7 @@ internal class FactoryLane(
             else -> 0xFF567080.toInt()
         }
         plate.setColor(0xFF223547.toInt())
-        plate.setStroke(activity.dp(if (selected || isHint || isFocused) 2 else 1), accent)
+        plate.setStroke(activity.dp(if (selected || isHint) 2 else 1), accent)
         val ordered = balls.joinToString(context.getString(R.string.ball_separator)) {
             context.getString(it.description)
         }

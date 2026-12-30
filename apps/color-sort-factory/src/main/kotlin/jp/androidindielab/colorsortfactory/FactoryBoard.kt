@@ -161,6 +161,7 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
     }
 
     private class TubeView(context: Context, private val index: Int) : View(context) {
+        private val outline = KeyboardOutline(context)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val crayons = BallPainter()
         private val shell = Path().apply {
@@ -225,6 +226,7 @@ internal class FactoryBoard(context: Context, tubeCount: Int, onTap: (Int) -> Un
         }
 
         override fun onDraw(canvas: Canvas) {
+            outline.draw(this, canvas)
             val scale = artScale
             if (scale <= 0f) return
             canvas.save()

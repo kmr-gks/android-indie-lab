@@ -2,6 +2,8 @@ package jp.androidindielab.colorsortfactory
 
 import android.app.Activity
 import android.content.SharedPreferences
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.view.View
 import jp.androidindielab.gameui.ControlColors
 import jp.androidindielab.gameui.fitGameScreen
@@ -17,6 +19,21 @@ internal val Activity.isPreview: Boolean
 
 internal fun Activity.readProgress(preferences: SharedPreferences = progressPreferences()): FactoryProgress =
     FactoryProgress(preferences.all, preview = isPreview)
+
+internal class KeyboardOutline(context: android.content.Context) {
+    private val inset = 2f * context.resources.displayMetrics.density
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = inset
+        color = 0xFF72F5FF.toInt()
+    }
+
+    fun draw(view: View, canvas: Canvas) {
+        if (view.isFocused && !view.isInTouchMode) {
+            canvas.drawRoundRect(inset, inset, view.width - inset, view.height - inset, inset, inset, line)
+        }
+    }
+}
 
 private val factoryControls = ControlColors(
     disabled = 0xFF8194A0.toInt(),
