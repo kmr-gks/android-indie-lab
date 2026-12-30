@@ -21,7 +21,7 @@ class FactoryActivity : Activity() {
     private lateinit var scroll: ScrollView
     private var launching = false
     private var resumedOnce = false
-    private var initialPosition = true
+    private var lastNext = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,23 +72,31 @@ class FactoryActivity : Activity() {
             )
         })
         val resume = if (savedInstanceState == null) readProgress().resumeStage() else null
-        val position = savedInstanceState?.takeIf { it.containsKey(SCROLL_Y) }?.getInt(SCROLL_Y)
-        initialPosition = position == null
-        beforeFirstDraw {
-            if (position == null) {
-                val next = if (isPreview) resume else readProgress().nextUncleared
-                if (next != null) revealStage(stages[next - 1])
-                initialPosition = false
-            } else {
-                scroll.scrollTo(0, position)
+        lastNext = savedInstanceState?.getInt(NEXT) ?: 0
+        if (savedInstanceState != null) {
+            beforeFirstDraw {
+                val anchor = stages[savedInstanceState.getInt(ANCHOR)]
+                val offset = savedInstanceState.getInt(OFFSET)
+                scroll.scrollTo(0, if (offset < 0) -offset - 1 else bounds(anchor).top + offset.coerceAtMost(anchor.height - 1))
+                if (savedInstanceState.getBoolean(VISIBLE_NEXT)) {
+                    stages.getOrNull(lastNext - 1)?.let(::revealStage)
+                }
             }
+        } else if (isPreview && resume != null) {
+            beforeFirstDraw { revealStage(stages[resume - 1]) }
         }
         resume?.let(::play)
     }
 
-    private fun revealStage(button: Button) {
+    private fun bounds(button: Button): Rect {
         val bounds = Rect(0, 0, button.width, button.height)
         scroll.offsetDescendantRectToMyCoords(button, bounds)
+        return bounds
+    }
+
+    private fun revealStage(button: Button) {
+        val bounds = bounds(button)
+        if (bounds.top < scroll.scrollY) scroll.scrollTo(0, bounds.top)
         val visibleBottom = scroll.scrollY + scroll.height - scroll.paddingBottom
         if (bounds.bottom > visibleBottom) scroll.scrollBy(0, bounds.bottom - visibleBottom)
     }
@@ -100,6 +108,11 @@ class FactoryActivity : Activity() {
         if (resumedOnce) launching = false
         resumedOnce = true
         val progress = readProgress()
+        val next = if (isPreview) 0 else progress.nextUncleared ?: 0
+        if (next != lastNext) {
+            lastNext = next
+            if (next > 0) beforeFirstDraw { revealStage(stages[next - 1]) }
+        }
         stages.forEachIndexed { index, button ->
             val stage = Stages.all[index]
             val number = stage.number
@@ -159,7 +172,18 @@ class FactoryActivity : Activity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        if (!initialPosition) outState.putInt(SCROLL_Y, scroll.scrollY)
+        if (::scroll.isInitialized && scroll.isLaidOut) {
+            val y = scroll.scrollY
+            val index = stages.indexOfFirst { bounds(it).bottom > y }.coerceAtLeast(0)
+            val top = bounds(stages[index]).top
+            outState.putInt(ANCHOR, index)
+            outState.putInt(OFFSET, if (index == 0 && y < top) -y - 1 else (y - top).coerceAtLeast(0))
+            outState.putInt(NEXT, lastNext)
+            stages.getOrNull(lastNext - 1)?.let {
+                val rect = bounds(it)
+                outState.putBoolean(VISIBLE_NEXT, rect.bottom > y && rect.top < y + scroll.height)
+            }
+        }
         super.onSaveInstanceState(outState)
     }
 
@@ -171,6 +195,9 @@ class FactoryActivity : Activity() {
 
     private companion object {
         const val PRIVACY_POLICY_URL = "https://kmr-gks.github.io/android-indie-lab/color-sort-factory/privacy/"
-        const val SCROLL_Y = "stage.scroll"
+        const val ANCHOR = "stage.anchor"
+        const val OFFSET = "stage.offset"
+        const val NEXT = "stage.next"
+        const val VISIBLE_NEXT = "stage.visibleNext"
     }
 }
