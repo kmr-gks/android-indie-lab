@@ -32,7 +32,7 @@ class StudySessionTest {
         assertEquals(0, second.answer)
         assertEquals(
             listOf(Attempt("qualification", "first", true, 123L), Attempt("qualification", "second", false, 123L)),
-            history.forQualification("qualification"),
+            history.attempts,
         )
     }
 
@@ -86,6 +86,16 @@ class StudySessionTest {
         assertTrue(history.attempts.isEmpty())
     }
 
+    @Test
+    fun countsPartialScoresWithoutCountingUnreadableAnswers() {
+        val scores = ScoreCounter()
+        scores.add(true, null)
+        scores.add(false, null)
+        scores.add(false, BlankResult.Scored(listOf(BlankAnswer(1, "a", "a"), BlankAnswer(2, null, "b"))))
+        scores.add(true, BlankResult.Unreadable)
+        assertEquals(HistorySummary(2, 4, 1), scores.summary())
+    }
+
     private fun newSession(question: Question = firstQuestion): StudySession =
         StudySession("qualification", question, history) { 123L }
 
@@ -97,8 +107,5 @@ class StudySessionTest {
             check(!failSave) { "Simulated save failure" }
             attempts.add(attempt)
         }
-
-        override fun forQualification(qualificationId: String): List<Attempt> =
-            attempts.filter { it.qualificationId == qualificationId }
     }
 }

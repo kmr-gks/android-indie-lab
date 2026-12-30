@@ -129,7 +129,6 @@ internal data class Attempt(
 
 internal interface History {
     fun save(attempt: Attempt)
-    fun forQualification(qualificationId: String): List<Attempt>
 }
 
 internal data class HistorySummary(
@@ -138,14 +137,15 @@ internal data class HistorySummary(
     val unreadableCount: Int,
 )
 
-internal fun List<Attempt>.summarizeScores(): HistorySummary {
-    var correct = 0L
-    var total = 0L
-    var unreadable = 0
-    for (attempt in this) {
-        when (val result = attempt.blankResult) {
+internal class ScoreCounter {
+    private var correct = 0L
+    private var total = 0L
+    private var unreadable = 0
+
+    fun add(isCorrect: Boolean, result: BlankResult?) {
+        when (result) {
             null -> {
-                if (attempt.isCorrect) correct++
+                if (isCorrect) correct++
                 total++
             }
             is BlankResult.Scored -> {
@@ -155,7 +155,8 @@ internal fun List<Attempt>.summarizeScores(): HistorySummary {
             BlankResult.Unreadable -> unreadable++
         }
     }
-    return HistorySummary(correct, total, unreadable)
+
+    fun summary() = HistorySummary(correct, total, unreadable)
 }
 
 internal class StudySession(

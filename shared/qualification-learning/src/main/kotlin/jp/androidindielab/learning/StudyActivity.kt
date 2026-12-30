@@ -380,8 +380,11 @@ class StudyActivity : Activity() {
 
     private fun showHistory(current: Qualification) {
         startPage("学習履歴", current.name)
-        val attempts = try {
-            history.forQualification(current.id)
+        val snapshot: HistorySnapshot
+        val first: List<HistoryRow>
+        try {
+            snapshot = history.summarize(current.id)
+            first = if (snapshot.count == 0) emptyList() else history.page(current.id, snapshot.newest)
         } catch (exception: SQLiteException) {
             Log.e("StudyActivity", "Could not load history", exception)
             text("履歴を読み込めませんでした。", top = 16)
@@ -389,39 +392,47 @@ class StudyActivity : Activity() {
             action("科目一覧へ", primary = false, onClick = ::openSubjects)
             return
         }
-        if (attempts.isEmpty()) {
+        if (snapshot.count == 0) {
             text("まだ回答がありません。", top = 16)
         } else {
-            val summary = attempts.summarizeScores()
-            text("${attempts.size}件の提出  ・  ${summary.correctCount} / ${summary.totalCount}設問正解", bold = true, top = 16)
+            val summary = snapshot.scores
+            text("${snapshot.count}件の提出  ・  ${summary.correctCount} / ${summary.totalCount}設問正解", bold = true, top = 16)
             if (summary.unreadableCount > 0) {
                 text("${summary.unreadableCount}件の成績を集計できませんでした。", color = MUTED)
             }
         }
         action("科目一覧へ", primary = false, onClick = ::openSubjects)
-        if (attempts.isEmpty()) return
+        if (snapshot.count == 0) return
 
         val questions = current.questions.associateBy { it.id }
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         add(rows, 0)
         val more = action("さらに表示", primary = false)
         var displayed = 0
-        fun appendNextPage() {
-            val end = displayed + minOf(HISTORY_PAGE_SIZE, attempts.size - displayed)
-            appendHistoryRows(rows, attempts.subList(displayed, end), questions)
-            displayed = end
-            more.visibility = if (displayed < attempts.size) View.VISIBLE else View.GONE
+        var through = snapshot.newest
+        fun append(batch: List<HistoryRow>) {
+            appendHistoryRows(rows, batch, questions)
+            displayed += batch.size
+            if (batch.isEmpty() || displayed >= snapshot.count) more.visibility = View.GONE
+            else through = batch.last().id - 1
         }
-        more.setOnClickListener { appendNextPage() }
-        appendNextPage()
+        append(first)
+        more.setOnClickListener {
+            try {
+                append(history.page(current.id, through))
+            } catch (exception: SQLiteException) {
+                Log.e("StudyActivity", "Could not load more history", exception)
+                Toast.makeText(this, "履歴を読み込めませんでした。もう一度お試しください。", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun appendHistoryRows(
         rows: LinearLayout,
-        attempts: List<Attempt>,
+        attempts: List<HistoryRow>,
         questions: Map<String, StudyQuestion>,
     ) {
-        attempts.forEach { attempt ->
+        attempts.forEach { (_, attempt) ->
             val date = DateUtils.formatDateTime(this, attempt.answeredAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
             val (label, color) = when (val result = attempt.blankResult) {
                 null -> if (attempt.isCorrect) "正解" to ACCENT else "不正解" to INCORRECT
@@ -543,7 +554,6 @@ class StudyActivity : Activity() {
 
     internal companion object {
         private const val TAP_DELAY_MS = 500L
-        private const val HISTORY_PAGE_SIZE = 50
         const val LAST_QUALIFICATION = "last_qualification"
         const val ACCENT = 0xFF10665B.toInt()
         const val INK = 0xFF1A2B28.toInt()

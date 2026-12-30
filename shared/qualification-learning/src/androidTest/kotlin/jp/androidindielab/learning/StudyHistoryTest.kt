@@ -128,7 +128,7 @@ class StudyHistoryTest {
         StudyHistory(context, freshName).withHistory { history ->
             val attempts = history.forQualification("water")
             assertEquals(listOf(fullAttempt, partialAttempt, fiveChoice), attempts)
-            assertEquals(HistorySummary(4, 5, 0), attempts.summarizeScores())
+            assertEquals(HistorySummary(4, 5, 0), history.summarize("water").scores)
         }
     }
 
@@ -162,7 +162,27 @@ class StudyHistoryTest {
                     listOf(blank, fiveChoice),
                 attempts,
             )
-            assertEquals(HistorySummary(1, 2, corrupt.size), attempts.summarizeScores())
+            assertEquals(HistorySummary(1, 2, corrupt.size), history.summarize("water").scores)
+        }
+    }
+
+    private fun StudyHistory.forQualification(id: String) = page(id, Long.MAX_VALUE).map { it.attempt }
+
+    @Test
+    fun pagesByIdAndKeepsOriginalScoresAcrossNewInserts() {
+        StudyHistory(context, freshName).withHistory { history ->
+            val expected = (1L..103L).map { Attempt("water", "five", it % 2 == 0L, it) }
+            expected.forEach(history::save)
+            val snapshot = history.summarize("water")
+            assertEquals(103, snapshot.count)
+            assertEquals(HistorySummary(51, 103, 0), snapshot.scores)
+            val first = history.page("water", snapshot.newest)
+            history.save(Attempt("water", "five", true, 104))
+            val second = history.page("water", first.last().id - 1)
+            val third = history.page("water", second.last().id - 1)
+            assertEquals(listOf(50, 50, 3), listOf(first.size, second.size, third.size))
+            assertEquals(expected.reversed(), (first + second + third).map { it.attempt })
+            assertEquals(snapshot, history.summarize("water", snapshot.newest))
         }
     }
 

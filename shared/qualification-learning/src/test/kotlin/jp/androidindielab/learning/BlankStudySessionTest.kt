@@ -156,8 +156,5 @@ class BlankStudySessionTest {
             check(!failSave) { "Simulated save failure" }
             attempts.add(attempt)
         }
-
-        override fun forQualification(qualificationId: String): List<Attempt> =
-            attempts.filter { it.qualificationId == qualificationId }
     }
 }

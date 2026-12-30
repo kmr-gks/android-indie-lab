@@ -50,26 +50,44 @@ internal open class StudyHistory(context: Context, databaseName: String = "study
         writableDatabase.insertOrThrow("attempts", null, values)
     }
 
-    override fun forQualification(qualificationId: String): List<Attempt> =
-        readableDatabase.query(
-            "attempts",
-            arrayOf("question_id", "is_correct", "answered_at", "blank_result"),
-            "qualification_id = ?",
-            arrayOf(qualificationId),
-            null,
-            null,
-            "id DESC",
+    fun summarize(qualificationId: String, through: Long = Long.MAX_VALUE): HistorySnapshot {
+        val scores = ScoreCounter()
+        var count = 0
+        var newest = 0L
+        readableDatabase.rawQuery(
+            "SELECT id, is_correct, blank_result FROM attempts WHERE qualification_id = ? AND id <= ? ORDER BY id DESC",
+            arrayOf(qualificationId, through.toString()),
         ).use { cursor ->
-            buildList {
-                while (cursor.moveToNext()) {
-                    val isCorrect = cursor.getInt(1) == 1
-                    val result = when (cursor.getType(3)) {
-                        Cursor.FIELD_TYPE_NULL -> null
-                        Cursor.FIELD_TYPE_STRING -> parseBlankResult(cursor.getString(3), isCorrect)
-                        else -> BlankResult.Unreadable
-                    }
-                    add(Attempt(qualificationId, cursor.getString(0), isCorrect, cursor.getLong(2), result))
-                }
+            while (cursor.moveToNext()) {
+                if (count == 0) newest = cursor.getLong(0)
+                count++
+                val correct = cursor.getInt(1) == 1
+                scores.add(correct, cursor.blankResult(correct))
             }
         }
+        return HistorySnapshot(newest, count, scores.summary())
+    }
+
+    fun page(qualificationId: String, through: Long): List<HistoryRow> = buildList {
+        readableDatabase.rawQuery(
+            """SELECT id, is_correct, blank_result, question_id, answered_at FROM attempts
+               WHERE qualification_id = ? AND id <= ? ORDER BY id DESC LIMIT 50""",
+            arrayOf(qualificationId, through.toString()),
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val correct = cursor.getInt(1) == 1
+                val attempt = Attempt(qualificationId, cursor.getString(3), correct, cursor.getLong(4), cursor.blankResult(correct))
+                add(HistoryRow(cursor.getLong(0), attempt))
+            }
+        }
+    }
+
+    private fun Cursor.blankResult(correct: Boolean) = when (getType(2)) {
+        Cursor.FIELD_TYPE_NULL -> null
+        Cursor.FIELD_TYPE_STRING -> parseBlankResult(getString(2), correct)
+        else -> BlankResult.Unreadable
+    }
 }
+
+internal data class HistorySnapshot(val newest: Long, val count: Int, val scores: HistorySummary)
+internal data class HistoryRow(val id: Long, val attempt: Attempt)
