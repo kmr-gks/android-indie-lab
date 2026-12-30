@@ -160,22 +160,12 @@ internal fun List<Attempt>.summarizeScores(): HistorySummary {
 
 internal class StudySession(
     private val qualificationId: String,
-    private val questions: List<Question>,
+    val question: Question,
     private val history: History,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    var index = 0
-        private set
     var answer: Int? = null
         private set
-
-    val total: Int get() = questions.size
-    val question: Question get() = questions[index]
-    val hasNext: Boolean get() = index + 1 < total
-
-    init {
-        require(questions.isNotEmpty())
-    }
 
     fun submit(choice: Int) {
         check(answer == null)
@@ -184,17 +174,7 @@ internal class StudySession(
         answer = choice
     }
 
-    fun next() {
-        check(answer != null && hasNext)
-        index++
-        answer = null
-    }
-
     fun restore(questionId: String, savedAnswer: Int?) {
-        val restoredIndex = questions.indexOfFirst { it.id == questionId }
-        if (restoredIndex >= 0) {
-            index = restoredIndex
-            answer = savedAnswer?.takeIf { it in question.choices.indices }
-        }
+        if (questionId == question.id) answer = savedAnswer?.takeIf { it in question.choices.indices }
     }
 }

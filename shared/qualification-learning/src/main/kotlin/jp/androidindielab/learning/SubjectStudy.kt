@@ -24,7 +24,7 @@ internal class SubjectStudy private constructor(
     }
 
     private fun openQuestion(): QuestionStudy = when (val question = questions[index]) {
-        is Question -> QuestionStudy.Choice(StudySession(qualificationId, listOf(question), history))
+        is Question -> QuestionStudy.Choice(StudySession(qualificationId, question, history))
         is BlankQuestion -> QuestionStudy.Blanks(question, BlankStudySession(qualificationId, question, history))
     }
 
