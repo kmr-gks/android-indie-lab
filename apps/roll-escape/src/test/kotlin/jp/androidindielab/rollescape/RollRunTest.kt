@@ -9,6 +9,24 @@ import kotlin.math.hypot
 class RollRunTest {
     private val base = Course(Point(2.0, 8.0), Point(11.0, 15.0), 10, 20)
 
+    @Test fun drawingUsesHalfTickWithoutChangingRunAndSnapsOnPause() {
+        val run = RollRun(courses[3])
+        val clock = FixedClock()
+        run.tilt(1.0, 0.0)
+        val x = run.x
+        val offset = run.shuttleOffset(0)
+        clock.advance(0L, run)
+        clock.advance(12_500_000L, run)
+        assertEquals(1, run.ticks)
+        assertEquals(((x + run.x) / 2).toFloat(), clock.drawX(run), 0f)
+        assertEquals(((offset + run.shuttleOffset(0)) / 2).toFloat(), clock.drawOffset(run, 0), 0f)
+        clock.pause()
+        clock.advance(1_000_000_000L, run)
+        assertEquals(run.x.toFloat(), clock.drawX(run), 0f)
+        assertEquals(run.shuttleOffset(0).toFloat(), clock.drawOffset(run, 0), 0f)
+        assertEquals(1, run.ticks)
+    }
+
     @Test fun strongImpactReflectsAndCannotCrossThinWallAtBoostedSpeed() {
         val events = mutableListOf<RollEvent>()
         val run = RollRun(base.copy(

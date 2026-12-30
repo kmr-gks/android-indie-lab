@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
+import android.os.Build
 import android.view.MotionEvent
 import android.view.View
 import kotlin.math.min
@@ -13,7 +15,12 @@ private const val CHECKPOINT_INTERIOR = 0xFF26213B.toInt()
 private const val GOAL_MINT = 0xFF83E3BC.toInt()
 
 @SuppressLint("ViewConstructor") // Created in code with the run and input callback.
-internal class RollBoard(context: Context, private val run: RollRun, private val advanceBeforeInput: () -> Unit) : View(context) {
+internal class RollBoard(
+    context: Context,
+    private val run: RollRun,
+    private val clock: FixedClock,
+    private val advanceBeforeInput: () -> Unit,
+) : View(context) {
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private val grid = Path().apply {
         for (x in 1 until BOARD_WIDTH.toInt()) {
@@ -31,7 +38,12 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
     private var anchorX = 0f
     private var anchorY = 0f
     private var activePointer = MotionEvent.INVALID_POINTER_ID
+    val hasPointer get() = activePointer != MotionEvent.INVALID_POINTER_ID
     var takesInput = true
+        set(value) {
+            field = value
+            updateGestureEdges()
+        }
     var showExit = false
 
     init {
@@ -40,9 +52,21 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
     }
 
     override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+        updateGestureEdges()
         scale = min(width / 12.5f, height / 17.3f)
         left = (width - BOARD_WIDTH.toFloat() * scale) / 2f
         top = (height - 17f * scale) / 2f + scale
+    }
+
+    private fun updateGestureEdges() {
+        if (Build.VERSION.SDK_INT < 29) return
+        val density = resources.displayMetrics.density
+        val edge = min(width / 2, (32 * density).toInt())
+        val span = min(height, (200 * density).toInt())
+        val y = (height - span) / 2
+        systemGestureExclusionRects = if (takesInput && span > 0 && edge > 0) {
+            listOf(Rect(0, y, edge, y + span), Rect(width - edge, y, width, y + span))
+        } else emptyList()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -76,7 +100,7 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
         for (i in course.walls.indices) drawWall(canvas, course.walls[i], 0f, 0f, moving = false)
         for (i in course.shuttles.indices) {
             val shuttle = course.shuttles[i]
-            val offset = run.shuttleOffset(i).toFloat()
+            val offset = clock.drawOffset(run, i)
             drawWall(canvas, shuttle.wall, if (shuttle.horizontal) offset else 0f,
                 if (shuttle.horizontal) 0f else offset, moving = true)
         }
@@ -87,8 +111,8 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
             drawSpring(canvas, spring, glide)
         }
 
-        val ballX = if (showExit) course.exit.x.toFloat() else run.x.toFloat()
-        val ballY = if (showExit) course.exit.y.toFloat() else run.y.toFloat()
+        val ballX = if (showExit) course.exit.x.toFloat() else clock.drawX(run)
+        val ballY = if (showExit) course.exit.y.toFloat() else clock.drawY(run)
         val radius = BALL_RADIUS.toFloat()
         if (run.respawnTicks == 0) {
             circle(canvas, ballX + 0.06f, ballY + 0.08f, radius + 0.03f, 0xFF100D1A.toInt())
@@ -276,14 +300,16 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
 
     @SuppressLint("ClickableViewAccessibility") // This continuous drag has no equivalent click action.
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!takesInput) return false
+        // Keep the touch target so another pointer can still reach a sibling button.
+        if (!takesInput) return true
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (!takePointer(event, event.actionIndex)) return false
+                takePointer(event, event.actionIndex)
                 advanceBeforeInput()
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
-                if (activePointer == MotionEvent.INVALID_POINTER_ID && takePointer(event, event.actionIndex)) {
+                if (activePointer == MotionEvent.INVALID_POINTER_ID) {
+                    takePointer(event, event.actionIndex)
                     advanceBeforeInput()
                 }
             }
@@ -303,11 +329,10 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
                 if (event.getPointerId(lifted) == activePointer) {
                     advanceBeforeInput()
                     if (takesInput) {
-                        for (index in 0 until event.pointerCount) {
-                            if (index != lifted && takePointer(event, index)) return true
-                        }
+                        takePointer(event, if (lifted == 0) 1 else 0)
+                    } else {
+                        releaseTilt()
                     }
-                    releaseTilt()
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> finishGesture()
@@ -315,19 +340,15 @@ internal class RollBoard(context: Context, private val run: RollRun, private val
         return true
     }
 
-    private fun takePointer(event: MotionEvent, index: Int): Boolean {
+    private fun takePointer(event: MotionEvent, index: Int) {
         val x = event.getX(index)
         val y = event.getY(index)
-        if (scale <= 0f || x < left || x > left + BOARD_WIDTH * scale ||
-            y < top || y > top + BOARD_HEIGHT * scale
-        ) return false
         parent.requestDisallowInterceptTouchEvent(true)
         activePointer = event.getPointerId(index)
         anchorX = x
         anchorY = y
         run.tilt(0.0, 0.0)
         invalidate()
-        return true
     }
 
     private fun finishGesture() {

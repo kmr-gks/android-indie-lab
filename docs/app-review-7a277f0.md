@@ -139,7 +139,7 @@ Codex は API 24 で、同じアプリを別タスクとして重ねて起動し
 
 ### 中
 
-**Roll1　ステージ20の壁に、見えない引っかかりがある【再現】**
+**Roll1　ステージ20の壁に、見えない引っかかりがある【再現】【修正済み】**
 
 スタートのすぐ右にある縦の壁に触れたまま下へ転がると、壁の途中で止まる。右下へ傾け続ける限り抜けられず、その間もタイムは進む。左か、ほぼ真下へ動かせば抜けるので、クリアはできる。下の扉を狙う普通の操作でほぼ必ず当たり、計算では平均約0.9秒を失う。壁の端の判定に、計算誤差の余裕がないことが原因。
 
@@ -148,14 +148,14 @@ Claude が両端末で確かめた。API 24 では、指を離して同じ右下
 - 場所：[RollRun.kt:315](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollRun.kt#L315)
 - 直し方：判定に1e-9の余裕を持たせる。処理を移植して計算した範囲では、停止がなくなり、ステージ1〜10の基準の記録は変わらなかった。同じ誤差のあるステージ14と15（順路の外）も直る。
 
-**Roll2　盤面の枠の外から始めたドラッグが効かず、ほかの指も効かなくなる【再現】**
+**Roll2　盤面の枠の外から始めたドラッグが効かず、ほかの指も効かなくなる【再現】【修正済み】**
 
 横画面では、盤面の左右に約54〜112 dpの余白がある。そこから指を動かしても反応せず、その指が触れている間は、別の指で盤面やボタンを触っても反応しない。
 
 - 場所：[RollBoard.kt:279](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollBoard.kt#L279)、[RollBoard.kt:282](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollBoard.kt#L282)
 - 直し方：`false` ではなく `true` を返す。余白からの操作も受け付けるなら、枠の中かどうかの判定も外す。
 
-**Roll3　アプリを離れている間に終了させられると、途中経過がないのに「再開」と出る【再現】**
+**Roll3　アプリを離れている間に終了させられると、途中経過がないのに「再開」と出る【再現】【修正済み】**
 
 「一時停止中」「再開」と表示されるが、ボールは開始位置に戻り、タイムは0.0秒になる。Codex が両端末のステージ1で確かめた。元のタイムは API 24 で7.0秒、API 37 で7.3秒だった。
 
@@ -164,19 +164,19 @@ Claude が両端末で確かめた。API 24 では、指を離して同じ右下
 
 ### 低
 
-- **Roll4　通知を開いても一時停止しない【再現】**　通知シェードや、分割画面で隣のアプリを操作している間もタイムが進む（分割画面は端末では未確認）。[RollActivity.kt:141](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L141)
-- **Roll5　分割画面や、文字と表示を最大にした画面で、主なボタンが隠れる【再現】**　「一時停止」「再開」「次のステージ」が、下のパネルをスクロールしないと見えない。[RollActivity.kt:395](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L395)　直し方：この行をスクロールの外に固定する。
-- **Roll6　「次のステージ」や「再開」を素早く2回押すと、一時停止になる【再現】**　2回目が、同じ位置に現れた「一時停止」に当たる。[RollActivity.kt:376](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L376)
-- **Roll7　ステージ28の動く壁のすき間が、ボールより0.01マスだけ狭い【再現】**　収まって見えるのに、挟まれてスタートに戻る。5秒ごとに一瞬だけ起きる。[AdvancedCourses.kt:148](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/AdvancedCourses.kt#L148)　直し方：壁の移動量を3.05に減らす。
-- **Roll8　遊んでいる途中で放置すると、画面が消えない**　[RollActivity.kt:317](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L317)　直し方：1〜2分触れていなければ一時停止する。　API 24 で、20秒触れなくても画面を点灯させ続ける指定が残ることを確かめた。実際に消灯しないことまでは比べていない。
-- **Roll9　最短タイムの保存に失敗しても知らせない**　空き容量がないときなどに、次の起動で記録と次の面の解放が消えていることがある。[RollActivity.kt:456](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L456)　クリアしたときに設定の読み込みに失敗した場合も、「次のステージ」には進めるが、一覧では未解放のままになる可能性がある（[RollActivity.kt:440](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L440)、[RollActivity.kt:453](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L453)）。
-- **Roll10　Android 7.0〜8.1 では、効果音が鳴っていないときの音量キーが着信音の音量を変える【再現】**　[RollActivity.kt:89](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L89)　直し方：`volumeControlStream` を1行で指定する。
-- **Roll11　盤面の端からのドラッグが、「戻る」のジェスチャーと重なることがある【再現】**　[RollBoard.kt:42](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollBoard.kt#L42)　API 37 で、枠の内側の左端から右へ引くと「戻る」と判定され、一時停止になった（2回中2回）。右端でも1回起きた。
-- **Roll12　小さい画面の縦向きでは、ボールの直径が約1.2 mmしかない【再現】**　[RollActivity.kt:339](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L339)
-- **Roll13　90 Hzや144 Hzの画面では、ボールの動きがわずかにがたつく**　タイムと判定には影響しない。[RollActivity.kt:73](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L73)
-- **Roll14　「長く引くと強く傾き、落下中も計時します。」という説明が分かりにくい【再現】**　関係のない2つの説明を1文につないでいる。23面で表示される。[strings.xml:36](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/res/values/strings.xml#L36)
-- **Roll15　壁に押し付けたまま転がす動きのテストがない**　Roll1を見つけられなかった理由。`apps/roll-escape/src/test/` の [CourseTest.kt:126](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/test/kotlin/jp/androidindielab/rollescape/CourseTest.kt#L126)　直し方：Roll1の修正と同じPRで足す。
-- **Roll16　横画面で「ステージ選択」を素早く2回押すと、別のステージが始まることがある【再現】**　2回目が、一覧の同じ位置にあるステージに当たる。確認した画面ではステージ23で、解放済みのときだけ起きる。API 24 で確認。[RollActivity.kt:380](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L380)　直し方：Roll6と一緒に、画面の切り替え直後のタップを無視する。
+- **Roll4　通知を開いても一時停止しない【再現】【修正済み】**　通知シェードや、分割画面で隣のアプリを操作している間もタイムが進む（分割画面は端末では未確認）。[RollActivity.kt:141](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L141)
+- **Roll5　分割画面や、文字と表示を最大にした画面で、主なボタンが隠れる【再現】【修正済み】**　「一時停止」「再開」「次のステージ」が、下のパネルをスクロールしないと見えない。[RollActivity.kt:395](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L395)　直し方：この行をスクロールの外に固定する。
+- **Roll6　「次のステージ」や「再開」を素早く2回押すと、一時停止になる【再現】【修正済み】**　2回目が、同じ位置に現れた「一時停止」に当たる。[RollActivity.kt:376](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L376)
+- **Roll7　ステージ28の動く壁のすき間が、ボールより0.01マスだけ狭い【再現】【修正済み】**　収まって見えるのに、挟まれてスタートに戻る。5秒ごとに一瞬だけ起きる。[AdvancedCourses.kt:148](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/AdvancedCourses.kt#L148)　直し方：壁の移動量を3.05に減らす。
+- **Roll8　遊んでいる途中で放置すると、画面が消えない【修正済み】**　[RollActivity.kt:317](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L317)　直し方：1〜2分触れていなければ一時停止する。　API 24 で、20秒触れなくても画面を点灯させ続ける指定が残ることを確かめた。実際に消灯しないことまでは比べていない。
+- **Roll9　最短タイムの保存に失敗しても知らせない【修正済み】**　空き容量がないときなどに、次の起動で記録と次の面の解放が消えていることがある。[RollActivity.kt:456](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L456)　クリアしたときに設定の読み込みに失敗した場合も、「次のステージ」には進めるが、一覧では未解放のままになる可能性がある（[RollActivity.kt:440](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L440)、[RollActivity.kt:453](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L453)）。
+- **Roll10　Android 7.0〜8.1 では、効果音が鳴っていないときの音量キーが着信音の音量を変える【再現】【修正済み】**　[RollActivity.kt:89](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L89)　直し方：`volumeControlStream` を1行で指定する。
+- **Roll11　盤面の端からのドラッグが、「戻る」のジェスチャーと重なることがある【再現】**　API 29 以上ではプレイ中に左右の中央を除外した。Android の上限は片側200dpで、それを超える部分では「戻る」と重なることがある。　[RollBoard.kt:42](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollBoard.kt#L42)　API 37 で、枠の内側の左端から右へ引くと「戻る」と判定され、一時停止になった（2回中2回）。右端でも1回起きた。
+- **Roll12　小さい画面の縦向きでは、ボールの直径が約1.2 mmしかない【再現】【修正済み】**　[RollActivity.kt:339](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L339)
+- **Roll13　90 Hzや144 Hzの画面では、ボールの動きがわずかにがたつく【修正済み】**　タイムと判定には影響しない。[RollActivity.kt:73](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L73)
+- **Roll14　「長く引くと強く傾き、落下中も計時します。」という説明が分かりにくい【再現】【修正済み】**　関係のない2つの説明を1文につないでいる。23面で表示される。[strings.xml:36](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/res/values/strings.xml#L36)
+- **Roll15　壁に押し付けたまま転がす動きのテストがない【修正済み】**　Roll1を見つけられなかった理由。`apps/roll-escape/src/test/` の [CourseTest.kt:126](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/test/kotlin/jp/androidindielab/rollescape/CourseTest.kt#L126)　直し方：Roll1の修正と同じPRで足す。
+- **Roll16　横画面で「ステージ選択」を素早く2回押すと、別のステージが始まることがある【再現】【修正済み】**　2回目が、一覧の同じ位置にあるステージに当たる。確認した画面ではステージ23で、解放済みのときだけ起きる。API 24 で確認。[RollActivity.kt:380](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L380)　直し方：Roll6と一緒に、画面の切り替え直後のタップを無視する。
 
 ---
 
@@ -408,7 +408,7 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 ### 低
 
 - **共通1　Android 7〜10 で、アプリの画面が二重に重なる【再現】**　CSF1と同じ原因で、電験、水質、資格2アプリ、折り本でも起きる見込み。途中の問題や入力が消えたように見えるが、記録は失われない。[RollActivity.kt:83-88](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/src/main/kotlin/jp/androidindielab/rollescape/RollActivity.kt#L83-L88) と同じ判定で直る。資格は `onDestroy` の `history.close()`、折り本は `session` が作られる前に終了しないよう、判定を置く位置に注意する。　API 24 の電験、水質、資格2アプリで再現した。折り本は未確認。　電験、水質、折り本は【修正済み】。
-- **共通2　Android 16 以降で、アプリを閉じるときの「戻る」の予告アニメーションが出ない【再現】**　折り本、Roll & Escape、資格2アプリ。閉じる動作は正しい。　確かめたのは公害防止管理者だけ。　折り本は【修正済み】。
+- **共通2　Android 16 以降で、アプリを閉じるときの「戻る」の予告アニメーションが出ない【再現】**　折り本、Roll & Escape、資格2アプリ。閉じる動作は正しい。　確かめたのは公害防止管理者だけ。　折り本、Roll & Escape は【修正済み】。
 - **共通3　折り本以外の6アプリに、Kotlin のライブラリ（Apache License 2.0）の表示がない**　利用者への害はないが、ライセンスの条件への形式的な対応が漏れている。
 - **共通4　実用アプリ5本は、端末をダークテーマにしても明るいまま【再現】**　未対応の機能で、不具合ではない。　確かめたのは電験とエネルギー管理士。読めない色はなかった。
 - **共通5　実用アプリ5本は、横向きのタブレットで1行が約77文字になり、読みにくい**　直し方：本文の幅に640〜720 dp程度の上限を付ける。

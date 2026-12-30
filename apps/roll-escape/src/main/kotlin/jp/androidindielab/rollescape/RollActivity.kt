@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
@@ -54,7 +55,85 @@ class RollActivity : Activity() {
     private val sounds = RollSounds()
     private var clock = FixedClock()
 
+    private var acceptButtonsAt = 0L
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pendingDraw: ButtonGuard? = null
+
+    private fun blockButtonsUntilDrawn() {
+        pendingDraw?.cancel()
+        acceptButtonsAt = Long.MAX_VALUE
+        val guard = ButtonGuard(window.decorView)
+        pendingDraw = guard
+        guard.start()
+    }
+
+    private inner class ButtonGuard(private val root: View) :
+        View.OnAttachStateChangeListener, ViewTreeObserver.OnDrawListener {
+        private var observer: ViewTreeObserver? = null
+        private var drawn = false
+        private val fallback = Runnable { finish(0L) }
+        private val armFallback = Runnable { mainHandler.postDelayed(fallback, 2_000L) }
+        private val afterDraw = Runnable { finish(300L) }
+
+        fun start() {
+            // Before API 26, a floating ViewTreeObserver loses draw listeners on attachment.
+            root.addOnAttachStateChangeListener(this)
+            if (root.isAttachedToWindow) onViewAttachedToWindow(root)
+            // Even a window that never attaches or draws must release the guard.
+            mainHandler.post(armFallback)
+        }
+
+        override fun onViewAttachedToWindow(view: View) {
+            observer = view.viewTreeObserver.also { it.addOnDrawListener(this) }
+        }
+
+        override fun onViewDetachedFromWindow(view: View) = finish(0L)
+
+        override fun onDraw() {
+            if (drawn) return
+            drawn = true
+            mainHandler.removeCallbacks(armFallback)
+            mainHandler.removeCallbacks(fallback)
+            // Remove the listener only after the draw traversal has finished.
+            mainHandler.post(afterDraw)
+        }
+
+        private fun finish(delay: Long) {
+            if (pendingDraw !== this) return
+            cancel()
+            acceptButtonsAt = android.os.SystemClock.uptimeMillis() + delay
+        }
+
+        fun cancel() {
+            root.removeOnAttachStateChangeListener(this)
+            observer?.let { if (it.isAlive) it.removeOnDrawListener(this) }
+            mainHandler.removeCallbacks(armFallback)
+            mainHandler.removeCallbacks(fallback)
+            mainHandler.removeCallbacks(afterDraw)
+            pendingDraw = null
+        }
+    }
+
+    override fun onDestroy() {
+        pendingDraw?.cancel()
+        super.onDestroy()
+    }
+
+    private var gameBack: android.window.OnBackInvokedCallback? = null
     private var screen = Screen.SELECT
+        set(value) {
+            field = value
+            blockButtonsUntilDrawn()
+            if (Build.VERSION.SDK_INT < 33) return
+            if (value == Screen.SELECT) {
+                gameBack?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+                gameBack = null
+            } else if (gameBack == null) {
+                val callback = android.window.OnBackInvokedCallback { backFromGame() }
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+                gameBack = callback
+            }
+        }
     private var index = 0
     private var started = false
     private var visible = false
@@ -67,10 +146,17 @@ class RollActivity : Activity() {
     private var selectionStage = -1
     private var selectionOffset = 0
     private var selectionFocus = -1
+    private var idleSince = 0L
     private val frame = Runnable {
         framePosted = false
         if (canAnimate()) {
-            clock.advance(System.nanoTime(), run)
+            val now = System.nanoTime()
+            if (board.hasPointer) idleSince = now
+            if (now - idleSince >= 60_000_000_000L) {
+                pauseGame()
+                return@Runnable
+            }
+            clock.advance(now, run)
             updateTimer()
             board.invalidate()
             scheduleFrame()
@@ -86,12 +172,10 @@ class RollActivity : Activity() {
             finish()
             return
         }
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         preferences = getSharedPreferences("roll.progress", MODE_PRIVATE)
         progress = RollProgress(readPreferences() ?: emptyMap<String, Any>(), resources.getBoolean(R.bool.roll_preview))
         soundEnabled = progress.soundEnabled
-        if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::backFromGame)
-        }
         selectionStage = savedInstanceState?.getInt("selectionStage", -1) ?: -1
         selectionOffset = savedInstanceState?.getInt("selectionOffset") ?: 0
         selectionFocus = savedInstanceState?.getInt("selectionFocus", -1) ?: -1
@@ -100,7 +184,18 @@ class RollActivity : Activity() {
             showSelection()
         } else {
             val restoredResult = savedInstanceState?.getInt("result") ?: 0
-            openStage(stage, if (restoredResult > 0) Screen.RESULT else Screen.PAUSED, restoredResult, retained)
+            val resumed = retained ?: if (savedInstanceState?.getBoolean("started") == true) {
+                RollRun.restore(stage, savedInstanceState.getDoubleArray("run"))?.let {
+                    // A finger cannot survive process death.
+                    it.tilt(0.0, 0.0)
+                    RetainedRun(stage, it, true, FixedClock())
+                }
+            } else null
+            when {
+                restoredResult > 0 -> openStage(stage, Screen.RESULT, restoredResult)
+                resumed != null && resumed.started -> openStage(stage, Screen.PAUSED, retained = resumed)
+                else -> openStage(stage)
+            }
         }
     }
 
@@ -128,6 +223,10 @@ class RollActivity : Activity() {
         if (screen != Screen.SELECT) {
             outState.putInt("stage", index)
             outState.putInt("result", resultTicks)
+            if (screen == Screen.PLAY || screen == Screen.PAUSED) {
+                outState.putBoolean("started", started)
+                outState.putDoubleArray("run", run.snapshot(index))
+            }
         }
         super.onSaveInstanceState(outState)
     }
@@ -136,6 +235,11 @@ class RollActivity : Activity() {
         super.onResume()
         visible = true
         if (soundEnabled) sounds.prepare()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) pauseGame()
     }
 
     override fun onPause() {
@@ -211,7 +315,12 @@ class RollActivity : Activity() {
             sound.contentDescription = getString(soundLabel())
         }
         content.addView(sound, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(12) })
-        content.addView(privacyPolicyButton(PRIVACY_POLICY_URL, SECONDARY), LinearLayout.LayoutParams(MATCH, WRAP))
+        val privacy = privacyPolicyButton(PRIVACY_POLICY_URL, SECONDARY)
+        content.addView(control(0) { privacy.callOnClick() }.apply {
+            text = privacy.text
+            setTextColor(SECONDARY)
+            background = privacy.background
+        }, LinearLayout.LayoutParams(MATCH, WRAP))
         selection = scrolling(content)
         val scroll = selection
         scroll.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
@@ -311,7 +420,8 @@ class RollActivity : Activity() {
         screen = initial
         run = retained?.run ?: RollRun(courses[index])
         run.onEvent = ::onRollEvent
-        board = RollBoard(this, run) {
+        board = RollBoard(this, run, clock) {
+            idleSince = System.nanoTime()
             if (!started && screen == Screen.PLAY) {
                 started = true
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -327,19 +437,62 @@ class RollActivity : Activity() {
             orientation = if (landscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             isBaselineAligned = false
         }
-        val panel = column().apply {
+        val heading = gameHeading(INK).apply { text = getString(R.string.stage_title, index + 1) }
+        val statusSlot = FrameLayout(this)
+        val stageTimer = gameLabel(17f, INK)
+        timer = stageTimer
+        val panel = column().apply { gravity = Gravity.CENTER_VERTICAL }
+        val details = scrolling(panel)
+        val actions = column()
+        val container = object : LinearLayout(this) {
+            init {
+                orientation = VERTICAL
+            }
+
+            override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+                // Reserve the buttons first. Only the text above them can scroll.
+                val available = MeasureSpec.getSize(heightSpec)
+                val innerWidth = MeasureSpec.getSize(widthSpec) - paddingLeft - paddingRight
+                val width = MeasureSpec.makeMeasureSpec(innerWidth.coerceAtLeast(0), MeasureSpec.EXACTLY)
+                val unlimited = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+                val padding = paddingTop + paddingBottom
+                val normal = if (landscape) available else available * 55 / 100
+                // RollBoard fits 17.3 vertical units. Reserve enough for a 10dp ball when possible.
+                val boardHeight = (10 * resources.displayMetrics.density * 17.3 / (2 * BALL_RADIUS)).toInt()
+                val limit = if (landscape) available else minOf(normal, available - boardHeight)
+                panel.measure(width, unlimited)
+                actions.measure(width, unlimited)
+                val natural = panel.measuredHeight + actions.measuredHeight + padding
+                val pinTimer = limit < normal && natural > limit
+                val timerParent = if (pinTimer) actions else panel
+                if (stageTimer.parent !== timerParent) {
+                    (stageTimer.parent as ViewGroup).removeView(stageTimer)
+                    timerParent.addView(stageTimer, if (pinTimer) 0 else 2)
+                    actions.measure(width, unlimited)
+                }
+                val fixed = actions.measuredHeight + padding
+                val minimum = fixed + heading.measuredHeight + statusSlot.measuredHeight
+                val cap = maxOf(limit, minimum).coerceAtMost(if (landscape) available else available * 3 / 4)
+                val remaining = (cap - fixed).coerceAtLeast(0)
+                details.measure(width,
+                    MeasureSpec.makeMeasureSpec(remaining, MeasureSpec.AT_MOST))
+                val total = if (landscape) cap else minOf(cap, fixed + details.measuredHeight)
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(total, MeasureSpec.EXACTLY))
+            }
+        }.apply {
             gravity = Gravity.CENTER_VERTICAL
+            addView(details, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            addView(actions, LinearLayout.LayoutParams(MATCH, WRAP))
             setPadding(if (landscape) dp(10) else 0, dp(4), 0, dp(4))
         }
         if (landscape) {
             content.addView(board, LinearLayout.LayoutParams(0, MATCH, 1.25f))
-            content.addView(scrolling(panel), LinearLayout.LayoutParams(0, MATCH, 1f))
+            content.addView(container, LinearLayout.LayoutParams(0, MATCH, 1f))
         } else {
             content.addView(board, LinearLayout.LayoutParams(MATCH, 0, 1f))
-            content.addView(scrolling(panel, shareHeight = true), LinearLayout.LayoutParams(MATCH, WRAP))
+            content.addView(container, LinearLayout.LayoutParams(MATCH, WRAP))
         }
-        panel.addView(gameHeading(INK).apply { text = getString(R.string.stage_title, index + 1) })
-        val statusSlot = FrameLayout(this)
+        panel.addView(heading)
         panel.addView(statusSlot, LinearLayout.LayoutParams(MATCH, WRAP))
         // Keep enough space for the result even when the status is hidden or says "paused".
         statusSlot.addView(gameLabel(19f, INK).apply {
@@ -350,7 +503,7 @@ class RollActivity : Activity() {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             statusSlot.addView(this, FrameLayout.LayoutParams(MATCH, MATCH))
         }
-        timer = gameLabel(17f, INK).also { panel.addView(it) }
+        panel.addView(stageTimer)
         best = gameLabel(15f, SECONDARY).also { panel.addView(it) }
         panel.addView(gameLabel(14f, SECONDARY).apply {
             text = getString(R.string.targets, run.course.goldSeconds, run.course.silverSeconds)
@@ -369,7 +522,7 @@ class RollActivity : Activity() {
             setPadding(0, dp(5), 0, dp(5))
         })
 
-        val primary = LinearLayout(this).also { panel.addView(it) }
+        val primary = LinearLayout(this).also { actions.addView(it) }
         // Measure the three actions in the same slot, even when a large font wraps one of them.
         val actionSlot = FrameLayout(this)
         primary.addView(actionSlot, actionParams())
@@ -377,33 +530,31 @@ class RollActivity : Activity() {
         resume = control(R.string.resume, ::resumeGame).also { actionSlot.addView(it, MATCH, WRAP) }
         next = control(R.string.next) { openStage(index + 1) }.also { actionSlot.addView(it, MATCH, WRAP) }
         primary.addView(control(R.string.retry) { openStage(index) }, actionParams())
-        panel.addView(control(R.string.select, ::showSelection), LinearLayout.LayoutParams(MATCH, WRAP))
+        val selectParent = if (resources.configuration.screenHeightDp < 300) panel else actions
+        selectParent.addView(control(R.string.select, ::showSelection), LinearLayout.LayoutParams(MATCH, WRAP))
         updateScreenState()
         fitGameScreen(content, getColor(R.color.roll_background))
     }
 
-    private fun scrolling(content: LinearLayout, shareHeight: Boolean = false): ScrollView =
-        object : ScrollView(this) {
-            init {
-                isFillViewport = true
-                addView(content, ViewGroup.LayoutParams(MATCH, WRAP))
-            }
-
-            override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-                // At large font sizes the panel scrolls while the full board stays visible.
-                val panelHeight = if (shareHeight && MeasureSpec.getMode(heightSpec) == MeasureSpec.AT_MOST) {
-                    MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(heightSpec) * 55 / 100, MeasureSpec.AT_MOST)
-                } else {
-                    heightSpec
-                }
-                super.onMeasure(widthSpec, panelHeight)
-            }
-        }
+    private fun scrolling(content: LinearLayout) = ScrollView(this).apply {
+        isFillViewport = true
+        addView(content, ViewGroup.LayoutParams(MATCH, WRAP))
+    }
 
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-    private fun control(label: Int, action: () -> Unit) = gameControl(label, controls, action).apply {
+    private fun control(label: Int, action: () -> Unit) = gameControl(label, controls) {
+        if (android.os.SystemClock.uptimeMillis() >= acceptButtonsAt) action()
+    }.apply {
         isAllCaps = false
+        if (label in listOf(R.string.pause, R.string.resume, R.string.retry, R.string.next, R.string.select)) {
+            val width = resources.configuration.screenWidthDp
+            val narrow = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val cell = if (narrow) (width - 20) / 4.5 - 10 else (width - 20) / 2.0 - 4
+            // Keep even the longest action within two lines on narrow split screens.
+            val fit = ((cell - 16) / 3.1).coerceIn(10.0, 21.0).toFloat() * resources.displayMetrics.density
+            if (textSize > fit) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fit)
+        }
         if (label != 0) contentDescription = getString(label)
     }
 
@@ -418,6 +569,7 @@ class RollActivity : Activity() {
     }
 
     private fun resumeGame() {
+        idleSince = System.nanoTime()
         screen = Screen.PLAY
         if (started) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         updateScreenState()
@@ -435,6 +587,14 @@ class RollActivity : Activity() {
             Screen.RESULT -> status.text = resultLabel(run.course.stars(resultTicks))
             else -> status.text = null
         }
+        if (status.visibility == View.VISIBLE) {
+            val message = status
+            message.post {
+                if (message.isShown) {
+                    message.requestRectangleOnScreen(android.graphics.Rect(0, 0, message.width, message.height), true)
+                }
+            }
+        }
         pause.visibility = if (screen == Screen.PLAY) View.VISIBLE else View.INVISIBLE
         resume.visibility = if (screen == Screen.PAUSED) View.VISIBLE else View.INVISIBLE
         next.visibility = if (screen == Screen.RESULT && index < courses.lastIndex) View.VISIBLE else View.INVISIBLE
@@ -449,18 +609,30 @@ class RollActivity : Activity() {
     private fun onRollEvent(event: RollEvent) {
         if (event == RollEvent.CLEAR) {
             resultTicks = run.ticks
-            // Activity instances can hold different snapshots of the same preferences.
-            readPreferences()?.let { saved ->
-                progress = RollProgress(saved, resources.getBoolean(R.bool.roll_preview))
-                if (progress.record(index, resultTicks)) {
-                    preferences.edit().putInt(RollProgress.recordKey(index), resultTicks).apply()
-                }
-            }
+            saveRecord()
             screen = Screen.RESULT
             stopFrames()
             updateScreenState()
         }
         if (soundEnabled) sounds.play(event)
+    }
+
+    @SuppressLint("ApplySharedPref") // The player needs to know whether the write succeeded.
+    private fun saveRecord() {
+        progress.record(index, resultTicks)
+        val saved = readPreferences()
+        if (saved != null) {
+            val latest = RollProgress(saved, resources.getBoolean(R.bool.roll_preview))
+            for (stage in courses.indices) progress.record(stage, latest.best(stage))
+            val bestTicks = progress.best(index)
+            if (latest.best(index) == bestTicks) return
+            try {
+                if (preferences.edit().putInt(RollProgress.recordKey(index), bestTicks).commit()) return
+            } catch (_: IllegalStateException) {
+                // Keep the in-memory unlock even if preferences become unavailable.
+            }
+        }
+        android.widget.Toast.makeText(this, R.string.save_failed, android.widget.Toast.LENGTH_SHORT).show()
     }
 
     private fun canAnimate() = visible && screen == Screen.PLAY && started
