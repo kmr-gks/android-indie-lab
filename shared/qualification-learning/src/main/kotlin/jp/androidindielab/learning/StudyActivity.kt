@@ -198,12 +198,15 @@ class StudyActivity : Activity() {
         text("科目を選ぶ", size = 20f, bold = true, top = 16)
         current.subjects.forEach { subject ->
             val questions = current.forSubject(subject.id)
-            action("${subject.name}　${questions.size}問") {
+            action("${subject.name}\n${questions.size}問") {
                 subjectId = subject.id
                 study = SubjectStudy(current.id, questions, history)
                 screen = Screen.QUESTION
                 render()
-            }.isEnabled = questions.isNotEmpty()
+            }.apply {
+                isEnabled = questions.isNotEmpty()
+                contentDescription = "${subject.name}、${questions.size}問"
+            }
         }
         action("学習履歴を見る", primary = false) {
             screen = Screen.HISTORY
