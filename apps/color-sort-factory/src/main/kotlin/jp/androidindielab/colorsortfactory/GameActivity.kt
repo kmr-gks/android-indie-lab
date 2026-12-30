@@ -35,6 +35,7 @@ class GameActivity : Activity() {
     private var rejectedTube: Int? = null
     private var nextShipment: Ball? = null
     private var saveFailed = false
+    private var acceptHintsAt = 0L
     private var showingResult = false
     private val executor = Executors.newSingleThreadExecutor()
     private var request: Future<*>? = null
@@ -162,6 +163,7 @@ class GameActivity : Activity() {
                 saveProgress()
                 addBoard()
                 render()
+                acceptHintsAt = android.os.SystemClock.uptimeMillis() + android.view.ViewConfiguration.getDoubleTapTimeout()
             }
         }
         listOf(undo, reset, hintButton, next).forEach { button ->
@@ -300,6 +302,7 @@ class GameActivity : Activity() {
     }
 
     private fun requestHint() {
+        if (android.os.SystemClock.uptimeMillis() < acceptHintsAt) return
         if (game.cleared || board.moving || request != null) return
         clearFeedback()
         game.clearSelection()
