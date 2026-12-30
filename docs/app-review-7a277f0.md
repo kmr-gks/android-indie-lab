@@ -418,12 +418,12 @@ Codex の評価は「高」、Claude は「低」。強制終了を再現でき�
 - **共通9　`.gitignore` に `.DS_Store` がない**　また、Git に入っていない `gradle/gradle-daemon-jvm.properties` を誤ってコミットすると、7アプリすべての新しい版が公開される。[.gitignore:1](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/.gitignore#L1)
 - **共通10　公開サイトをスマートフォンで大きく拡大すると、紹介文の端が切れる**　標準の拡大率では起きない。[styles.css:75](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/site/styles.css#L75)
 - **共通11　文書に古い記述や誤りが残っている**
-  - 公害防止とエネ管の提出メモに、初回公開前の確認項目が残っている（[submission.md:124](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L124) など）。
-  - 同じ2つの提出メモの「端末での表示名」が、実際にアイコンの下に出る「公害防止水質」「エネ管演習」と違う（[submission.md:99](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L99)、[submission.md:101](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/energy-manager/google-play/submission.md#L101)）。
+  - 公害防止とエネ管の提出メモに、初回公開前の確認項目が残っている（[submission.md:124](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L124) など）【修正済み】。
+  - 同じ2つの提出メモの「端末での表示名」が、実際にアイコンの下に出る「公害防止水質」「エネ管演習」と違う（[submission.md:99](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/pollution-study/google-play/submission.md#L99)、[submission.md:101](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/energy-manager/google-play/submission.md#L101)）【修正済み】。
   - Roll & Escape の提出メモに、まだない v0.1.16 が「次に提出する版」と書かれている（[submission.md:107](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/apps/roll-escape/google-play/submission.md#L107)）。
   - 水質計算の薬品の資料確認は済んでいるのに、計画書では公開前の作業のまま（[android_app_development_project_master_plan.md:168](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/android_app_development_project_master_plan.md#L168)）【修正済み】。
   - 折り本の試し刷りの結果が、計画書、README、設計書、提出メモの4か所に反映されていない（[android_app_development_project_master_plan.md:132](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/android_app_development_project_master_plan.md#L132) など）。どこまで試したかを確かめてから直す。
-  - 空欄問題の設計書が、実装前の説明のまま（[blank-question-design.md:11](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/docs/qualification-learning/blank-question-design.md#L11)）。
+  - 空欄問題の設計書が、実装前の説明のまま（[blank-question-design.md:11](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/docs/qualification-learning/blank-question-design.md#L11)）【修正済み】。
 - **共通12　PRに追加で push したとき、テストとビルドが自動で動かない**　今は手元で確かめる決まりにしている。[pr-checks.yml:5](https://github.com/kmr-gks/android-indie-lab/blob/7a277f0/.github/workflows/pr-checks.yml#L5)　直し方：更新時の自動実行を検討する。
 
 ---
