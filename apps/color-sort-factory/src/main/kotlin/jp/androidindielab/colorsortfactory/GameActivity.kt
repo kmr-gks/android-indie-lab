@@ -14,6 +14,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ScrollView
 import jp.androidindielab.gameui.dp
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -85,6 +86,8 @@ class GameActivity : Activity() {
         val titleSize = title.textSize
         val actionSize = undo.textSize
         val sideWidth = landscapeControlsWidth(select)
+        var viewport = 0
+        val feedbackSize = status.textSize
         val content = object : LinearLayout(this) {
             init { orientation = VERTICAL }
 
@@ -99,8 +102,35 @@ class GameActivity : Activity() {
                 hintButton.fitLabel(actionSize, action, getText(R.string.hint))
                 next.fitLabel(actionSize, action, getText(R.string.next_stage))
                 select.fitLabel(selectSize, side, select.text)
-                title.fitLabel(titleSize, side, getString(R.string.stage_title, 60))
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                val playWidth = if (landscape) available - side - dp(6) else available
+                val columns = (playWidth / ceil(48 * resources.displayMetrics.density).toInt()).coerceAtLeast(1)
+                val rows = (game.tubeCount + columns - 1) / columns
+                val lanes = listOf(shipping, conveyor).filter { it.visibility == VISIBLE }
+                    .sumOf { it.layoutParams.height + (it.layoutParams as LayoutParams).topMargin }
+                val playHeight = lanes + rows * ceil(48 * resources.displayMetrics.density).toInt()
+                val compact = viewport < dp(460)
+                val size = if (compact) minOf(feedbackSize, dp(15).toFloat()) else feedbackSize
+                for (index in 0 until feedback.childCount) {
+                    (feedback.getChildAt(index) as TextView).setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+                }
+                fun heightOf(view: View, width: Int): Int {
+                    view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+                    return view.measuredHeight
+                }
+                val controlWidth = if (landscape) side else available
+                val actions = heightOf(controls, controlWidth) + heightOf(feedback, controlWidth)
+                val minimum = if (landscape) maxOf(playHeight, actions + heightOf(select, side) + dp(38))
+                    else playHeight + actions + dp(48)
+                val hide = instructions.text.isNotEmpty() &&
+                    viewport < (if (landscape) playHeight else minimum) + heightOf(instructions, playWidth) + dp(16)
+                instructions.visibility = if (hide || instructions.text.isEmpty()) GONE else VISIBLE
+                val heading = getString(if (hide) R.string.stage_help else R.string.stage_title, game.stage.number)
+                if (title.text != heading) title.text = heading
+                title.isClickable = hide
+                title.isFocusable = hide
+                title.fitLabel(titleSize, side, heading)
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxOf(viewport, minimum), MeasureSpec.EXACTLY))
             }
         }
         if (landscape) {
@@ -128,7 +158,21 @@ class GameActivity : Activity() {
             content.addView(controls, LinearLayout.LayoutParams(-1, -2))
         }
         addBoard()
-        fitFactoryScreen(content)
+        title.setOnClickListener {
+            if (dialog == null && instructions.visibility == View.GONE && instructions.text.isNotEmpty()) {
+                dialog = AlertDialog.Builder(this).setMessage(instructions.text)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .setOnDismissListener { if (dialog === it) dialog = null }.show()
+            }
+        }
+        fitFactoryScreen(object : ScrollView(this) {
+            init { addView(content, LayoutParams(-1, -2)) }
+
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                viewport = MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        })
         render()
     }
 
@@ -303,7 +347,7 @@ class GameActivity : Activity() {
             else -> null
         }
         instructions.visibility = if (intro == null) View.GONE else View.VISIBLE
-        if (intro != null) instructions.setText(intro)
+        instructions.text = if (intro == null) "" else getText(intro)
         shipping.visibility = if (game.stage.shipping.isEmpty()) View.GONE else View.VISIBLE
         conveyor.visibility = if (game.stage.conveyor.isEmpty()) View.GONE else View.VISIBLE
     }
