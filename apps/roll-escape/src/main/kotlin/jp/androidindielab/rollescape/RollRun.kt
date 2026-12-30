@@ -50,6 +50,59 @@ internal class RollRun(val course: Course, var onEvent: ((RollEvent) -> Unit)? =
     private val springArmed = BooleanArray(course.springs.size) { true }
     private val shuttleOffsets = DoubleArray(course.shuttles.size) { course.shuttles[it].offset(0.0) }
 
+    // A single primitive array keeps the Bundle independent of class names and makes truncation detectable.
+    fun snapshot(stage: Int): DoubleArray = doubleArrayOf(
+        stage.toDouble(), x, y, velocityX, velocityY, tiltX, tiltY, ticks.toDouble(),
+        respawnTicks.toDouble(), falls.toDouble(), lastSpring.toDouble(), springTick.toDouble(),
+        springGlideTicks.toDouble(), lastImpact.toDouble(),
+    ) + DoubleArray(springArmed.size) { if (springArmed[it]) 1.0 else 0.0 }
+
+    companion object {
+        fun restore(stage: Int, state: DoubleArray?): RollRun? {
+            val course = courses.getOrNull(stage) ?: return null
+            if (state == null || state.size != 14 + course.springs.size || state.any { !it.isFinite() }) return null
+            if (state[0] != stage.toDouble() || state[1] !in BALL_RADIUS..BOARD_WIDTH - BALL_RADIUS ||
+                state[2] !in BALL_RADIUS..BOARD_HEIGHT - BALL_RADIUS ||
+                abs(state[3]) > MAX_SPEED || abs(state[4]) > MAX_SPEED ||
+                hypot(state[5], state[6]) > 1.0 + CONTACT_EPSILON
+            ) return null
+            for (i in 7..13) if (state[i].toInt().toDouble() != state[i]) return null
+            return RollRun(course).apply {
+                x = state[1]
+                y = state[2]
+                velocityX = state[3]
+                velocityY = state[4]
+                tiltX = state[5]
+                tiltY = state[6]
+                ticks = state[7].toInt()
+                respawnTicks = state[8].toInt()
+                falls = state[9].toInt()
+                lastSpring = state[10].toInt()
+                springTick = state[11].toInt()
+                springGlideTicks = state[12].toInt()
+                lastImpact = state[13].toInt()
+                if (ticks !in 0..Int.MAX_VALUE - TICKS_PER_SECOND ||
+                    respawnTicks !in 0..RESPAWN_TICKS || falls !in 0..ticks ||
+                    lastSpring !in -1..course.springs.lastIndex ||
+                    (if (lastSpring == -1) springTick != -TICKS_PER_SECOND else springTick !in 1..ticks) ||
+                    springGlideTicks !in 0..SPRING_GLIDE_TICKS ||
+                    (springGlideTicks > 0 && (respawnTicks > 0 || ticks - springTick != SPRING_GLIDE_TICKS - springGlideTicks)) ||
+                    (lastImpact != -TICKS_PER_SECOND && lastImpact !in 1..ticks)
+                ) return null
+                if (respawnTicks > 0 && (falls == 0 || x != course.start.x || y != course.start.y ||
+                        velocityX != 0.0 || velocityY != 0.0)) return null
+                for (i in springArmed.indices) {
+                    springArmed[i] = when (state[14 + i]) {
+                        0.0 -> false
+                        1.0 -> true
+                        else -> return null
+                    }
+                }
+                for (i in shuttleOffsets.indices) shuttleOffsets[i] = course.shuttles[i].offset(ticks * STEP_SECONDS)
+            }
+        }
+    }
+
     fun tilt(horizontal: Double, vertical: Double) {
         if (!horizontal.isFinite() || !vertical.isFinite()) {
             tiltX = 0.0

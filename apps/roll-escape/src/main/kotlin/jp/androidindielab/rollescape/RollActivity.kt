@@ -101,7 +101,18 @@ class RollActivity : Activity() {
             showSelection()
         } else {
             val restoredResult = savedInstanceState?.getInt("result") ?: 0
-            openStage(stage, if (restoredResult > 0) Screen.RESULT else Screen.PAUSED, restoredResult, retained)
+            val resumed = retained ?: if (savedInstanceState?.getBoolean("started") == true) {
+                RollRun.restore(stage, savedInstanceState.getDoubleArray("run"))?.let {
+                    // A finger cannot survive process death.
+                    it.tilt(0.0, 0.0)
+                    RetainedRun(stage, it, true, FixedClock())
+                }
+            } else null
+            when {
+                restoredResult > 0 -> openStage(stage, Screen.RESULT, restoredResult)
+                resumed != null && resumed.started -> openStage(stage, Screen.PAUSED, retained = resumed)
+                else -> openStage(stage)
+            }
         }
     }
 
@@ -129,6 +140,10 @@ class RollActivity : Activity() {
         if (screen != Screen.SELECT) {
             outState.putInt("stage", index)
             outState.putInt("result", resultTicks)
+            if (screen == Screen.PLAY || screen == Screen.PAUSED) {
+                outState.putBoolean("started", started)
+                outState.putDoubleArray("run", run.snapshot(index))
+            }
         }
         super.onSaveInstanceState(outState)
     }
