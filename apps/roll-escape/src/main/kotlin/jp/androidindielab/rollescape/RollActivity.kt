@@ -402,7 +402,10 @@ class RollActivity : Activity() {
             orientation = if (landscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             isBaselineAligned = false
         }
-        val compact = !landscape && resources.configuration.screenWidthDp < 411
+        val heading = gameHeading(INK).apply { text = getString(R.string.stage_title, index + 1) }
+        val statusSlot = FrameLayout(this)
+        val stageTimer = gameLabel(17f, INK)
+        timer = stageTimer
         val panel = column().apply { gravity = Gravity.CENTER_VERTICAL }
         val details = scrolling(panel)
         val actions = column()
@@ -414,18 +417,29 @@ class RollActivity : Activity() {
             override fun onMeasure(widthSpec: Int, heightSpec: Int) {
                 // Reserve the buttons first. Only the text above them can scroll.
                 val available = MeasureSpec.getSize(heightSpec)
-                val limit = when {
-                    landscape -> available
-                    compact -> available * 36 / 100
-                    else -> available * 55 / 100
-                }
                 val innerWidth = MeasureSpec.getSize(widthSpec) - paddingLeft - paddingRight
-                actions.measure(MeasureSpec.makeMeasureSpec(innerWidth.coerceAtLeast(0), MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-                val fixed = actions.measuredHeight + paddingTop + paddingBottom
-                val cap = maxOf(limit, fixed + dp(40)).coerceAtMost(if (landscape) available else available * 3 / 4)
+                val width = MeasureSpec.makeMeasureSpec(innerWidth.coerceAtLeast(0), MeasureSpec.EXACTLY)
+                val unlimited = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+                val padding = paddingTop + paddingBottom
+                val normal = if (landscape) available else available * 55 / 100
+                // RollBoard fits 17.3 vertical units. Reserve enough for a 10dp ball when possible.
+                val boardHeight = (10 * resources.displayMetrics.density * 17.3 / (2 * BALL_RADIUS)).toInt()
+                val limit = if (landscape) available else minOf(normal, available - boardHeight)
+                panel.measure(width, unlimited)
+                actions.measure(width, unlimited)
+                val natural = panel.measuredHeight + actions.measuredHeight + padding
+                val pinTimer = limit < normal && natural > limit
+                val timerParent = if (pinTimer) actions else panel
+                if (stageTimer.parent !== timerParent) {
+                    (stageTimer.parent as ViewGroup).removeView(stageTimer)
+                    timerParent.addView(stageTimer, if (pinTimer) 0 else 2)
+                    actions.measure(width, unlimited)
+                }
+                val fixed = actions.measuredHeight + padding
+                val minimum = fixed + heading.measuredHeight + statusSlot.measuredHeight
+                val cap = maxOf(limit, minimum).coerceAtMost(if (landscape) available else available * 3 / 4)
                 val remaining = (cap - fixed).coerceAtLeast(0)
-                details.measure(MeasureSpec.makeMeasureSpec(innerWidth.coerceAtLeast(0), MeasureSpec.EXACTLY),
+                details.measure(width,
                     MeasureSpec.makeMeasureSpec(remaining, MeasureSpec.AT_MOST))
                 val total = if (landscape) cap else minOf(cap, fixed + details.measuredHeight)
                 super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(total, MeasureSpec.EXACTLY))
@@ -443,8 +457,7 @@ class RollActivity : Activity() {
             content.addView(board, LinearLayout.LayoutParams(MATCH, 0, 1f))
             content.addView(container, LinearLayout.LayoutParams(MATCH, WRAP))
         }
-        panel.addView(gameHeading(INK).apply { text = getString(R.string.stage_title, index + 1) })
-        val statusSlot = FrameLayout(this)
+        panel.addView(heading)
         panel.addView(statusSlot, LinearLayout.LayoutParams(MATCH, WRAP))
         // Keep enough space for the result even when the status is hidden or says "paused".
         statusSlot.addView(gameLabel(19f, INK).apply {
@@ -455,9 +468,7 @@ class RollActivity : Activity() {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             statusSlot.addView(this, FrameLayout.LayoutParams(MATCH, MATCH))
         }
-        timer = gameLabel(17f, INK).also {
-            if (compact) actions.addView(it) else panel.addView(it)
-        }
+        panel.addView(stageTimer)
         best = gameLabel(15f, SECONDARY).also { panel.addView(it) }
         panel.addView(gameLabel(14f, SECONDARY).apply {
             text = getString(R.string.targets, run.course.goldSeconds, run.course.silverSeconds)
