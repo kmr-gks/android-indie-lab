@@ -138,6 +138,11 @@ class RollActivity : Activity() {
         if (soundEnabled) sounds.prepare()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) pauseGame()
+    }
+
     override fun onPause() {
         visible = false
         if (screen == Screen.PLAY) pauseGame()
