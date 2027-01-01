@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>最新版のダウンロード | android-indie-lab</title>
-  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/favicon.png" sizes="48x48" type="image/png">
+  <link rel="icon" href="../assets/favicon.svg" sizes="any" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" sizes="180x180">
   <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
@@ -17,11 +19,10 @@
       </a>
     </div>
   </header>
-  <main class="shell">
-    <h1>最新版のダウンロード</h1>
-    <p id="status" role="status"></p>
-    <noscript>JavaScript が無効です。下の一覧からファイルを選んでください。</noscript>
-    <p>ダウンロードが始まらない場合は、<a href="https://github.com/kmr-gks/android-indie-lab/releases/tag/latest-apk">GitHub の最新版一覧</a>からファイルを選んでください。</p>
+  <main class="shell policy">
+    <h1><span class="name-part">最新版の</span><wbr><span class="name-part">ダウンロード</span></h1>
+    <p id="status" role="status"><noscript>JavaScript が無効のため、自動でダウンロードできません。</noscript></p>
+    <p><span class="download-fallback">ダウンロードが始まらない場合は、</span><a href="https://github.com/kmr-gks/android-indie-lab/releases/tag/latest-apk">GitHub の最新版一覧</a>からファイルを選んでください。</p>
   </main>
   <script>
     const statusText = document.getElementById('status');

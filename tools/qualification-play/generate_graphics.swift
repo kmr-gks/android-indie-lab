@@ -113,8 +113,10 @@ for app in apps {
             context.setFillColor(color(app.privacy))
             context.fill(bounds)
             drawIcon(icon, in: context, rect: CGRect(x: 72, y: 193, width: 244, height: 244))
-            drawLabel("Privacy Policy", in: context, font: "HelveticaNeue", size: 84,
-                      foreground: foreground, x: 360, centerY: bounds.midY)
+            drawLabel(app.title + " 問題演習", in: context, font: "HiraginoSans-W6", size: 53,
+                      foreground: foreground, x: 360, centerY: bounds.midY + 57)
+            drawLabel("プライバシーポリシー", in: context, font: "HiraginoSans-W6", size: 72,
+                      foreground: foreground, x: 360, centerY: bounds.midY - 49)
         }
         try writeWebP(temporary.appendingPathComponent("share.png"), "\(app.module)-share.webp")
         try writeWebP(temporary.appendingPathComponent("privacy.png"), "\(app.module)-privacy-share.webp")
