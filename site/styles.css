@@ -80,7 +80,6 @@ h2 {
   letter-spacing: -0.038em;
   line-height: 1.19;
   line-break: strict;
-  text-wrap: balance;
 }
 
 h1 {
@@ -93,15 +92,10 @@ h2 {
   font-size: clamp(1.75rem, 4.3vw, 3.5rem);
 }
 
-h1,
-h2,
-.home-intro p,
-.showcase-copy p,
-.lead,
-.feature-copy p,
-.app-notes p,
-.footer p {
-  word-break: keep-all;
+.name-part,
+.phrase {
+  display: inline-block;
+  max-width: 100%;
   overflow-wrap: break-word;
   overflow-wrap: anywhere;
 }
@@ -191,17 +185,19 @@ a:focus-visible {
   color: var(--muted);
   font-size: 1rem;
   font-size: clamp(1rem, 1.65vw, 1.25rem);
-  text-wrap: balance;
 }
 
-.home-intro p {
-  text-wrap: wrap;
-}
-
-/* keep-all still permits breaks after middle dots and hyphens. */
-.subjects,
-.feature-copy abbr {
-  white-space: nowrap;
+/* Safari before 26 adds lines when balancing inline blocks. Support for pretty arrived with the fix. */
+@supports (text-wrap: pretty) or (-moz-appearance: none) {
+  h1,
+  h2,
+  .home-intro p,
+  .lead,
+  .showcase-copy p,
+  .feature-copy p,
+  .notice {
+    text-wrap: balance;
+  }
 }
 
 .showcase,
@@ -425,7 +421,6 @@ a:focus-visible {
 
 .notice {
   color: var(--muted);
-  text-wrap: balance;
 }
 
 .feature {
@@ -593,6 +588,12 @@ main.policy > p:last-child > a:only-child {
       max-width: 23rem;
     }
 
+    /* Eight full-width characters at 3rem need 23.088rem with the heading tracking. */
+    .feature h2 .phrase {
+      width: max-content;
+      max-width: calc(100% + 0.04em);
+    }
+
     .feature .device {
       margin: 0;
       justify-self: start;
@@ -607,14 +608,6 @@ main.policy > p:last-child > a:only-child {
     .feature:nth-of-type(even) .device {
       justify-self: end;
     }
-  }
-}
-
-@media (min-width: 64rem) {
-  /* Allow for the tracking of the eight characters before the final break. */
-  .formula-heading {
-    margin-right: -0.04em;
-    text-wrap: wrap;
   }
 }
 
