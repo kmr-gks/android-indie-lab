@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>最新版のダウンロード | android-indie-lab</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <a class="brand" href="../">
+        <img src="../assets/logo.svg" width="28" height="28" alt="">
+        <span>android-indie-lab</span>
+      </a>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>最新版のダウンロード</h1>
+    <p id="status" role="status"></p>
+    <noscript>JavaScript が無効です。下の一覧からファイルを選んでください。</noscript>
+    <p>ダウンロードが始まらない場合は、<a href="https://github.com/kmr-gks/android-indie-lab/releases/tag/latest-apk">GitHub の最新版一覧</a>からファイルを選んでください。</p>
+  </main>
+  <script>
+    const statusText = document.getElementById('status');
+    const downloadBase = 'https://github.com/kmr-gks/android-indie-lab/releases/download/latest-apk/';
+
+    function newestAsset(assets, module, preview, extension) {
+      const suffix = preview ? '-preview' : '(?:-play)?';
+      const pattern = new RegExp(`^${module}-(\\d+)\\.(\\d+)\\.(\\d+)${suffix}\\.${extension}$`);
+      let newest;
+      let version = [-1, -1, -1];
+      for (const asset of assets) {
+        if (asset.state !== 'uploaded') continue;
+        const match = pattern.exec(asset.name);
+        if (!match) continue;
+        const candidate = match.slice(1).map(Number);
+        const order = candidate[0] - version[0] ||
+          candidate[1] - version[1] || candidate[2] - version[2];
+        if (order > 0) {
+          newest = asset;
+          version = candidate;
+        }
+      }
+      return newest;
+    }
+
+    async function download() {
+      const params = new URLSearchParams(location.search);
+      const file = params.get('file') || '';
+      const match = /^([a-z][a-z0-9]*(?:-[a-z0-9]+)*?)(-preview)?\.(apk|aab)$/.exec(file);
+      if ([...params].length !== 1 || !match || (match[2] && match[3] !== 'apk')) {
+        statusText.textContent = 'ファイルの指定が正しくありません。';
+        return;
+      }
+      statusText.textContent = '最新版を確認しています。';
+      try {
+        const response = await fetch('https://api.github.com/repos/kmr-gks/android-indie-lab/releases/tags/latest-apk', { cache: 'no-store' });
+        if (response.status === 403 || response.status === 429) {
+          statusText.textContent = 'GitHub のアクセス制限により最新版を確認できません。';
+          return;
+        }
+        if (!response.ok) throw new Error();
+        const release = await response.json();
+        const asset = newestAsset(release.assets, match[1], match[2], match[3]);
+        if (!asset || asset.browser_download_url !== downloadBase + asset.name) {
+          statusText.textContent = '該当するファイルが見つかりません。';
+          return;
+        }
+        statusText.textContent = 'ダウンロードを開始します。';
+        location.replace(asset.browser_download_url);
+      } catch {
+        statusText.textContent = 'GitHub から最新版を取得できませんでした。';
+      }
+    }
+
+    download();
+  </script>
+</body>
+</html>
