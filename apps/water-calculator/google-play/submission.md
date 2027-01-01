@@ -65,7 +65,7 @@ https://www.pref.saitama.lg.jp/documents/15289/todokedenotebiki04fukaryosokutei.
 | アプリへのアクセス | 制限なし |
 | 広告 | 広告を含まない |
 | コンテンツのレーティング | IARC 質問票に回答 |
-| 対象年齢 | 未決定。案は18歳以上。 |
+| 対象年齢 | 18歳以上のみ |
 | データセーフティ | 収集なし・共有なし |
 | 行政アプリ | いいえ |
 
@@ -110,9 +110,7 @@ preview 版の表示名は通常版と同じで、アプリ ID の末尾に `.pr
 
 ### 公開状況
 
-2026年12月27日時点で Google Play に公開ページはない。
-
-次に提出する版は v0.1.14。
+2027年1月1日に v0.1.14 を Google Play の審査に提出した。同日時点で審査中で、まだ公開されていない。
 
 ### 申告の根拠
 
@@ -125,13 +123,13 @@ preview 版の表示名は通常版と同じで、アプリ ID の末尾に `.pr
 | アプリへのアクセス | 制限なし。アカウント、ログイン、課金なしで全8種類の計算を使える。[アプリの審査の準備](https://support.google.com/googleplay/android-developer/answer/9859455?hl=ja) |
 | プライバシーポリシー | 一覧下部の「プライバシーポリシー」と根拠画面の資料リンクは外部ブラウザーで開く。Play Console に同じポリシー URL を登録する。[公開ポリシー](https://kmr-gks.github.io/android-indie-lab/water-calculator/privacy/) |
 
-- 対象年齢は未決定。案は18歳以上。工場、浄化槽、下水の処理担当者向けの実務ツールとして、想定する利用者の年齢層を確定する。[対象ユーザーとコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja)
+- 工場、浄化槽、下水の処理担当者向けの実務ツールのため、対象年齢は「18歳以上のみ」と申告した。[対象ユーザーとコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja)
 - コンテンツのレーティングは IARC 質問票に実装に沿って回答する。アプリ内に利用者同士の交流、投稿の公開、広告、購入はない。外部資料へのリンクと Android の共有機能を踏まえ、質問ごとの定義を確認する。[コンテンツのレーティング](https://support.google.com/googleplay/android-developer/answer/9859655?hl=ja)
 - 行政機関との関係の申告では、行政機関による開発・委託・提携や行政サービスの提供がないことを確認する。一方で、埼玉県の資料を参照しているため、掲載文とアプリ内に出典を示し、掲載文に行政機関と関係がない旨を明記する。[行政情報を伝えるアプリの要件](https://support.google.com/googleplay/android-developer/answer/9514050?hl=ja)
 
 ### 未決定の項目
 
-- 対象年齢（案は18歳以上）
+なし
 
 ### 提出前の確認
 
@@ -139,9 +137,10 @@ preview 版の表示名は通常版と同じで、アプリ ID の末尾に `.pr
 
 - [x] 端末での表示名「水質・排水計算」とアプリ ID `jp.androidindielab.watercalc` は2026年12月25日にユーザーが確定した。
 - [x] ストア掲載名は「水質・排水計算 水処理の現場用」に確定（2026年12月25日）。
-- [ ] GitHub Release の通常版 APK を実機で確認する。入力、結果と途中式、オフラインでの計算、共有、終了後に単位だけが残ることを確認する。
+- [x] ユーザーが実機で入力、計算結果と途中式、オフラインでの計算、結果の共有、終了後に単位だけが残ることを確認した。
 - [x] 製品基準の薬品注入量はTCEQ「Directed Assistance Module 2A: Establishing Appropriate Chemical Feed Rates」とアクティオ「ADP-20N型処理装置 取扱説明書」、注入率の区別と有効成分基準の式は水道技術研究センター「高濁度原水への対応の手引き」資料編と照合済み。希釈はタクミナ「次亜注入量計算」、濃度の換算はバンクーバーアイランド大学「Units of Concentration」と照合済み。詳細は[設計書の第4節](../../../docs/water-calculator/design.md#4-根拠資料)を参照。
-- [ ] 対象者に近い人に試用してもらい、足りない計算や分かりにくい表示を確認する。
-- [ ] GitHub Release の通常版 AAB の ID、versionCode、アップロード鍵での署名、統合済みマニフェストと実行時依存を確認する。
+- [ ] 公開後に対象者に近い人に試用してもらい、足りない計算や分かりにくい表示を確認する。
+- [x] Claude が GitHub Release の v0.1.14 の APK と AAB を確認した。アプリ ID は `jp.androidindielab.watercalc`、versionCode は 14、versionName は 0.1.14、targetSdk は 37、要求する権限は0件。AAB の署名検証と bundletool による検証に成功し、APK と AAB の署名証明書は一致した。統合済みマニフェストに `debuggable` の指定はなく、`allowBackup=false` で、外部に公開する画面は起動画面のみ。実行時の依存は Kotlin の標準ライブラリとその注釈ライブラリのみ。
 - [ ] サイト公開後、アプリ内からプライバシーポリシーが開くことを確認する。掲載文、画像、ポリシー URL を登録し、各申告と日本のみの配信設定を確認する。
-- [ ] アカウントに必要なテストを完了し、ユーザーが審査に提出する。
+- [ ] アカウントに必要なテストの完了を確認する。
+- [x] ユーザーが v0.1.14 を Google Play の審査に提出した（2027年1月1日）。
