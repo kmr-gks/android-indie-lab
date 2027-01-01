@@ -131,4 +131,4 @@ GitHub はフォークからの `pull_request` に署名用 Secrets を渡さな
 - [アプリ紹介](https://kmr-gks.github.io/android-indie-lab/booklet-maker/)と[プライバシーポリシー](https://kmr-gks.github.io/android-indie-lab/booklet-maker/privacy/)
 - [Google Play 提出素材](apps/booklet-maker/google-play/)
 
-アプリIDは `jp.androidindielab.booklet`。Google Play では日本のみへ配信する予定です。ユーザーから、2026年12月26日に試し刷り（形式・機種は未記録）、2027年1月1日に v0.1.10 通常版APKの実機確認4項目について、いずれも問題なかったとの報告がありました。
+アプリIDは `jp.androidindielab.booklet`。Google Play では日本のみへ配信する予定です。2026年12月26日にユーザーから試し刷りに問題はなかったとの報告がありました。2027年1月1日に、中綴じと8ページ折り本の両方を試したとの回答と、v0.1.10 通常版APKの実機確認4項目にも問題はなかったとの報告がありました。印刷に使った機種は未記録です。
