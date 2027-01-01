@@ -38,12 +38,13 @@ while IFS='|' read -r module app_name normal_suffix; do
   source_tag=$(jq -r '.tag_name' <<< "$source_release")
   version=$(jq -r '.version' <<< "$source_release")
 
-  while IFS='|' read -r source_name asset_name; do
-    source_asset=$(jq -ce --arg name "$source_name" '
+  normal="$module-$version$normal_suffix"
+  preview="$module-$version-preview.apk"
+  for asset_name in "$normal.apk" "$preview" "$normal.aab"; do
+    source_asset=$(jq -ce --arg name "$asset_name" '
       .assets[] | select(.name == $name and .state == "uploaded" and .size > 0)
-    ' <<< "$source_release") || fail "Missing, incomplete or empty asset in $source_tag: $source_name"
+    ' <<< "$source_release") || fail "Missing, incomplete or empty asset in $source_tag: $asset_name"
 
-    index=${#asset_names[@]}
     asset_names+=("$asset_name")
     digest=$(jq -r '.digest // empty' <<< "$source_asset")
     if [[ -n "$digest" ]] && jq -e --arg name "$asset_name" --arg digest "$digest" '
@@ -51,15 +52,11 @@ while IFS='|' read -r module app_name normal_suffix; do
     ' <<< "$current" > /dev/null; then
       continue
     fi
-    source_tags[index]=$source_tag
-    source_names[index]=$source_name
-  done <<ASSETS
-$module-$version$normal_suffix.apk|$module.apk
-$module-$version-preview.apk|$module-preview.apk
-$module-$version$normal_suffix.aab|$module.aab
-ASSETS
+    source_tags+=("$source_tag")
+    source_names+=("$asset_name")
+  done
 
-  notes+=$'\n'"| $app_name | [$version]($release_url/tag/$source_tag) | [APK]($download_url/$module.apk) | [APK]($download_url/$module-preview.apk) | [AAB]($download_url/$module.aab) |"
+  notes+=$'\n'"| $app_name | [$version]($release_url/tag/$source_tag) | [APK]($download_url/$normal.apk) | [APK]($download_url/$preview) | [AAB]($download_url/$normal.aab) |"
 done <<'APPS'
 pollution-study|公害防止管理者 水質 問題演習|-play
 energy-manager|エネルギー管理士 問題演習|-play
@@ -93,10 +90,10 @@ temp_dir=$(mktemp -d)
 trap 'rm -rf "$temp_dir"' EXIT
 upload_paths=()
 for i in "${!source_names[@]}"; do
-  source_name=${source_names[i]}
-  path="$temp_dir/${asset_names[i]}"
-  gh release download "${source_tags[i]}" --pattern "$source_name" --output "$path"
-  [[ -s "$path" ]] || fail "Downloaded an empty asset: $source_name"
+  asset_name=${source_names[i]}
+  path="$temp_dir/$asset_name"
+  gh release download "${source_tags[i]}" --pattern "$asset_name" --output "$path"
+  [[ -s "$path" ]] || fail "Downloaded an empty asset: $asset_name"
   upload_paths+=("$path")
 done
 
@@ -106,9 +103,9 @@ fi
 if (( ${#source_names[@]} > 0 )); then
   gh release upload "$tag" "${upload_paths[@]}" --clobber
 fi
+gh release edit "$tag" --title "$title" --notes "$notes" --draft=false --prerelease=false --latest
 if [[ -n "$extra_asset_ids" ]]; then
   while IFS= read -r id; do
     gh api --method DELETE "$release_api/assets/$id"
   done <<< "$extra_asset_ids"
 fi
-gh release edit "$tag" --title "$title" --notes "$notes" --draft=false --prerelease=false --latest
