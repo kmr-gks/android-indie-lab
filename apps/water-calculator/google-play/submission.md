@@ -110,18 +110,20 @@ preview 版の表示名は通常版と同じで、アプリ ID の末尾に `.pr
 
 ### 公開状況
 
-2027年1月1日に v0.1.14 を Google Play の審査に提出した。同日時点で審査中で、まだ公開されていない。
+2027年1月1日にユーザーから公開の報告を受け、同日に Claude が日本向け・日本語の [Google Play 掲載ページ](https://play.google.com/store/apps/details?id=jp.androidindielab.watercalc) で公開を確認した。公開版は v0.1.14、ストアの最終更新日は2027年1月1日。カテゴリは「ツール」、データセーフティの表示は「共有なし・収集なし」。掲載名、短い説明、詳しい説明、リリースノートは本資料の記載と一致する。
+
+次に提出する版はまだない。
 
 ### 申告の根拠
 
-| 項目 | 実装と申告案 |
+| 項目 | 実装と申告内容 |
 | --- | --- |
-| データセーフティ | 収集なし、共有なしの申告案。ネットワーク権限、サーバー、広告・解析・クラッシュ報告 SDK はない。「結果を共有」は利用者が操作し、共有先を選んだ場合だけ入力値と結果を含むテキストを渡す。利用者が想定できる明示的な操作による共有の例外に該当することを提出時に確認する。収集がなくてもフォームとポリシーを登録する。[データセーフティ](https://support.google.com/googleplay/android-developer/answer/10787469?hl=ja) |
+| データセーフティ | 収集なし、共有なし。ネットワーク権限、サーバー、広告・解析・クラッシュ報告 SDK はない。「結果を共有」は利用者が操作し、共有先を選んだ場合だけ入力値と結果を含むテキストを渡す。利用者が想定できる明示的な操作による共有の例外に該当することを提出時に確認する。収集がなくてもフォームとポリシーの登録が必要。[データセーフティ](https://support.google.com/googleplay/android-developer/answer/10787469?hl=ja) |
 | 端末内の設定 | 最後に使った単位だけを SharedPreferences の `watercalc.units` に保存する。ストレージ消去またはアンインストールで削除できる。入力と結果の履歴は保存しない。 |
 | バックアップ | `allowBackup=false` でクラウドバックアップを無効にしている。Android 12 以降の一部端末では、OS の端末間移行で単位の設定が移る場合がある。[Android のバックアップ](https://developer.android.com/identity/data/autobackup) |
 | 広告 | なし。 |
 | アプリへのアクセス | 制限なし。アカウント、ログイン、課金なしで全8種類の計算を使える。[アプリの審査の準備](https://support.google.com/googleplay/android-developer/answer/9859455?hl=ja) |
-| プライバシーポリシー | 一覧下部の「プライバシーポリシー」と根拠画面の資料リンクは外部ブラウザーで開く。Play Console に同じポリシー URL を登録する。[公開ポリシー](https://kmr-gks.github.io/android-indie-lab/water-calculator/privacy/) |
+| プライバシーポリシー | 一覧下部の「プライバシーポリシー」と根拠画面の資料リンクは外部ブラウザーで開く。Play Console の登録 URL と一致することを確認する。[公開ポリシー](https://kmr-gks.github.io/android-indie-lab/water-calculator/privacy/) |
 
 - 工場、浄化槽、下水の処理担当者向けの実務ツールのため、対象年齢は「18歳以上のみ」と申告した。[対象ユーザーとコンテンツ](https://support.google.com/googleplay/android-developer/answer/9867159?hl=ja)
 - コンテンツのレーティングは IARC 質問票に実装に沿って回答する。アプリ内に利用者同士の交流、投稿の公開、広告、購入はない。外部資料へのリンクと Android の共有機能を踏まえ、質問ごとの定義を確認する。[コンテンツのレーティング](https://support.google.com/googleplay/android-developer/answer/9859655?hl=ja)
@@ -133,7 +135,7 @@ preview 版の表示名は通常版と同じで、アプリ ID の末尾に `.pr
 
 ### 提出前の確認
 
-開発者アカウントに適用されるテスト条件も確認する。[個人アカウントのテスト要件](https://support.google.com/googleplay/android-developer/answer/14151465?hl=ja)
+初回の提出は完了し、以下のチェックリストは次回以降の更新でも使う。アカウントに適用されるテストは[テストと提出](../../../docs/google-play/README.md#テストと提出)を参照する。
 
 - [x] 端末での表示名「水質・排水計算」とアプリ ID `jp.androidindielab.watercalc` は2026年12月25日にユーザーが確定した。
 - [x] ストア掲載名は「水質・排水計算 水処理の現場用」に確定（2026年12月25日）。
@@ -141,6 +143,6 @@ preview 版の表示名は通常版と同じで、アプリ ID の末尾に `.pr
 - [x] 製品基準の薬品注入量はTCEQ「Directed Assistance Module 2A: Establishing Appropriate Chemical Feed Rates」とアクティオ「ADP-20N型処理装置 取扱説明書」、注入率の区別と有効成分基準の式は水道技術研究センター「高濁度原水への対応の手引き」資料編と照合済み。希釈はタクミナ「次亜注入量計算」、濃度の換算はバンクーバーアイランド大学「Units of Concentration」と照合済み。詳細は[設計書の第4節](../../../docs/water-calculator/design.md#4-根拠資料)を参照。
 - [ ] 公開後に対象者に近い人に試用してもらい、足りない計算や分かりにくい表示を確認する。
 - [x] Claude が GitHub Release の v0.1.14 の APK と AAB を確認した。アプリ ID は `jp.androidindielab.watercalc`、versionCode は 14、versionName は 0.1.14、targetSdk は 37、要求する権限は0件。AAB の署名検証と bundletool による検証に成功し、APK と AAB の署名証明書は一致した。統合済みマニフェストに `debuggable` の指定はなく、`allowBackup=false` で、外部に公開する画面は起動画面のみ。実行時の依存は Kotlin の標準ライブラリとその注釈ライブラリのみ。
-- [ ] サイト公開後、アプリ内からプライバシーポリシーが開くことを確認する。掲載文、画像、ポリシー URL を登録し、各申告と日本のみの配信設定を確認する。
+- [ ] アプリ内からプライバシーポリシーが開くことを確認する。掲載文、画像、ポリシー URL の登録内容、各申告、日本のみの配信設定を確認する。
 - [ ] アカウントに必要なテストの完了を確認する。
 - [x] ユーザーが v0.1.14 を Google Play の審査に提出した（2027年1月1日）。
