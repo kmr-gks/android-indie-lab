@@ -428,6 +428,12 @@ a:focus-visible {
   text-wrap: wrap;
 }
 
+@media (scripting: none) {
+  .download-fallback {
+    display: none;
+  }
+}
+
 .policy p + p {
   margin-block-start: 0.7rem;
 }

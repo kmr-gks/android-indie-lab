@@ -195,7 +195,10 @@ if CommandLine.arguments.contains("--site") {
     writePNG("privacy.png", in: temporary, width: 1200, height: 630, alpha: .noneSkipLast) { context, bounds in
         fill(context, bounds, 0x132C3D)
         icon(context, in: CGRect(x: 72, y: 193, width: 244, height: 244))
-        label(context, "Privacy Policy", x: 360, baseline: 347, size: 84, rgb: 0xFFFFFF)
+        label(context, "Color Sort Factory", x: 360, baseline: 280, size: 62, rgb: 0xFFFFFF,
+              font: "HelveticaNeue-Bold")
+        label(context, "プライバシーポリシー", x: 360, baseline: 390, size: 72, rgb: 0xFFFFFF,
+              font: "HiraginoSans-W6")
     }
     let assets = directory.appendingPathComponent("../../../../site/assets").standardizedFileURL
     let command = Process()
